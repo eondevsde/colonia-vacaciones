@@ -1,42 +1,44 @@
 @inject IJSRuntime Js
 @inject ISnackbar Snackbar
 
-<div class="datos-transf">
-    <div class="datos-transf-head">
+<details class="datos-transf">
+    <summary class="datos-transf-head">
         <MudIcon Icon="@Icons.Material.Filled.AccountBalance" />
         <span>Datos para la transferencia</span>
         <span class="datos-paso">Paso 2</span>
-    </div>
+        <MudIcon Icon="@Icons.Material.Filled.ExpandMore" Class="datos-transf-chevron" />
+    </summary>
 
-    <div class="dato-fila">
-        <span class="dato-label">ALIAS</span>
-        <span class="dato-valor">sec.comercio.sgo</span>
-        <button type="button" class="dato-copiar" @onclick="CopiarAlias">
-            <MudIcon Icon="@Icons.Material.Filled.ContentCopy" />
-            <span>Copiar</span>
-        </button>
-    </div>
+    <div class="datos-transf-body">
+        <div class="dato-fila">
+            <span class="dato-label">ALIAS</span>
+            <span class="dato-valor">sec.comercio.sgo</span>
+            <button type="button" class="dato-copiar" @onclick="CopiarAlias">
+                <MudIcon Icon="@Icons.Material.Filled.ContentCopy" />
+                <span>Copiar</span>
+            </button>
+        </div>
 
-    <div class="dato-fila">
-        <span class="dato-label">BANCO</span>
-        <span class="dato-valor">BSE (Banco Santiago del Estero)</span>
-        <img src="/images/logo-bse.png" alt="BSE" class="logo-banco" />
-    </div>
+        <div class="dato-fila">
+            <span class="dato-label">BANCO</span>
+            <span class="dato-valor">BSE (Banco Santiago del Estero)</span>
+            <img src="/images/logo-bse.png" alt="BSE" class="logo-banco" />
+        </div>
 
-    <div class="dato-fila">
-        <span class="dato-label">TITULAR</span>
-        <span class="dato-valor">Sindicato Empleados de Comercio</span>
-    </div>
+        <div class="dato-fila">
+            <span class="dato-label">TITULAR</span>
+            <span class="dato-valor">Sindicato Empleados de Comercio</span>
+        </div>
 
-    <div class="dato-fila">
-        <span class="dato-label">CUIT</span>
-        <span class="dato-valor">30-53047144-2</span>
-        <button type="button" class="dato-copiar-solo" @onclick="CopiarCuit" title="Copiar CUIT">
-            <MudIcon Icon="@Icons.Material.Filled.ContentCopy" />
-        </button>
+        <div class="dato-fila">
+            <span class="dato-label">CUIT</span>
+            <span class="dato-valor">30-53047144-2</span>
+            <button type="button" class="dato-copiar-solo" @onclick="CopiarCuit" title="Copiar CUIT">
+                <MudIcon Icon="@Icons.Material.Filled.ContentCopy" />
+            </button>
+        </div>
     </div>
-
-</div>
+</details>
 
 @code {
     private const string Alias = "sec.comercio.sgo";

@@ -2141,6 +2141,31 @@ body:has(.pagina-comprobante) .mud-input-label {
     margin-bottom: 6px;
 }
 
+.datos-transf > summary {
+    list-style: none;
+    cursor: pointer;
+    margin-bottom: 0;
+}
+
+.datos-transf > summary::-webkit-details-marker {
+    display: none;
+}
+
+.datos-transf[open] > summary {
+    margin-bottom: 6px;
+}
+
+.datos-transf-chevron {
+    margin-left: 6px;
+    color: #5B7889 !important;
+    font-size: 24px !important;
+    transition: transform .2s ease;
+}
+
+.datos-transf[open] .datos-transf-chevron {
+    transform: rotate(180deg);
+}
+
 .datos-transf-head .mud-icon-root {
     color: #0096C7;
     font-size: 26px !important;
@@ -2154,6 +2179,7 @@ body:has(.pagina-comprobante) .mud-input-label {
     font-weight: 700;
     padding: 3px 10px;
     border-radius: 999px;
+    white-space: nowrap;
 }
 
 .dato-fila {

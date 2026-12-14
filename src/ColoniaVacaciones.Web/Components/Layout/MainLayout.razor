@@ -39,6 +39,15 @@
                     <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Text" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.Logout">Salir</MudButton>
                 </form>
             </Authorized>
+            <NotAuthorized>
+                @if (_mostrarSalir)
+                {
+                    <a href="/inscripcion-colonia" class="appbar-salir">
+                        <MudIcon Icon="@Icons.Material.Filled.Logout" />
+                        <span>SALIR</span>
+                    </a>
+                }
+            </NotAuthorized>
         </AuthorizeView>
     </MudAppBar>
 
@@ -60,6 +69,7 @@
 @code {
     private bool _drawerOpen;
     private bool _isDarkMode;
+    private bool _mostrarSalir;
     private string? currentUrl;
 
     private readonly MudTheme _theme = new()
@@ -123,14 +133,21 @@
     protected override void OnInitialized()
     {
         currentUrl = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+        ActualizarSalir();
         NavigationManager.LocationChanged += OnLocationChanged;
     }
 
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
         currentUrl = NavigationManager.ToBaseRelativePath(e.Location);
+        ActualizarSalir();
         StateHasChanged();
     }
 
+    private void ActualizarSalir()
+    {
+        var ruta = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+        _mostrarSalir = ruta.StartsWith("inscripcion-colonia/comprobante", StringComparison.OrdinalIgnoreCase);
+    }
 
 }

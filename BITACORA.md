@@ -143,6 +143,7 @@ Registro de tareas y cambios. Estados: ✅ Hecha · 🟡 En curso · ⏳ Pendien
 | 133 | Pantalla de comprobante: orden y botones | ✅ | Datos de transferencia antes de la búsqueda por DNI; se quitaron "Ir a Mercado Pago" y "Copiar Alias" (queda el Copiar chico) |
 | 134 | Comprobante: datos de transferencia desplegables | ✅ | <details> colapsable (cerrado por defecto); texto de ayuda movido entre transferencia y búsqueda por DNI |
 | 135 | Comprobante: chip Paso 2, modal sin pendientes y sin Volver | ✅ | Título en una línea sin chip; aviso de "sin inscripciones pendientes" en modal destacado; botón Volver quitado |
+| 136 | Comprobante rediseñado en 3 pasos (rama rediseno) | ✅ | Buscar socio → seleccionar y subir archivo → listo para enviar; vista previa del archivo, envío sin recargar y SALIR en la barra. No se publicó: solo rama rediseno |
 | 57 | Título de la app: "SEC Santiago" | ✅ | barra superior con logo |
 
 ---

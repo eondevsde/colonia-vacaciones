@@ -29,10 +29,6 @@ window.coloniaComprobante = {
         var ref = window.coloniaComprobante._ref;
 
         try {
-            await ref.invokeMethodAsync("ArchivoSeleccionado", file.name, file.size);
-        } catch (e) { }
-
-        try {
             var tipo = file.type || "application/octet-stream";
             var esImagen = /^image\//i.test(file.type || "") ||
                            /\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(file.name || "");
@@ -53,10 +49,17 @@ window.coloniaComprobante = {
                 window.coloniaComprobante._tipo = tipo;
             }
 
+            var preview = null;
+            if (window.coloniaComprobante._tipo && window.coloniaComprobante._tipo.indexOf("image/") === 0) {
+                try { preview = await window.coloniaComprobante._crearMiniatura(window.coloniaComprobante._blob); }
+                catch (e) { preview = null; }
+            }
+
             await ref.invokeMethodAsync("ArchivoListo",
                 window.coloniaComprobante._nombre,
                 window.coloniaComprobante._blob.size,
-                window.coloniaComprobante._tipo);
+                window.coloniaComprobante._tipo,
+                preview);
         } catch (err) {
             try {
                 await ref.invokeMethodAsync("ErrorArchivo",
@@ -70,6 +73,38 @@ window.coloniaComprobante = {
     _cambiarExt: function (nombre, ext) {
         var base = (nombre || "comprobante").replace(/\.[^.]+$/, "");
         return base + "." + ext;
+    },
+
+    _crearMiniatura: function (blob) {
+        return new Promise(function (resolve, reject) {
+            var url = URL.createObjectURL(blob);
+            var img = new Image();
+
+            img.onload = function () {
+                try {
+                    var max = 220;
+                    var w = img.naturalWidth || img.width;
+                    var h = img.naturalHeight || img.height;
+                    var escala = Math.min(1, max / Math.max(w, h));
+                    var canvas = document.createElement("canvas");
+                    canvas.width = Math.max(1, Math.round(w * escala));
+                    canvas.height = Math.max(1, Math.round(h * escala));
+                    canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+                    URL.revokeObjectURL(url);
+                    resolve(canvas.toDataURL("image/jpeg", 0.72));
+                } catch (e) {
+                    URL.revokeObjectURL(url);
+                    reject(e);
+                }
+            };
+
+            img.onerror = function () {
+                URL.revokeObjectURL(url);
+                reject(new Error("no se pudo crear la miniatura"));
+            };
+
+            img.src = url;
+        });
     },
 
     _comprimirBlob: function (file) {
@@ -130,6 +165,7 @@ window.coloniaComprobante = {
             if (r.ok) {
                 window.coloniaComprobante._blob = null;
                 window.coloniaComprobante._nombre = null;
+                window.coloniaComprobante._tipo = null;
                 await ref.invokeMethodAsync("SubidaCompletada", true, "");
                 return;
             }
@@ -147,5 +183,13 @@ window.coloniaComprobante = {
     abrir: function (inputId) {
         var input = document.getElementById(inputId || this._inputId);
         if (input) input.click();
+    },
+
+    limpiar: function () {
+        this._blob = null;
+        this._nombre = null;
+        this._tipo = null;
+        var input = document.getElementById(this._inputId);
+        if (input) input.value = "";
     }
 };

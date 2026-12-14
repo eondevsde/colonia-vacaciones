@@ -2319,3 +2319,368 @@ h1:focus,
     font-size: 1.15rem;
     color: #0F2A3D;
 }
+
+/* ===== Comprobante público: flujo en 3 pasos ===== */
+.datos-transf-titulos {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.2;
+}
+
+.datos-transf-sub {
+    font-size: .76rem;
+    font-weight: 600;
+    color: #5B7889;
+}
+
+.appbar-salir {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #FFFFFF !important;
+    text-decoration: none;
+    font-weight: 800;
+    letter-spacing: .04em;
+    font-size: .85rem;
+    padding: 8px 10px;
+    border-radius: 10px;
+}
+
+.appbar-salir .mud-icon-root {
+    font-size: 20px !important;
+}
+
+.appbar-salir:hover {
+    background: rgba(255, 255, 255, .15);
+}
+
+.comp-paso {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 800;
+    font-size: 1.08rem;
+    color: #0F2A3D;
+    margin: 2px 0 12px;
+}
+
+.comp-paso::before {
+    content: "";
+    width: 6px;
+    height: 22px;
+    border-radius: 999px;
+    background: #0096C7;
+    flex: 0 0 auto;
+}
+
+.comp-paso-separado {
+    margin-top: 20px;
+}
+
+.comp-sub-izq {
+    text-align: left;
+    margin: 0 0 14px;
+    max-width: none;
+    font-size: .98rem;
+    color: #4B6B7F;
+}
+
+.comp-btn-full {
+    border-radius: 14px !important;
+    font-weight: 800 !important;
+}
+
+.comp-info {
+    margin-top: 14px;
+    padding: 12px 14px;
+    border: 1px solid #E3EEF5;
+    border-radius: 14px;
+    background: #F7FBFE;
+    color: #4B6B7F;
+    font-size: .9rem;
+    line-height: 1.35;
+}
+
+.comp-dni-card {
+    padding: 14px 16px;
+}
+
+.comp-dni-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.comp-dni-label {
+    color: #4B6B7F;
+    font-size: .92rem;
+    font-weight: 700;
+}
+
+.comp-dni-row strong {
+    color: #0F2A3D;
+    font-size: 1rem;
+}
+
+.comp-link {
+    border: 0;
+    background: transparent;
+    color: #0096C7;
+    font-weight: 700;
+    font-size: .85rem;
+    padding: 0;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.comp-link:hover {
+    text-decoration: underline;
+}
+
+.comp-dni-row .comp-link {
+    margin-left: auto;
+}
+
+.comp-socio-encontrado {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    color: #1B7F4B;
+    font-weight: 800;
+    font-size: .86rem;
+}
+
+.comp-socio {
+    color: #35505F;
+    font-size: .98rem;
+    margin-bottom: 10px;
+}
+
+.comp-ayuda {
+    color: #35505F;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.comp-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 12px;
+    margin-bottom: 10px;
+    border: 1.5px solid #D9EBF5;
+    border-radius: 16px;
+    background: #FFFFFF;
+    transition: border-color .15s ease, background-color .15s ease, box-shadow .15s ease;
+}
+
+.comp-item.sel {
+    border-color: #0096C7;
+    background: #F0F9FF;
+    box-shadow: 0 4px 14px rgba(0, 150, 199, .12);
+}
+
+.comp-item-info {
+    flex: 1 1 170px;
+    min-width: 0;
+}
+
+.comp-item-nombre {
+    font-weight: 700;
+    color: #0F2A3D;
+    font-size: .95rem;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.comp-item-monto {
+    font-weight: 800;
+    color: #0F2A3D;
+    font-size: 1.12rem;
+    margin-top: 2px;
+    white-space: nowrap;
+}
+
+.comp-item-chip {
+    background: #E0F2FE;
+    color: #0369A1;
+    font-weight: 800;
+    font-size: .66rem;
+    letter-spacing: .03em;
+    padding: 4px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.comp-item-check {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.comp-upload-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 14px;
+    border: 0;
+    border-radius: 14px;
+    background: #0096C7;
+    color: #FFFFFF;
+    font-family: 'Nunito', sans-serif;
+    font-size: 1rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 6px 14px rgba(0, 150, 199, .22);
+}
+
+.comp-upload-btn:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+    box-shadow: none;
+}
+
+.comp-file-meta {
+    margin: 8px 0 14px;
+    color: #4B6B7F;
+    font-size: .9rem;
+}
+
+.comp-btn-send {
+    font-weight: 800 !important;
+}
+
+.comp-helper {
+    text-align: center;
+    color: #4B6B7F;
+    font-size: .86rem;
+    margin-top: 8px;
+}
+
+.comp-file-nota {
+    text-align: center;
+    color: #4B6B7F;
+    font-size: .8rem;
+    margin-top: 12px;
+}
+
+.comp-file-card {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px;
+    margin: 16px 0;
+    border: 1px solid #D9EBF5;
+    border-radius: 16px;
+    background: #F7FCFE;
+}
+
+.comp-file-thumb {
+    width: 96px;
+    height: 96px;
+    min-width: 96px;
+    object-fit: cover;
+    border: 1px solid #D9EBF5;
+    border-radius: 12px;
+    background: #FFFFFF;
+}
+
+.comp-file-thumb-pdf {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #D32F2F;
+    background: #FFF3F3;
+    font-size: 46px;
+}
+
+.comp-file-info {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.comp-file-ok {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #1B7F4B;
+    font-weight: 800;
+    font-size: .88rem;
+}
+
+.comp-file-nombre {
+    color: #0F2A3D;
+    font-weight: 700;
+    margin: 4px 0;
+    overflow-wrap: anywhere;
+}
+
+.comp-total {
+    margin: 16px 0;
+    padding: 14px;
+    border: 1px solid #FDE7B0;
+    border-radius: 16px;
+    background: #FFF8E7;
+}
+
+.comp-total-titulo {
+    color: #0F2A3D;
+    font-weight: 800;
+    margin-bottom: 8px;
+}
+
+.comp-total-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    color: #0F2A3D;
+    font-weight: 700;
+}
+
+.comp-total-row strong {
+    color: #0077A3;
+    font-size: 1.3rem;
+    white-space: nowrap;
+}
+
+.comp-total-cantidad {
+    color: #5B7889;
+    font-size: .85rem;
+    margin-top: 4px;
+}
+
+.comp-links {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+}
+
+.comp-success-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+    padding: 14px 16px;
+    border: 1px solid #B7E4D0;
+    border-radius: 16px;
+    background: #F0FDFA;
+}
+
+.comp-success-titulo {
+    color: #0F766E;
+    font-weight: 800;
+}
+
+.comp-success-texto {
+    color: #35505F;
+    font-size: .9rem;
+}

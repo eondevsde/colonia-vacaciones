@@ -235,8 +235,8 @@ app.MapPost("/api/comprobantes/subir", async (HttpRequest request, ApplicationDb
     if (file is null || file.Length == 0)
         return Results.BadRequest(new { error = "No se recibió el archivo." });
 
-    if (file.Length > 15 * 1024 * 1024)
-        return Results.BadRequest(new { error = "El archivo supera los 15 MB." });
+    if (file.Length > 20 * 1024 * 1024)
+        return Results.BadRequest(new { error = "El archivo supera los 20 MB." });
 
     var cuil = form["cuil"].ToString().Trim();
     var titular = form["titular"].ToString();

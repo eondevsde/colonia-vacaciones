@@ -13,16 +13,28 @@
 <PageTitle>Inscripción Colonia de Vacaciones 2027 - Subir comprobante</PageTitle>
 <div class="pagina-comprobante"></div>
 
-<DatosTransferencia />
+<div class="comp-hero">
+    <div class="comp-eyebrow">
+        <MudIcon Icon="@Icons.Material.Rounded.WbSunny" Color="Color.Secondary" Size="Size.Small" />
+        <span>COLONIA DE VACACIONES 2027</span>
+    </div>
+    <h1 class="comp-titulo">Subir comprobante de pago</h1>
+</div>
 
-@if (_subido)
+@if (!_finalizado)
 {
-    <div class="comp-card comp-success-card">
-        <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" />
-        <div>
-            <div class="comp-success-titulo">¡Comprobante enviado!</div>
-            <div class="comp-success-texto">En la sede van a verificarlo y te emiten el ticket.</div>
+    <DatosTransferencia />
+}
+
+@if (_finalizado)
+{
+    <div class="comp-card comp-final">
+        <div class="comp-final-icono">
+            <MudIcon Icon="@Icons.Material.Filled.CheckCircle" />
         </div>
+        <div class="comp-final-titulo">Inscripción finalizada</div>
+        <div class="comp-final-texto">Solicitá los comprobantes digitales en la sede.</div>
+        <a href="/inscripcion-colonia" class="comp-final-btn">Volver al inicio</a>
     </div>
 }
 
@@ -109,7 +121,7 @@ else if (_paso == 2)
         <div class="comp-file-nota">PDF o foto (hasta 20 MB). Sirve la foto sacada con la cámara.</div>
     </div>
 }
-else
+else if (_paso == 3)
 {
     <div class="comp-card">
         @foreach (var it in _items.Where(i => _seleccion.Contains(i.InscripcionId)))
@@ -185,7 +197,7 @@ else
 
     private string _dni = "";
     private bool _buscando;
-    private bool _subido;
+    private bool _finalizado;
     private string? _error;
     private string Titular = "";
     private string? _cuil;
@@ -245,7 +257,8 @@ else
         if (_okPendiente)
         {
             _okPendiente = false;
-            _subido = true;
+            _finalizado = true;
+            _paso = 0;
             StateHasChanged();
         }
     }
@@ -290,7 +303,7 @@ else
     private async Task BuscarAsync()
     {
         _buscando = true;
-        _subido = false;
+        _finalizado = false;
         _error = null;
         await LimpiarArchivoAsync();
         _items = new();
@@ -362,7 +375,7 @@ else
         _items = new();
         _seleccion.Clear();
         _paso = 1;
-        _subido = false;
+        _finalizado = false;
         _error = null;
     }
 
@@ -453,10 +466,9 @@ else
         }
 
         await LimpiarArchivoAsync();
-        _subido = true;
+        _finalizado = true;
+        _paso = 0;
         _error = null;
-        await CargarItemsAsync();
-        _paso = _items.Count > 0 ? 2 : 1;
         await InvokeAsync(StateHasChanged);
     }
 

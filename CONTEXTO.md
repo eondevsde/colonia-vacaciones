@@ -2,7 +2,7 @@
 
 > Archivo para retomar el trabajo en una **nueva sesión de chat** sin perder contexto.
 > Última actualización: **2026-12-14** (publicación en IIS + formato de montos).
-> Repo: `C:\Proyectos\Colonia de Vacaciones` — Git local (rama `main`, primer commit `43cf306`).
+> Repo: `C:\Proyectos\Colonia de Vacaciones` — Git local + remoto `git@github.com:eondevsde/colonia-vacaciones.git` (rama `main`).
 
 ---
 
@@ -298,4 +298,5 @@ scripts/
   mensaje a "No hay contingencias cargadas para este año".
 - **Pendiente**: cambiar la contraseña de `admin` en producción; subir el último
   ZIP con el formato de montos.
+
 

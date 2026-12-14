@@ -36,26 +36,11 @@
         </button>
     </div>
 
-    <button type="button" class="btn-mp" @onclick="AbrirMercadoPago">
-        <img src="/images/logo-mp.png" alt="Mercado Pago" class="logo-mp" />
-        <span>Ir a Mercado Pago</span>
-        <MudIcon Icon="@Icons.Material.Filled.OpenInNew" Size="Size.Small" />
-    </button>
-
-    <button type="button" class="btn-copiar-alias" @onclick="CopiarAlias">
-        <MudIcon Icon="@Icons.Material.Filled.ContentCopy" />
-        <span>Copiar Alias</span>
-    </button>
 </div>
 
 @code {
     private const string Alias = "sec.comercio.sgo";
     private const string Cuit = "30-53047144-2";
-
-    private async Task AbrirMercadoPago()
-    {
-        await Js.InvokeVoidAsync("abrirMercadoPago");
-    }
 
     private async Task CopiarAlias() => await Copiar(Alias, "Alias copiado");
 

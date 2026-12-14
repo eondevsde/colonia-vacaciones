@@ -140,6 +140,7 @@ Registro de tareas y cambios. Estados: ✅ Hecha · 🟡 En curso · ⏳ Pendien
 | 130 | Separador de miles en montos | ✅ | cultura es-AR global; campos numéricos de montos con Format=N0 (cobrar, caja, precios) |
 | 131 | Separador de miles con espacio y sin decimales | ✅ | formateador central Formatos.Monto (`$ 100 000`); aplicado a páginas, PDFs y campos numéricos |
 | 132 | Guardado de contexto y skills | ✅ | CONTEXTO.md y PUBLICACION.md actualizados; skills certificado-win-acme y publicacion-colonia; ZIP regenerados |
+| 133 | Pantalla de comprobante: orden y botones | ✅ | Datos de transferencia antes de la búsqueda por DNI; se quitaron "Ir a Mercado Pago" y "Copiar Alias" (queda el Copiar chico) |
 | 57 | Título de la app: "SEC Santiago" | ✅ | barra superior con logo |
 
 ---

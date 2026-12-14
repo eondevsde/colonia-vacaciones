@@ -1,0 +1,12 @@
+## .NET / build
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+## Secretos y datos locales
+appsettings.Production.json
+App_Data/
+publish/
+*.log

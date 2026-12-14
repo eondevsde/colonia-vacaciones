@@ -1,0 +1,86 @@
+@using ColoniaVacaciones.Web.Domain
+
+<MudDialog>
+    <DialogContent>
+        <MudGrid>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="_model.Patente" Label="Patente" Variant="Variant.Outlined" Margin="Margin.Dense" Required="true" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudNumericField @bind-Value="_model.Capacidad" Label="Capacidad" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="_model.Marca" Label="Marca" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="_model.Modelo" Label="Modelo" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudSelect @bind-Value="_choferId" T="int" Label="Chofer" Variant="Variant.Outlined" Margin="Margin.Dense">
+                    <MudSelectItem T="int" Value="0">Sin asignar</MudSelectItem>
+                    @foreach (var c in Choferes)
+                    {
+                        <MudSelectItem T="int" Value="@c.Id">@c.Apellido, @c.Nombre</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudSelect @bind-Value="_ayudanteId" T="int" Label="Ayudante" Variant="Variant.Outlined" Margin="Margin.Dense">
+                    <MudSelectItem T="int" Value="0">Sin asignar</MudSelectItem>
+                    @foreach (var a in Ayudantes)
+                    {
+                        <MudSelectItem T="int" Value="@a.Id">@a.Apellido, @a.Nombre</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12">
+                <MudTextField @bind-Value="_model.Observaciones" Label="Observaciones" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2" />
+            </MudItem>
+            <MudItem xs="12">
+                <MudSwitch @bind-Value="_model.Activo" Label="Activo" />
+            </MudItem>
+        </MudGrid>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancelar">Cancelar</MudButton>
+        <MudButton Color="Color.Primary" OnClick="Guardar" Disabled="@(string.IsNullOrWhiteSpace(_model.Patente))">Guardar</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public Minibus Model { get; set; } = new();
+    [Parameter] public List<PersonalTransporte> Choferes { get; set; } = new();
+    [Parameter] public List<PersonalTransporte> Ayudantes { get; set; } = new();
+
+    private Minibus _model = new();
+    private int _choferId;
+    private int _ayudanteId;
+
+    protected override void OnInitialized()
+    {
+        _model = new Minibus
+        {
+            Id = Model.Id,
+            Patente = Model.Patente,
+            Marca = Model.Marca,
+            Modelo = Model.Modelo,
+            Capacidad = Model.Capacidad,
+            ChoferId = Model.ChoferId,
+            AyudanteId = Model.AyudanteId,
+            Observaciones = Model.Observaciones,
+            Activo = Model.Activo
+        };
+        _choferId = Model.ChoferId ?? 0;
+        _ayudanteId = Model.AyudanteId ?? 0;
+    }
+
+    private void Cancelar() => MudDialog.Cancel();
+
+    private void Guardar()
+    {
+        _model.ChoferId = _choferId > 0 ? _choferId : null;
+        _model.AyudanteId = _ayudanteId > 0 ? _ayudanteId : null;
+        MudDialog.Close(DialogResult.Ok(_model));
+    }
+}

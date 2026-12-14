@@ -1,0 +1,87 @@
+@page "/catalogos/enfermedades"
+@attribute [Authorize(Roles = "Admin,Cargador")]
+@using ColoniaVacaciones.Web.Components.Pages.Catalogos.Dialogs
+@inject ApplicationDbContext Db
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<MudText Typo="Typo.h5" Class="mb-2">Enfermedades infantiles</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">Catálogo que se asocia a cada niño al inscribirlo.</MudText>
+
+<div class="d-flex justify-end mb-2">
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="Agregar">Agregar</MudButton>
+</div>
+
+<MudTable Items="_items" Hover="true" Striped="true" Elevation="0">
+    <HeaderContent>
+        <MudTh>Nombre</MudTh>
+        <MudTh>Descripción</MudTh>
+        <MudTh>Activo</MudTh>
+        <MudTh></MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="Nombre">@context.Nombre</MudTd>
+        <MudTd DataLabel="Descripción">@context.Descripcion</MudTd>
+        <MudTd DataLabel="Activo">@(context.Activo ? "Sí" : "No")</MudTd>
+        <MudTd Style="text-align:right">
+            <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" OnClick="@(() => Editar(context))" />
+            <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" OnClick="@(() => Eliminar(context))" />
+        </MudTd>
+    </RowTemplate>
+</MudTable>
+
+@code {
+    private List<Enfermedad> _items = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _items = await Db.Enfermedades.AsNoTracking().OrderBy(e => e.Nombre).ToListAsync();
+    }
+
+    private async Task Agregar()
+    {
+        var dialog = await DialogService.ShowAsync<EnfermedadDialog>("Nueva enfermedad", new DialogParameters { ["Model"] = new Enfermedad { Activo = true } });
+        var result = await dialog.Result;
+        if (result is { Canceled: false, Data: Enfermedad e })
+        {
+            Db.Enfermedades.Add(e);
+            await Db.SaveChangesAsync();
+            Snackbar.Add("Enfermedad agregada.", Severity.Success);
+            await Recargar();
+        }
+    }
+
+    private async Task Editar(Enfermedad enfermedad)
+    {
+        var dialog = await DialogService.ShowAsync<EnfermedadDialog>("Editar enfermedad", new DialogParameters { ["Model"] = enfermedad });
+        var result = await dialog.Result;
+        if (result is { Canceled: false, Data: Enfermedad e })
+        {
+            var existente = await Db.Enfermedades.FindAsync(e.Id);
+            if (existente is not null)
+            {
+                existente.Nombre = e.Nombre;
+                existente.Descripcion = e.Descripcion;
+                existente.Activo = e.Activo;
+                await Db.SaveChangesAsync();
+                Snackbar.Add("Enfermedad actualizada.", Severity.Success);
+                await Recargar();
+            }
+        }
+    }
+
+    private async Task Eliminar(Enfermedad enfermedad)
+    {
+        var existente = await Db.Enfermedades.FindAsync(enfermedad.Id);
+        if (existente is null) return;
+        Db.Enfermedades.Remove(existente);
+        await Db.SaveChangesAsync();
+        Snackbar.Add("Enfermedad eliminada.", Severity.Success);
+        await Recargar();
+    }
+
+    private async Task Recargar()
+    {
+        _items = await Db.Enfermedades.AsNoTracking().OrderBy(e => e.Nombre).ToListAsync();
+    }
+}

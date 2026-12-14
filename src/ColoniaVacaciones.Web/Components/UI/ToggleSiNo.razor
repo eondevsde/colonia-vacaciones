@@ -1,0 +1,16 @@
+<MudButton Variant="@(Value ? Variant.Filled : Variant.Outlined)"
+           Color="@(Value ? Color.Success : Color.Default)"
+           StartIcon="@(Value ? Icons.Material.Filled.CheckCircle : Icons.Material.Filled.RadioButtonUnchecked)"
+           Size="Size.Small"
+           Class="toggle-si-no"
+           OnClick="Alternar">
+    @Label (@(Value ? "SÍ" : "NO"))
+</MudButton>
+
+@code {
+    [Parameter] public bool Value { get; set; }
+    [Parameter] public EventCallback<bool> ValueChanged { get; set; }
+    [Parameter] public string Label { get; set; } = "";
+
+    private Task Alternar() => ValueChanged.InvokeAsync(!Value);
+}

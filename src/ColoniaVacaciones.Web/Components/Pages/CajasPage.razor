@@ -1,0 +1,82 @@
+@page "/cajas"
+@attribute [Authorize(Roles = "Admin,Cargador")]
+@using ColoniaVacaciones.Web.Domain
+@using ColoniaVacaciones.Web.Components.Pages.Dialogs
+@inject ApplicationDbContext Db
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<PageTitle>Historial de cajas</PageTitle>
+
+<MudText Typo="Typo.h5" Class="mb-2">Historial de cajas</MudText>
+<MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">
+    Cajas abiertas y cerradas de todos los usuarios. Entrá a una caja para ver sus recibos y los comprobantes de transferencia.
+</MudText>
+
+@if (_cargando)
+{
+    <MudProgressLinear Indeterminate="true" />
+}
+else if (_cajas.Count == 0)
+{
+    <MudAlert Severity="Severity.Info">Todavía no hay cajas registradas.</MudAlert>
+}
+else
+{
+    <MudTable Items="_cajas" Hover="true" Striped="true" Elevation="0" Dense="true">
+        <HeaderContent>
+            <MudTh>Usuario</MudTh>
+            <MudTh>Apertura</MudTh>
+            <MudTh>Cierre</MudTh>
+            <MudTh>Estado</MudTh>
+            <MudTh>Movimientos</MudTh>
+            <MudTh>Efectivo</MudTh>
+            <MudTh>Transferencia</MudTh>
+            <MudTh>Total</MudTh>
+            <MudTh></MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="Usuario">@context.UsuarioNombre</MudTd>
+            <MudTd DataLabel="Apertura">@context.FechaApertura.ToString("dd/MM/yyyy HH:mm")</MudTd>
+            <MudTd DataLabel="Cierre">@(context.FechaCierre is null ? "—" : context.FechaCierre.Value.ToString("dd/MM/yyyy HH:mm"))</MudTd>
+            <MudTd DataLabel="Estado">
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Filled"
+                         Color="@(context.Estado == EstadoCaja.Abierta ? Color.Success : Color.Default)">
+                    @(context.Estado == EstadoCaja.Abierta ? "Abierta" : "Cerrada")
+                </MudChip>
+            </MudTd>
+            <MudTd DataLabel="Movimientos">@context.Movimientos.Count</MudTd>
+            <MudTd DataLabel="Efectivo">@Monto(context.Movimientos.Where(m => m.FormaPago == FormaPago.Efectivo).Sum(m => m.Monto))</MudTd>
+            <MudTd DataLabel="Transferencia">@Monto(context.Movimientos.Where(m => m.FormaPago == FormaPago.Transferencia).Sum(m => m.Monto))</MudTd>
+            <MudTd DataLabel="Total">@Monto(context.Movimientos.Sum(m => m.Monto))</MudTd>
+            <MudTd Style="text-align:right">
+                <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.Visibility"
+                           OnClick="@(() => AbrirCajaAsync(context))">Ver recibos</MudButton>
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+}
+
+@code {
+    private bool _cargando = true;
+    private List<Caja> _cajas = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _cajas = await Db.Cajas.AsNoTracking()
+            .Include(c => c.Movimientos)
+            .OrderByDescending(c => c.FechaApertura)
+            .ToListAsync();
+        _cargando = false;
+    }
+
+    private async Task AbrirCajaAsync(Caja caja)
+    {
+        var parametros = new DialogParameters { ["CajaId"] = caja.Id };
+        await DialogService.ShowAsync<CajaHistorialDialog>("Recibos de la caja", parametros,
+            new DialogOptions { MaxWidth = MaxWidth.ExtraLarge, FullWidth = true, CloseButton = true });
+    }
+
+    private static string Monto(decimal v) => Formatos.Monto(v);
+}

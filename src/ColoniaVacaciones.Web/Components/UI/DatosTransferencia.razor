@@ -1,0 +1,76 @@
+@inject IJSRuntime Js
+@inject ISnackbar Snackbar
+
+<div class="datos-transf">
+    <div class="datos-transf-head">
+        <MudIcon Icon="@Icons.Material.Filled.AccountBalance" />
+        <span>Datos para la transferencia</span>
+        <span class="datos-paso">Paso 2</span>
+    </div>
+
+    <div class="dato-fila">
+        <span class="dato-label">ALIAS</span>
+        <span class="dato-valor">sec.comercio.sgo</span>
+        <button type="button" class="dato-copiar" @onclick="CopiarAlias">
+            <MudIcon Icon="@Icons.Material.Filled.ContentCopy" />
+            <span>Copiar</span>
+        </button>
+    </div>
+
+    <div class="dato-fila">
+        <span class="dato-label">BANCO</span>
+        <span class="dato-valor">BSE (Banco Santiago del Estero)</span>
+        <img src="/images/logo-bse.png" alt="BSE" class="logo-banco" />
+    </div>
+
+    <div class="dato-fila">
+        <span class="dato-label">TITULAR</span>
+        <span class="dato-valor">Sindicato Empleados de Comercio</span>
+    </div>
+
+    <div class="dato-fila">
+        <span class="dato-label">CUIT</span>
+        <span class="dato-valor">30-53047144-2</span>
+        <button type="button" class="dato-copiar-solo" @onclick="CopiarCuit" title="Copiar CUIT">
+            <MudIcon Icon="@Icons.Material.Filled.ContentCopy" />
+        </button>
+    </div>
+
+    <button type="button" class="btn-mp" @onclick="AbrirMercadoPago">
+        <img src="/images/logo-mp.png" alt="Mercado Pago" class="logo-mp" />
+        <span>Ir a Mercado Pago</span>
+        <MudIcon Icon="@Icons.Material.Filled.OpenInNew" Size="Size.Small" />
+    </button>
+
+    <button type="button" class="btn-copiar-alias" @onclick="CopiarAlias">
+        <MudIcon Icon="@Icons.Material.Filled.ContentCopy" />
+        <span>Copiar Alias</span>
+    </button>
+</div>
+
+@code {
+    private const string Alias = "sec.comercio.sgo";
+    private const string Cuit = "30-53047144-2";
+
+    private async Task AbrirMercadoPago()
+    {
+        await Js.InvokeVoidAsync("abrirMercadoPago");
+    }
+
+    private async Task CopiarAlias() => await Copiar(Alias, "Alias copiado");
+
+    private async Task CopiarCuit() => await Copiar(Cuit, "CUIT copiado");
+
+    private async Task Copiar(string texto, string mensaje)
+    {
+        try
+        {
+            await Js.InvokeVoidAsync("navigator.clipboard.writeText", texto);
+            Snackbar.Add($"{mensaje}: {texto}", Severity.Success);
+        }
+        catch
+        {
+            Snackbar.Add($"{mensaje}: {texto}", Severity.Info);
+        }
+    }
+}

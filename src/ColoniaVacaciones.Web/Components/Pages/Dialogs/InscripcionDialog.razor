@@ -1,0 +1,99 @@
+@using ColoniaVacaciones.Web.Domain
+@using ColoniaVacaciones.Web.Models
+@using ColoniaVacaciones.Web.Services
+
+<MudDialog>
+    <DialogContent>
+        <MudGrid>
+            <MudItem xs="12">
+                <MudSelect @bind-Value="_datos.ContingenteId" T="int" Label="Contingente" Variant="Variant.Outlined" Margin="Margin.Dense" Required="true">
+                    @foreach (var c in Contingentes)
+                    {
+                        <MudSelectItem T="int" Value="@c.Id">@c.Nombre (@c.FechaInicio.ToShortDateString() al @c.FechaFin.ToShortDateString())</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12">
+                <MudText Typo="Typo.body2" Color="Color.Primary">@GrupoTexto()</MudText>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudSelect @bind-Value="_datos.Estado" Label="Estado" Variant="Variant.Outlined" Margin="Margin.Dense">
+                    <MudSelectItem Value="@(EstadoInscripcion.Pendiente)">Pendiente</MudSelectItem>
+                    <MudSelectItem Value="@(EstadoInscripcion.Confirmada)">Confirmada</MudSelectItem>
+                    <MudSelectItem Value="@(EstadoInscripcion.ListaEspera)">Lista de espera</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudSwitch @bind-Value="_datos.NoSabeNadar" Label="No sabe nadar" Class="mt-2" />
+            </MudItem>
+            <MudItem xs="12">
+                <MudTextField @bind-Value="_datos.Alergias" Label="Alergias" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12">
+                <MudTextField @bind-Value="_datos.ObservacionesMedicas" Label="Observaciones médicas" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudSwitch @bind-Value="_datos.EstaMedicado" Label="Está medicado" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudSwitch @bind-Value="_datos.EstaLastimado" Label="Está lastimado" />
+            </MudItem>
+            @if (_datos.EstaMedicado)
+            {
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="_datos.MedicacionIndicaciones" Label="Medicación / indicaciones" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2" />
+                </MudItem>
+            }
+            @if (_datos.EstaLastimado)
+            {
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="_datos.LastimadoDetalle" Label="Detalle de la lesión" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2" />
+                </MudItem>
+            }
+            <MudItem xs="12">
+                <MudTextField @bind-Value="_datos.Observaciones" Label="Observaciones del contingente" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2" />
+            </MudItem>
+            <MudItem xs="12">
+                <MudSelect T="int" MultiSelection="true" @bind-SelectedValues="_datos.EnfermedadIds" Label="Enfermedades" Variant="Variant.Outlined" Margin="Margin.Dense">
+                    @foreach (var e in Enfermedades)
+                    {
+                        <MudSelectItem T="int" Value="@e.Id">@e.Nombre</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+        </MudGrid>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancelar">Cancelar</MudButton>
+        <MudButton Color="Color.Primary" OnClick="Guardar" Disabled="@(_datos.ContingenteId == 0)">Inscribir</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public List<Contingente> Contingentes { get; set; } = new();
+    [Parameter] public List<Enfermedad> Enfermedades { get; set; } = new();
+    [Parameter] public List<GrupoEdad> GruposEdad { get; set; } = new();
+    [Parameter] public DateTime? FechaNacimiento { get; set; }
+
+    private InscripcionDatos _datos = new();
+
+    private void Cancelar() => MudDialog.Cancel();
+    private void Guardar() => MudDialog.Close(DialogResult.Ok(_datos));
+
+    private string GrupoTexto()
+    {
+        if (FechaNacimiento is null || _datos.ContingenteId == 0)
+            return "";
+
+        var contingente = Contingentes.FirstOrDefault(c => c.Id == _datos.ContingenteId);
+        if (contingente is null)
+            return "";
+
+        var edad = EdadHelper.Calcular(FechaNacimiento.Value, contingente.FechaInicio);
+        var grupo = GruposEdad.FirstOrDefault(g => g.Activo && edad >= g.EdadMin && edad <= g.EdadMax);
+        return grupo is null
+            ? $"Edad: {edad} años · Fuera de rango (4-12)"
+            : $"Edad: {edad} años · Grupo: {grupo.Nombre}";
+    }
+}

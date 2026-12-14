@@ -1,0 +1,106 @@
+@page "/catalogos/minibuses"
+@attribute [Authorize(Roles = "Admin")]
+@using ColoniaVacaciones.Web.Components.Pages.Catalogos.Dialogs
+@inject ApplicationDbContext Db
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<MudText Typo="Typo.h5" Class="mb-2">Minibuses</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">Flota de transporte con chofer y ayudante asignados.</MudText>
+
+<div class="d-flex justify-end mb-2">
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="Agregar">Agregar</MudButton>
+</div>
+
+<MudTable Items="_items" Hover="true" Striped="true" Elevation="0">
+    <HeaderContent>
+        <MudTh>Patente</MudTh>
+        <MudTh>Marca / Modelo</MudTh>
+        <MudTh>Capacidad</MudTh>
+        <MudTh>Chofer</MudTh>
+        <MudTh>Ayudante</MudTh>
+        <MudTh></MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="Patente">@context.Patente</MudTd>
+        <MudTd DataLabel="Marca/Modelo">@context.Marca @context.Modelo</MudTd>
+        <MudTd DataLabel="Capacidad">@context.Capacidad</MudTd>
+        <MudTd DataLabel="Chofer">@(context.Chofer is null ? "-" : $"{context.Chofer.Apellido}, {context.Chofer.Nombre}")</MudTd>
+        <MudTd DataLabel="Ayudante">@(context.Ayudante is null ? "-" : $"{context.Ayudante.Apellido}, {context.Ayudante.Nombre}")</MudTd>
+        <MudTd Style="text-align:right">
+            <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" OnClick="@(() => Editar(context))" />
+            <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" OnClick="@(() => Eliminar(context))" />
+        </MudTd>
+    </RowTemplate>
+</MudTable>
+
+@code {
+    private List<Minibus> _items = new();
+    private List<PersonalTransporte> _choferes = new();
+    private List<PersonalTransporte> _ayudantes = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Recargar();
+        _choferes = await Db.PersonalTransporte.AsNoTracking().Where(p => p.Rol == RolTransporte.Chofer && p.Activo).OrderBy(p => p.Apellido).ToListAsync();
+        _ayudantes = await Db.PersonalTransporte.AsNoTracking().Where(p => p.Rol == RolTransporte.Ayudante && p.Activo).OrderBy(p => p.Apellido).ToListAsync();
+    }
+
+    private async Task Agregar()
+    {
+        var parametros = new DialogParameters { ["Model"] = new Minibus { Activo = true }, ["Choferes"] = _choferes, ["Ayudantes"] = _ayudantes };
+        var dialog = await DialogService.ShowAsync<MinibusDialog>("Nuevo minibús", parametros);
+        var result = await dialog.Result;
+        if (result is { Canceled: false, Data: Minibus m })
+        {
+            Db.Minibuses.Add(m);
+            await Db.SaveChangesAsync();
+            Snackbar.Add("Minibús agregado.", Severity.Success);
+            await Recargar();
+        }
+    }
+
+    private async Task Editar(Minibus minibus)
+    {
+        var parametros = new DialogParameters { ["Model"] = minibus, ["Choferes"] = _choferes, ["Ayudantes"] = _ayudantes };
+        var dialog = await DialogService.ShowAsync<MinibusDialog>("Editar minibús", parametros);
+        var result = await dialog.Result;
+        if (result is { Canceled: false, Data: Minibus m })
+        {
+            var existente = await Db.Minibuses.FindAsync(m.Id);
+            if (existente is not null)
+            {
+                existente.Patente = m.Patente;
+                existente.Marca = m.Marca;
+                existente.Modelo = m.Modelo;
+                existente.Capacidad = m.Capacidad;
+                existente.ChoferId = m.ChoferId;
+                existente.AyudanteId = m.AyudanteId;
+                existente.Observaciones = m.Observaciones;
+                existente.Activo = m.Activo;
+                await Db.SaveChangesAsync();
+                Snackbar.Add("Minibús actualizado.", Severity.Success);
+                await Recargar();
+            }
+        }
+    }
+
+    private async Task Eliminar(Minibus minibus)
+    {
+        var existente = await Db.Minibuses.FindAsync(minibus.Id);
+        if (existente is null) return;
+        Db.Minibuses.Remove(existente);
+        await Db.SaveChangesAsync();
+        Snackbar.Add("Minibús eliminado.", Severity.Success);
+        await Recargar();
+    }
+
+    private async Task Recargar()
+    {
+        _items = await Db.Minibuses.AsNoTracking()
+            .Include(m => m.Chofer)
+            .Include(m => m.Ayudante)
+            .OrderBy(m => m.Patente)
+            .ToListAsync();
+    }
+}

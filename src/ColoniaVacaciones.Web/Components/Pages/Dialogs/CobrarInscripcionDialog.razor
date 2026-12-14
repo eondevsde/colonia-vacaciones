@@ -1,0 +1,106 @@
+@using ColoniaVacaciones.Web.Domain
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">Registrar cobro</MudText>
+    </TitleContent>
+    <DialogContent>
+        @if (_confirmando)
+        {
+            <MudAlert Severity="Severity.Error" Icon="@Icons.Material.Filled.WarningAmber" Class="mb-3">
+                <div style="font-size:1rem; font-weight:800;">@TituloConfirmacion</div>
+                <div style="margin-top:4px;">@TextoConfirmacion</div>
+            </MudAlert>
+        }
+        else
+        {
+            <!-- Socio -->
+            <div class="cobro-socio">
+                <img src="@TitularFoto" alt="" class="cobro-foto" onerror="this.style.visibility='hidden'" />
+                <div style="min-width:0;">
+                    <div class="cobro-nombre">@TitularNombre</div>
+                    <div class="cobro-chips">
+                        @if (!string.IsNullOrWhiteSpace(NroSocio))
+                        {
+                            <span class="chip-estado pagado">Socio N° @NroSocio</span>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(TitularDni))
+                        {
+                            <span class="chip-estado sin">DNI @TitularDni</span>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Un niño por fila, con su(s) contingente(s) -->
+            <div class="cobro-inscriptos mt-2">
+                @foreach (var i in Inscriptos)
+                {
+                    <div class="cobro-inscripto">
+                        <span class="chip-estado sin">@i.Nino</span>
+                        <span class="chip-estado pendiente">@i.Contingentes</span>
+                    </div>
+                }
+            </div>
+
+            <MudNumericField @bind-Value="_monto" Label="Monto a cobrar" Variant="Variant.Outlined" Margin="Margin.Dense"
+                             Adornment="Adornment.Start" AdornmentText="$" Min="0" Format="N0" Class="mt-2" HideSpinButtons="true" />
+
+            <MudSelect T="FormaPago" @bind-Value="_formaPago" Label="Forma de pago" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-2">
+                <MudSelectItem T="FormaPago" Value="FormaPago.Efectivo">Efectivo</MudSelectItem>
+                <MudSelectItem T="FormaPago" Value="FormaPago.Transferencia">Transferencia</MudSelectItem>
+            </MudSelect>
+        }
+    </DialogContent>
+    <DialogActions>
+        @if (_confirmando)
+        {
+            <MudButton OnClick="@(() => _confirmando = false)">Volver</MudButton>
+            <MudButton Color="Color.Error" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.CheckCircle" OnClick="Confirmar">
+                Sí, registrar cobro
+            </MudButton>
+        }
+        else
+        {
+            <MudButton OnClick="Cancelar">Cancelar</MudButton>
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Aceptar">Registrar cobro</MudButton>
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public decimal Monto { get; set; }
+    [Parameter] public string TitularNombre { get; set; } = "";
+    [Parameter] public string? TitularFoto { get; set; }
+    [Parameter] public string? TitularDni { get; set; }
+    [Parameter] public string? NroSocio { get; set; }
+    [Parameter] public List<InscriptoItem> Inscriptos { get; set; } = new();
+
+    private decimal _monto;
+    private FormaPago _formaPago = FormaPago.Efectivo;
+    private bool _confirmando;
+
+    protected override void OnInitialized() => _monto = Monto;
+
+    private string TituloConfirmacion => _formaPago == FormaPago.Transferencia
+        ? "¿Controlaste la transferencia?"
+        : "¿Controlaste el efectivo?";
+
+    private string TextoConfirmacion => _formaPago == FormaPago.Transferencia
+        ? "Verificá que el dinero esté acreditado en la cuenta del SEC y que el comprobante coincida con el monto. Si todavía no lo controlaste, volvé y revisalo."
+        : "Contá el dinero y verificá que el monto coincida antes de registrar el cobro.";
+
+    private void Aceptar() => _confirmando = true;
+
+    private void Confirmar() => MudDialog.Close(DialogResult.Ok(new CobroDato(_monto, _formaPago)));
+
+    private void Cancelar() => MudDialog.Cancel();
+}
+
+@code {
+    public record CobroDato(decimal Monto, FormaPago FormaPago);
+
+    public record InscriptoItem(string Nino, string Contingentes);
+}

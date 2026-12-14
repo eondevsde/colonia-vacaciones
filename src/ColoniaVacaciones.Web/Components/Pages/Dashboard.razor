@@ -1,0 +1,738 @@
+@page "/dashboard"
+@attribute [Authorize(Roles = "Admin,Cargador")]
+@using ColoniaVacaciones.Web.Domain
+@using ColoniaVacaciones.Web.Services
+@using Ins = ColoniaVacaciones.Web.Domain.Inscripcion
+@inject ApplicationDbContext Db
+@inject DashboardPdfService DashboardPdf
+@inject IJSRuntime Js
+
+<MudText Typo="Typo.h5" Class="mb-1">Dashboard</MudText>
+<MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-4">
+    Resumen de la temporada para la secretaría general. Todo se recalcula al elegir un contingente.
+</MudText>
+
+@if (_cargando)
+{
+    <MudProgressLinear Indeterminate="true" />
+}
+else if (_evento is null)
+{
+    <MudAlert Severity="Severity.Warning">No hay evento cargado.</MudAlert>
+}
+else
+{
+    <div class="d-flex flex-wrap gap-2 align-center mb-4">
+        <MudSelect T="int" Value="_contingenteFiltro" ValueChanged="OnFiltroChanged" Label="Contingente" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width:260px">
+            <MudSelectItem T="int" Value="0">Toda la temporada (@_evento.Anio)</MudSelectItem>
+            @foreach (var c in _contingentes)
+            {
+                <MudSelectItem T="int" Value="@c.Id">@c.Nombre</MudSelectItem>
+            }
+        </MudSelect>
+        <MudChip T="string" Color="Color.Primary" Variant="Variant.Outlined">@Sel.Count() inscriptos</MudChip>
+        <MudButton Variant="Variant.Filled" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.PictureAsPdf"
+                   OnClick="ExportarPdfAsync" Disabled="_exportando">
+            @(_exportando ? "Generando..." : "Exportar PDF")
+        </MudButton>
+    </div>
+
+    <!-- KPIs principales -->
+    <MudGrid Class="mb-4">
+        <MudItem xs="6" sm="3">
+            <MudPaper Elevation="0" Class="pa-3 dashboard-kpi">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Total niños</MudText>
+                <MudText Typo="Typo.h4">@Sel.Count()</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="6" sm="3">
+            <MudPaper Elevation="0" Class="pa-3 dashboard-kpi">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Socios / Particulares</MudText>
+                <MudText Typo="Typo.h4">@Sel.Count(i => i.EsSocio) / @Sel.Count(i => !i.EsSocio)</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="6" sm="3">
+            <MudPaper Elevation="0" Class="pa-3 dashboard-kpi">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Femenino / Masculino</MudText>
+                <MudText Typo="Typo.h4">@Femenino / @Masculino</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="6" sm="3">
+            <MudPaper Elevation="0" Class="pa-3 dashboard-kpi">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Capacidad diferente</MudText>
+                <MudText Typo="Typo.h4">@Sel.Count(i => i.Nino.TieneDiscapacidad)</MudText>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+
+    <!-- Recaudación -->
+    <MudText Typo="Typo.h6" Class="mb-2">Recaudación</MudText>
+    <MudGrid Class="mb-4">
+        <MudItem xs="6" sm="3">
+            <MudPaper Elevation="0" Class="pa-3 dashboard-kpi dashboard-money">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Cobrado</MudText>
+                <MudText Typo="Typo.h5">@Monto(Recaudado)</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="6" sm="3">
+            <MudPaper Elevation="0" Class="pa-3 dashboard-kpi">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Pendiente de cobro</MudText>
+                <MudText Typo="Typo.h5">@Monto(Pendiente)</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="6" sm="3">
+            <MudPaper Elevation="0" Class="pa-3 dashboard-kpi">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Total esperado</MudText>
+                <MudText Typo="Typo.h5">@Monto(Esperado)</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="6" sm="3">
+            <MudPaper Elevation="0" Class="pa-3 dashboard-kpi">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Exonerado (excepciones)</MudText>
+                <MudText Typo="Typo.h5">@Monto(Exonerado)</MudText>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+
+    <MudGrid Class="mb-4">
+        <MudItem xs="12" md="6">
+            <MudPaper Elevation="0" Class="pa-3">
+                <MudText Typo="Typo.subtitle1" Class="mb-2">Cobros por forma de pago</MudText>
+                <MudTable Items="_movimientos" Dense="true" Elevation="0" Hover="true">
+                    <HeaderContent>
+                        <MudTh>Forma de pago</MudTh>
+                        <MudTh>Cantidad</MudTh>
+                        <MudTh>Total</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd>@(context.FormaPago == FormaPago.Transferencia ? "Transferencia" : "Efectivo")</MudTd>
+                        <MudTd>@context.Cantidad</MudTd>
+                        <MudTd>@Monto(context.Total)</MudTd>
+                    </RowTemplate>
+                </MudTable>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" md="6">
+            <MudPaper Elevation="0" Class="pa-3">
+                <MudText Typo="Typo.subtitle1" Class="mb-2">Excepciones por tipo</MudText>
+                <MudTable Items="_excepcionesPorTipo" Dense="true" Elevation="0" Hover="true">
+                    <HeaderContent>
+                        <MudTh>Tipo</MudTh>
+                        <MudTh>Cantidad</MudTh>
+                        <MudTh>Exonerado</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd>@context.Tipo</MudTd>
+                        <MudTd>@context.Cantidad</MudTd>
+                        <MudTd>@Monto(context.Monto)</MudTd>
+                    </RowTemplate>
+                </MudTable>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+
+    <!-- Por contingente -->
+    <MudText Typo="Typo.h6" Class="mb-2">Detalle por contingente</MudText>
+    <MudPaper Elevation="0" Class="pa-3 mb-4">
+        <MudTable Items="_porContingente" Dense="true" Elevation="0" Hover="true">
+            <HeaderContent>
+                <MudTh>Contingente</MudTh>
+                <MudTh>Niños</MudTh>
+                <MudTh>Socios</MudTh>
+                <MudTh>Partic.</MudTh>
+                <MudTh>F</MudTh>
+                <MudTh>M</MudTh>
+                <MudTh>Cap. dif.</MudTh>
+                <MudTh>Excep.</MudTh>
+                <MudTh>Cobrado</MudTh>
+                <MudTh>Pendiente</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Contingente">@context.Nombre</MudTd>
+                <MudTd DataLabel="Niños">@context.Ninos</MudTd>
+                <MudTd DataLabel="Socios">@context.Socios</MudTd>
+                <MudTd DataLabel="Partic.">@context.Particulares</MudTd>
+                <MudTd DataLabel="F">@context.Femenino</MudTd>
+                <MudTd DataLabel="M">@context.Masculino</MudTd>
+                <MudTd DataLabel="Cap. dif.">@context.Discapacidad</MudTd>
+                <MudTd DataLabel="Excep.">@context.Excepciones</MudTd>
+                <MudTd DataLabel="Cobrado">@Monto(context.Cobrado)</MudTd>
+                <MudTd DataLabel="Pendiente">@Monto(context.Pendiente)</MudTd>
+            </RowTemplate>
+        </MudTable>
+    </MudPaper>
+
+    <MudGrid Class="mb-4">
+        <MudItem xs="12" md="6">
+            <MudPaper Elevation="0" Class="pa-3">
+                <MudText Typo="Typo.subtitle1" Class="mb-2">Niños por barrio</MudText>
+                <MudTable Items="_porBarrio" Dense="true" Elevation="0" Hover="true">
+                    <HeaderContent>
+                        <MudTh>Barrio</MudTh>
+                        <MudTh>Niños</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd>@context.Nombre</MudTd>
+                        <MudTd>@context.Cantidad</MudTd>
+                    </RowTemplate>
+                </MudTable>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" md="6">
+            <MudPaper Elevation="0" Class="pa-3">
+                <MudText Typo="Typo.subtitle1" Class="mb-2">Ficha médica</MudText>
+                <MudTable Items="_fichaMedica" Dense="true" Elevation="0" Hover="true">
+                    <HeaderContent>
+                        <MudTh>Dato</MudTh>
+                        <MudTh>Cantidad</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd>@context.Nombre</MudTd>
+                        <MudTd>@context.Cantidad</MudTd>
+                    </RowTemplate>
+                </MudTable>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+
+    <MudGrid Class="mb-4">
+        <MudItem xs="12" md="6">
+            <MudPaper Elevation="0" Class="pa-3">
+                <MudText Typo="Typo.subtitle1" Class="mb-2">Inscriptos por edad</MudText>
+                <MudTable Items="_porEdad" Dense="true" Elevation="0" Hover="true">
+                    <HeaderContent>
+                        <MudTh>Edad</MudTh>
+                        <MudTh>Cantidad</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd>@context.Nombre</MudTd>
+                        <MudTd>@context.Cantidad</MudTd>
+                    </RowTemplate>
+                </MudTable>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" md="6">
+            <MudPaper Elevation="0" Class="pa-3">
+                <MudText Typo="Typo.subtitle1" Class="mb-2">Inscriptos por grupo etario</MudText>
+                <MudTable Items="_porGrupo" Dense="true" Elevation="0" Hover="true">
+                    <HeaderContent>
+                        <MudTh>Grupo</MudTh>
+                        <MudTh>Cantidad</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd>@context.Nombre</MudTd>
+                        <MudTd>@context.Cantidad</MudTd>
+                    </RowTemplate>
+                </MudTable>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+
+    <MudGrid Class="mb-4">
+        <MudItem xs="12" md="6">
+            <MudPaper Elevation="0" Class="pa-3">
+                <MudText Typo="Typo.subtitle1" Class="mb-2">Obra social</MudText>
+                <MudTable Items="_porObraSocial" Dense="true" Elevation="0" Hover="true">
+                    <HeaderContent>
+                        <MudTh>Obra social</MudTh>
+                        <MudTh>Cantidad</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd>@context.Nombre</MudTd>
+                        <MudTd>@context.Cantidad</MudTd>
+                    </RowTemplate>
+                </MudTable>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" md="6">
+            <MudPaper Elevation="0" Class="pa-3">
+                <MudText Typo="Typo.subtitle1" Class="mb-2">Grupo sanguíneo</MudText>
+                <MudTable Items="_porGrupoSanguineo" Dense="true" Elevation="0" Hover="true">
+                    <HeaderContent>
+                        <MudTh>Grupo</MudTh>
+                        <MudTh>Cantidad</MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd>@context.Nombre</MudTd>
+                        <MudTd>@context.Cantidad</MudTd>
+                    </RowTemplate>
+                </MudTable>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+
+    <MudPaper Elevation="0" Class="pa-3 mb-4">
+        <MudText Typo="Typo.subtitle1" Class="mb-2">Evolución diaria de la recaudación</MudText>
+        <MudTable Items="_evolucion" Dense="true" Elevation="0" Hover="true">
+            <HeaderContent>
+                <MudTh>Fecha</MudTh>
+                <MudTh>Inscripciones</MudTh>
+                <MudTh>Total</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd>@context.Fecha.ToString("dd/MM/yyyy")</MudTd>
+                <MudTd>@context.Cantidad</MudTd>
+                <MudTd>@Monto(context.Monto)</MudTd>
+            </RowTemplate>
+        </MudTable>
+    </MudPaper>
+
+    <!-- Transporte -->
+    <MudText Typo="Typo.h6" Class="mb-2">Transporte</MudText>
+    <MudGrid Class="mb-4">
+        <MudItem xs="6" sm="3">
+            <MudPaper Elevation="0" Class="pa-3 dashboard-kpi">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Minibuses</MudText>
+                <MudText Typo="Typo.h5">@_minibuses.Count</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="6" sm="3">
+            <MudPaper Elevation="0" Class="pa-3 dashboard-kpi">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Choferes</MudText>
+                <MudText Typo="Typo.h5">@_personal.Count(p => p.Rol == RolTransporte.Chofer)</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="6" sm="3">
+            <MudPaper Elevation="0" Class="pa-3 dashboard-kpi">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Ayudantes</MudText>
+                <MudText Typo="Typo.h5">@_personal.Count(p => p.Rol == RolTransporte.Ayudante)</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="6" sm="3">
+            <MudPaper Elevation="0" Class="pa-3 dashboard-kpi">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Niños con minibús</MudText>
+                <MudText Typo="Typo.h5">@Sel.Count(i => i.MinibusId != null)</MudText>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+
+    <MudPaper Elevation="0" Class="pa-3">
+        <MudText Typo="Typo.subtitle1" Class="mb-2">Niños asignados por minibús</MudText>
+        <MudTable Items="_porMinibus" Dense="true" Elevation="0" Hover="true">
+            <HeaderContent>
+                <MudTh>Minibús</MudTh>
+                <MudTh>Chofer</MudTh>
+                <MudTh>Ayudante</MudTh>
+                <MudTh>Niños</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd>@context.Patente</MudTd>
+                <MudTd>@context.Chofer</MudTd>
+                <MudTd>@context.Ayudante</MudTd>
+                <MudTd>@context.Cantidad</MudTd>
+            </RowTemplate>
+        </MudTable>
+    </MudPaper>
+}
+
+@code {
+    private bool _cargando = true;
+    private Evento? _evento;
+    private List<Contingente> _contingentes = new();
+    private List<Ins> _inscripciones = new();
+    private List<Minibus> _minibuses = new();
+    private List<PersonalTransporte> _personal = new();
+    private List<MovimientoCaja> _movs = new();
+    private int _contingenteFiltro;
+
+    private readonly List<FilaFormaPago> _movimientos = new();
+    private List<FilaPorContingente> _porContingente = new();
+    private List<FilaConteo> _porBarrio = new();
+    private List<FilaConteo> _fichaMedica = new();
+    private List<FilaConteo> _porEdad = new();
+    private List<FilaConteo> _porGrupo = new();
+    private List<FilaConteo> _porObraSocial = new();
+    private List<FilaConteo> _porGrupoSanguineo = new();
+    private List<FilaEvolucion> _evolucion = new();
+    private bool _exportando;
+
+    private sealed record FilaEvolucion(DateTime Fecha, int Cantidad, decimal Monto);
+    private List<FilaExcepcion> _excepcionesPorTipo = new();
+    private List<FilaMinibus> _porMinibus = new();
+
+    private sealed record FilaFormaPago(FormaPago FormaPago, int Cantidad, decimal Total);
+    private sealed record FilaConteo(string Nombre, int Cantidad);
+    private sealed record FilaExcepcion(string Tipo, int Cantidad, decimal Monto);
+    private sealed record FilaMinibus(string Patente, string Chofer, string Ayudante, int Cantidad);
+    private sealed record FilaPorContingente(string Nombre, int Ninos, int Socios, int Particulares, int Femenino, int Masculino, int Discapacidad, int Excepciones, decimal Cobrado, decimal Pendiente);
+
+    private IEnumerable<Ins> Sel =>
+        _contingenteFiltro == 0
+            ? _inscripciones
+            : _inscripciones.Where(i => i.ContingenteId == _contingenteFiltro);
+
+    private int Femenino => Sel.Count(EsFemenino);
+    private int Masculino => Sel.Count(i => !EsFemenino(i));
+
+    private static bool EsFemenino(Ins i)
+    {
+        var s = (i.Nino.Sexo ?? "").Trim().ToUpperInvariant();
+        return s.StartsWith("F") || s.Contains("MUJER") || s.Contains("FEM");
+    }
+
+    private decimal PrecioLista(Ins i) => i.EsSocio
+        ? i.Contingente.Precio
+        : (i.Contingente.PrecioParticular is > 0 ? i.Contingente.PrecioParticular.Value : i.Contingente.Precio);
+
+    private decimal Recaudado => MovsFiltrados.Sum(m => m.Monto);
+    private decimal Esperado => Sel.Sum(PrecioEsperado);
+    private decimal Pendiente => Math.Max(0, Esperado - Recaudado);
+    private decimal Exonerado => Sel.Where(i => i.EsExcepcion).Sum(i => Math.Max(0, PrecioLista(i) - (i.PrecioFinal ?? 0)));
+
+    private List<MovimientoCaja> MovsFiltrados => _contingenteFiltro == 0
+        ? _movs
+        : _movs.Where(m => m.ContingenteId == _contingenteFiltro).ToList();
+
+    /// <summary>Lo que debería costar la inscripción (usa el precio de lista si no tiene precio guardado).</summary>
+    private decimal PrecioEsperado(Ins i)
+    {
+        if (i.EsExcepcion) return i.PrecioFinal ?? 0;
+        if (i.PrecioFinal is > 0) return i.PrecioFinal.Value;
+        return PrecioLista(i);
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _evento = await Db.Eventos.AsNoTracking()
+            .Where(e => e.Estado != EstadoEvento.Cerrado)
+            .OrderByDescending(e => e.Anio)
+            .FirstOrDefaultAsync();
+
+        if (_evento is null) { _cargando = false; return; }
+
+        _contingentes = await Db.Contingentes.AsNoTracking()
+            .Where(c => c.EventoId == _evento.Id)
+            .OrderBy(c => c.FechaInicio)
+            .ToListAsync();
+
+        _inscripciones = await Db.Inscripciones.AsNoTracking()
+            .Include(i => i.Nino)
+            .Include(i => i.Contingente)
+            .Include(i => i.GrupoEdad)
+            .Include(i => i.TipoExcepcion)
+            .Where(i => i.Contingente.EventoId == _evento.Id && i.Estado != EstadoInscripcion.Cancelada)
+            .ToListAsync();
+
+        _minibuses = await Db.Minibuses.AsNoTracking().Include(m => m.Chofer).Include(m => m.Ayudante).ToListAsync();
+        _personal = await Db.PersonalTransporte.AsNoTracking().ToListAsync();
+
+        var movimientos = await Db.MovimientosCaja.AsNoTracking()
+            .Where(m => m.EventoId == _evento.Id)
+            .ToListAsync();
+        _movs = movimientos;
+
+        Recalcular();
+
+        _cargando = false;
+    }
+
+    private void OnFiltroChanged(int id)
+    {
+        _contingenteFiltro = id;
+        Recalcular();
+    }
+
+    private void Recalcular()
+    {
+        var sel = Sel.ToList();
+        var movs = MovsFiltrados;
+
+        _movimientos.Clear();
+        foreach (var g in movs.GroupBy(m => m.FormaPago))
+            _movimientos.Add(new FilaFormaPago(g.Key, g.Count(), g.Sum(m => m.Monto)));
+
+        _porContingente = _contingentes
+            .Where(c => _contingenteFiltro == 0 || c.Id == _contingenteFiltro)
+            .Select(c =>
+            {
+                var items = sel.Where(i => i.ContingenteId == c.Id).ToList();
+                var cobradoC = _movs.Where(m => m.ContingenteId == c.Id).Sum(m => m.Monto);
+                var esperadoC = items.Sum(PrecioEsperado);
+                return new FilaPorContingente(
+                    c.Nombre,
+                    items.Count,
+                    items.Count(i => i.EsSocio),
+                    items.Count(i => !i.EsSocio),
+                    items.Count(EsFemenino),
+                    items.Count(i => !EsFemenino(i)),
+                    items.Count(i => i.Nino.TieneDiscapacidad),
+                    items.Count(i => i.EsExcepcion),
+                    cobradoC,
+                    Math.Max(0, esperadoC - cobradoC));
+            })
+            .ToList();
+
+        if (_contingenteFiltro == 0)
+        {
+            var sinAsignar = _movs.Where(m => m.ContingenteId is null).Sum(m => m.Monto);
+            if (sinAsignar > 0)
+                _porContingente.Add(new FilaPorContingente("(cobros sin contingente asignado)", 0, 0, 0, 0, 0, 0, 0, sinAsignar, 0));
+        }
+
+        _porBarrio = sel
+            .GroupBy(i => string.IsNullOrWhiteSpace(i.Nino.Barrio) ? "(sin barrio)" : i.Nino.Barrio!)
+            .Select(g => new FilaConteo(g.Key, g.Count()))
+            .OrderByDescending(f => f.Cantidad)
+            .ToList();
+
+        _fichaMedica = new List<FilaConteo>
+        {
+            new("Saben nadar", sel.Count(i => !i.Nino.NoSabeNadar)),
+            new("NO saben nadar", sel.Count(i => i.Nino.NoSabeNadar)),
+                new("Usan anteojos", sel.Count(i => i.Nino.UsaAnteojos)),
+            new("Alérgicos", sel.Count(i => i.Nino.EsAlergico)),
+            new("Asmáticos", sel.Count(i => i.Nino.EsAsmatico)),
+            new("Diabéticos", sel.Count(i => i.Nino.EsDiabetico)),
+            new("Medicados", sel.Count(i => i.Nino.EstaMedicado)),
+            new("Otra enfermedad", sel.Count(i => i.Nino.TieneOtraEnfermedad)),
+            new("Capacidad diferente", sel.Count(i => i.Nino.TieneDiscapacidad)),
+            new("Con certificado de discapacidad", sel.Count(i => i.Nino.CertificadoDiscapacidad)),
+            new("Sin ficha firmada", sel.Count(i => i.Nino.Firma is null))
+        };
+
+        _excepcionesPorTipo = sel
+            .Where(i => i.EsExcepcion)
+            .GroupBy(i => i.TipoExcepcion?.Nombre ?? i.MotivoExcepcion ?? "Sin clasificar")
+            .Select(g => new FilaExcepcion(
+                g.Key,
+                g.Count(),
+                g.Sum(i => Math.Max(0, PrecioLista(i) - (i.PrecioFinal ?? 0)))))
+            .OrderByDescending(f => f.Monto)
+            .ToList();
+
+        var fueraDeRango = sel.Count(i => i.GrupoEdadId is null);
+        if (fueraDeRango > 0)
+            _excepcionesPorTipo.Add(new FilaExcepcion("Fuera de rango de edad", fueraDeRango, 0m));
+
+        _porEdad = sel
+            .Select(i => i.Nino.FechaNacimiento is null
+                ? (int?)null
+                : EdadHelper.Calcular(i.Nino.FechaNacimiento.Value, i.Contingente.FechaInicio))
+            .GroupBy(e => e)
+            .OrderBy(g => g.Key ?? 99)
+            .Select(g => new FilaConteo(g.Key is null ? "Sin fecha de nacimiento" : $"{g.Key} años", g.Count()))
+            .ToList();
+
+        _porGrupo = sel
+            .GroupBy(i => i.GrupoEdad?.Nombre ?? "Sin grupo")
+            .Select(g => new FilaConteo(g.Key, g.Count()))
+            .OrderByDescending(f => f.Cantidad)
+            .ToList();
+
+        _porObraSocial = sel
+            .GroupBy(i => string.IsNullOrWhiteSpace(i.Nino.ObraSocial) ? "(sin dato)" : i.Nino.ObraSocial.Trim())
+            .Select(g => new FilaConteo(g.Key, g.Count()))
+            .OrderByDescending(f => f.Cantidad)
+            .ToList();
+
+        _porGrupoSanguineo = sel
+            .GroupBy(i => string.IsNullOrWhiteSpace(i.Nino.GrupoSanguineo) ? "(sin dato)" : i.Nino.GrupoSanguineo.Trim())
+            .Select(g => new FilaConteo(g.Key, g.Count()))
+            .OrderByDescending(f => f.Cantidad)
+            .ToList();
+
+        _evolucion = movs
+            .GroupBy(m => m.FechaHora.Date)
+            .OrderBy(g => g.Key)
+            .Select(g => new FilaEvolucion(g.Key, g.Count(), g.Sum(m => m.Monto)))
+            .ToList();
+
+        _porMinibus = _minibuses
+            .Select(m => new FilaMinibus(
+                m.Patente,
+                m.Chofer is null ? "-" : $"{m.Chofer.Apellido}, {m.Chofer.Nombre}",
+                m.Ayudante is null ? "-" : $"{m.Ayudante.Apellido}, {m.Ayudante.Nombre}",
+                sel.Count(i => i.MinibusId == m.Id)))
+            .ToList();
+    }
+
+    private async Task ExportarPdfAsync()
+    {
+        _exportando = true;
+        try
+        {
+            var nombreFiltro = _contingenteFiltro == 0
+                ? $"Toda la temporada {_evento?.Anio}"
+                : _contingentes.FirstOrDefault(c => c.Id == _contingenteFiltro)?.Nombre ?? "";
+
+            var datos = new DashboardPdfDatos
+            {
+                Titulo = "Dashboard Colonia de Vacaciones",
+                Subtitulo = $"{nombreFiltro} · {Sel.Count()} inscriptos"
+            };
+
+            datos.Secciones.Add(new DashboardPdfSeccion
+            {
+                Titulo = "Resumen general",
+                Campos = new()
+                {
+                    new() { Etiqueta = "Total niños", Valor = Sel.Count().ToString() },
+                    new() { Etiqueta = "Socios / Particulares", Valor = $"{Sel.Count(i => i.EsSocio)} / {Sel.Count(i => !i.EsSocio)}" },
+                    new() { Etiqueta = "Femenino / Masculino", Valor = $"{Femenino} / {Masculino}" },
+                    new() { Etiqueta = "Capacidad diferente", Valor = Sel.Count(i => i.Nino.TieneDiscapacidad).ToString() }
+                }
+            });
+
+            datos.Secciones.Add(new DashboardPdfSeccion
+            {
+                Titulo = "Recaudación",
+                Campos = new()
+                {
+                    new() { Etiqueta = "Cobrado", Valor = Monto(Recaudado) },
+                    new() { Etiqueta = "Pendiente de cobro", Valor = Monto(Pendiente) },
+                    new() { Etiqueta = "Total esperado", Valor = Monto(Esperado) },
+                    new() { Etiqueta = "Exonerado (excepciones)", Valor = Monto(Exonerado) },
+                    new() { Etiqueta = "Inscripciones con excepción", Valor = Sel.Count(i => i.EsExcepcion).ToString() }
+                }
+            });
+
+            datos.Secciones.Add(new DashboardPdfSeccion
+            {
+                Titulo = "Cobros por forma de pago",
+                Tabla = new DashboardPdfTabla
+                {
+                    Columnas = new() { "Forma de pago", "Cantidad", "Total" },
+                    Filas = _movimientos
+                        .Select(m => new List<string>
+                        {
+                            m.FormaPago == FormaPago.Transferencia ? "Transferencia" : "Efectivo",
+                            m.Cantidad.ToString(),
+                            Monto(m.Total)
+                        }).ToList()
+                }
+            });
+
+            datos.Secciones.Add(new DashboardPdfSeccion
+            {
+                Titulo = "Detalle por contingente",
+                Tabla = new DashboardPdfTabla
+                {
+                    Columnas = new() { "Contingente", "Niños", "Socios", "Partic.", "F", "M", "Cap. dif.", "Excep.", "Cobrado", "Pendiente" },
+                    Filas = _porContingente.Select(f => new List<string>
+                    {
+                        f.Nombre, f.Ninos.ToString(), f.Socios.ToString(), f.Particulares.ToString(),
+                        f.Femenino.ToString(), f.Masculino.ToString(), f.Discapacidad.ToString(),
+                        f.Excepciones.ToString(), Monto(f.Cobrado), Monto(f.Pendiente)
+                    }).ToList()
+                }
+            });
+
+            datos.Secciones.Add(new DashboardPdfSeccion
+            {
+                Titulo = "Excepciones por tipo",
+                Tabla = new DashboardPdfTabla
+                {
+                    Columnas = new() { "Tipo", "Cantidad", "Exonerado" },
+                    Filas = _excepcionesPorTipo.Select(f => new List<string>
+                    {
+                        f.Tipo, f.Cantidad.ToString(), Monto(f.Monto)
+                    }).ToList()
+                }
+            });
+
+            datos.Secciones.Add(new DashboardPdfSeccion
+            {
+                Titulo = "Niños por barrio",
+                Tabla = new DashboardPdfTabla
+                {
+                    Columnas = new() { "Barrio", "Niños" },
+                    Filas = _porBarrio.Select(f => new List<string> { f.Nombre, f.Cantidad.ToString() }).ToList()
+                }
+            });
+
+            datos.Secciones.Add(new DashboardPdfSeccion
+            {
+                Titulo = "Inscriptos por edad",
+                Tabla = new DashboardPdfTabla
+                {
+                    Columnas = new() { "Edad", "Cantidad" },
+                    Filas = _porEdad.Select(f => new List<string> { f.Nombre, f.Cantidad.ToString() }).ToList()
+                }
+            });
+
+            datos.Secciones.Add(new DashboardPdfSeccion
+            {
+                Titulo = "Inscriptos por grupo etario",
+                Tabla = new DashboardPdfTabla
+                {
+                    Columnas = new() { "Grupo", "Cantidad" },
+                    Filas = _porGrupo.Select(f => new List<string> { f.Nombre, f.Cantidad.ToString() }).ToList()
+                }
+            });
+
+            datos.Secciones.Add(new DashboardPdfSeccion
+            {
+                Titulo = "Ficha médica",
+                Tabla = new DashboardPdfTabla
+                {
+                    Columnas = new() { "Dato", "Cantidad" },
+                    Filas = _fichaMedica.Select(f => new List<string> { f.Nombre, f.Cantidad.ToString() }).ToList()
+                }
+            });
+
+            datos.Secciones.Add(new DashboardPdfSeccion
+            {
+                Titulo = "Obra social",
+                Tabla = new DashboardPdfTabla
+                {
+                    Columnas = new() { "Obra social", "Cantidad" },
+                    Filas = _porObraSocial.Select(f => new List<string> { f.Nombre, f.Cantidad.ToString() }).ToList()
+                }
+            });
+
+            datos.Secciones.Add(new DashboardPdfSeccion
+            {
+                Titulo = "Grupo sanguíneo",
+                Tabla = new DashboardPdfTabla
+                {
+                    Columnas = new() { "Grupo", "Cantidad" },
+                    Filas = _porGrupoSanguineo.Select(f => new List<string> { f.Nombre, f.Cantidad.ToString() }).ToList()
+                }
+            });
+
+            datos.Secciones.Add(new DashboardPdfSeccion
+            {
+                Titulo = "Evolución diaria de la recaudación",
+                Tabla = new DashboardPdfTabla
+                {
+                    Columnas = new() { "Fecha", "Inscripciones", "Total" },
+                    Filas = _evolucion.Select(f => new List<string>
+                    {
+                        f.Fecha.ToString("dd/MM/yyyy"), f.Cantidad.ToString(), Monto(f.Monto)
+                    }).ToList()
+                }
+            });
+
+            datos.Secciones.Add(new DashboardPdfSeccion
+            {
+                Titulo = "Transporte",
+                Campos = new()
+                {
+                    new() { Etiqueta = "Minibuses", Valor = _minibuses.Count.ToString() },
+                    new() { Etiqueta = "Choferes", Valor = _personal.Count(p => p.Rol == RolTransporte.Chofer).ToString() },
+                    new() { Etiqueta = "Ayudantes", Valor = _personal.Count(p => p.Rol == RolTransporte.Ayudante).ToString() },
+                    new() { Etiqueta = "Niños con minibús", Valor = Sel.Count(i => i.MinibusId != null).ToString() }
+                },
+                Tabla = new DashboardPdfTabla
+                {
+                    Columnas = new() { "Minibús", "Chofer", "Ayudante", "Niños" },
+                    Filas = _porMinibus.Select(f => new List<string>
+                    {
+                        f.Patente, f.Chofer, f.Ayudante, f.Cantidad.ToString()
+                    }).ToList()
+                }
+            });
+
+            var pdf = DashboardPdf.Generar(datos);
+            await Js.InvokeVoidAsync("descargarArchivo",
+                $"dashboard-colonia-{DateTime.Now:yyyyMMdd-HHmm}.pdf",
+                Convert.ToBase64String(pdf), "application/pdf");
+        }
+        finally
+        {
+            _exportando = false;
+        }
+    }
+
+    private static string Monto(decimal v) => Formatos.Monto(v);
+}

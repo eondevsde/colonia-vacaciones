@@ -1,0 +1,426 @@
+@page "/configuracion"
+@attribute [Authorize(Roles = "Admin")]
+@using ColoniaVacaciones.Web.Components.Pages.Dialogs
+@inject ApplicationDbContext Db
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<MudText Typo="Typo.h5" Class="mb-2">Configuración del Evento</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">Parametrizá el año de la contingencia, los cupos, si se aceptan particulares y las excepciones de precio.</MudText>
+
+<MudTabs Elevation="1" Rounded="true" Class="mb-4" Outlined="true">
+    <MudTabPanel Text="Evento">
+        <MudContainer MaxWidth="MaxWidth.Medium" Class="pa-4">
+            <MudGrid>
+                <MudItem xs="12" sm="6" md="4">
+                    <MudNumericField @bind-Value="_evento.Anio" Label="Año" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                </MudItem>
+                <MudItem xs="12" sm="6" md="4">
+                    <MudSwitch @bind-Value="_evento.AceptaParticulares" Label="Acepta particulares (no socios)" Class="mt-2" />
+                </MudItem>
+                <MudItem xs="12" sm="6" md="4">
+                    <MudNumericField @bind-Value="_evento.CantidadContingentes" Label="Cantidad de contingencias" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                </MudItem>
+                <MudItem xs="12" sm="6" md="4">
+                    <MudDatePicker @bind-Date="_evento.FechaApertura" Label="Fecha de apertura" Variant="Variant.Outlined" Margin="Margin.Dense" Editable="true" DateFormat="dd/MM/yyyy" Placeholder="dd/mm/aaaa" Mask="@(new DateMask("dd/MM/yyyy"))" />
+                </MudItem>
+                <MudItem xs="12" sm="6" md="4">
+                    <MudDatePicker @bind-Date="_evento.FechaCierre" Label="Fecha de cierre" Variant="Variant.Outlined" Margin="Margin.Dense" Editable="true" DateFormat="dd/MM/yyyy" Placeholder="dd/mm/aaaa" Mask="@(new DateMask("dd/MM/yyyy"))" />
+                </MudItem>
+                <MudItem xs="12" sm="6" md="4">
+                    <MudSelect @bind-Value="_evento.Estado" Label="Estado" Variant="Variant.Outlined" Margin="Margin.Dense">
+                        <MudSelectItem Value="@(EstadoEvento.Borrador)">Borrador</MudSelectItem>
+                        <MudSelectItem Value="@(EstadoEvento.Abierto)">Abierto</MudSelectItem>
+                        <MudSelectItem Value="@(EstadoEvento.Cerrado)">Cerrado</MudSelectItem>
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="_evento.Observaciones" Label="Observaciones" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="3" />
+                </MudItem>
+            </MudGrid>
+
+            <div class="d-flex gap-2 mt-2">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="GuardarEventoAsync" Disabled="_guardando">Guardar</MudButton>
+                <MudButton Variant="Variant.Outlined" OnClick="CargarEventoAsync" Disabled="_guardando">Cargar</MudButton>
+            </div>
+            <MudAlert Severity="Severity.Info" Class="mt-4" Dense="true">
+                Guardá el evento antes de cargar contingencias o excepciones. El año es único por evento.
+            </MudAlert>
+        </MudContainer>
+    </MudTabPanel>
+
+    <MudTabPanel Text="Contingencias">
+        <MudContainer MaxWidth="MaxWidth.Large" Class="pa-4">
+            @if (_evento.Id == 0)
+            {
+                <MudAlert Severity="Severity.Warning">Guardá el evento primero para poder cargar contingencias.</MudAlert>
+            }
+            else
+            {
+                <div class="d-flex justify-end mb-2">
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="AgregarContingente">Agregar</MudButton>
+                </div>
+                <MudTable Items="_contingentes" Hover="true" Elevation="0" Striped="true">
+                    <HeaderContent>
+                        <MudTh>Nombre</MudTh>
+                        <MudTh>Desde</MudTh>
+                        <MudTh>Hasta</MudTh>
+                        <MudTh>Cupo</MudTh>
+                        <MudTh>Precio socio</MudTh>
+                        <MudTh>Precio particular</MudTh>
+                        <MudTh>Estado</MudTh>
+                        <MudTh></MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd DataLabel="Nombre">@context.Nombre</MudTd>
+                        <MudTd DataLabel="Desde">@context.FechaInicio.ToShortDateString()</MudTd>
+                        <MudTd DataLabel="Hasta">@context.FechaFin.ToShortDateString()</MudTd>
+                        <MudTd DataLabel="Cupo">@context.CupoMaximo</MudTd>
+                        <MudTd DataLabel="Precio socio">@Monto(context.Precio)</MudTd>
+                        <MudTd DataLabel="Precio particular">
+                            @if (context.PrecioParticular is > 0)
+                            {
+                                @Monto(context.PrecioParticular.Value)
+                            }
+                            else
+                            {
+                                <MudText Typo="Typo.caption" Color="Color.Secondary">igual a socio</MudText>
+                            }
+                        </MudTd>
+                        <MudTd DataLabel="Estado">@(context.Estado == EstadoContingente.Activo ? "Activo" : "Inactivo")</MudTd>
+                        <MudTd Style="text-align:right">
+                            <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" OnClick="@(() => EditarContingente(context))" />
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" OnClick="@(() => EliminarContingente(context))" />
+                        </MudTd>
+                    </RowTemplate>
+                </MudTable>
+            }
+        </MudContainer>
+    </MudTabPanel>
+
+    <MudTabPanel Text="Excepciones de precio">
+        <MudContainer MaxWidth="MaxWidth.Large" Class="pa-4">
+            @if (_evento.Id == 0)
+            {
+                <MudAlert Severity="Severity.Warning">Guardá el evento primero para poder cargar excepciones.</MudAlert>
+            }
+            else
+            {
+                <div class="d-flex justify-end mb-2">
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="AgregarExcepcion">Agregar</MudButton>
+                </div>
+                <MudTable Items="_excepciones" Hover="true" Elevation="0" Striped="true">
+                    <HeaderContent>
+                        <MudTh>Tipo</MudTh>
+                        <MudTh>Identificador</MudTh>
+                        <MudTh>Tipo de excepción</MudTh>
+                        <MudTh>Descuento</MudTh>
+                        <MudTh>Motivo</MudTh>
+                        <MudTh></MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd DataLabel="Tipo">@(context.TipoSujeto == TipoSujetoExcepcion.Socio ? "Socio" : "Particular")</MudTd>
+                        <MudTd DataLabel="Identificador">
+                            @if (context.TipoSujeto == TipoSujetoExcepcion.Socio)
+                            {
+                                @context.SocioCuil
+                            }
+                            else
+                            {
+                                @(context.Particular != null ? $"{context.Particular.Apellido}, {context.Particular.Nombre}" : $"Particular #{context.ParticularId}")
+                            }
+                        </MudTd>
+                        <MudTd DataLabel="Tipo de excepción">@(context.TipoExcepcion?.Nombre ?? "-")</MudTd>
+                        <MudTd DataLabel="Descuento">@($"{context.PorcentajeDescuento}%")</MudTd>
+                        <MudTd DataLabel="Motivo">@context.Motivo</MudTd>
+                        <MudTd Style="text-align:right">
+                            <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" OnClick="@(() => EditarExcepcion(context))" />
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" OnClick="@(() => EliminarExcepcion(context))" />
+                        </MudTd>
+                    </RowTemplate>
+                </MudTable>
+            }
+        </MudContainer>
+    </MudTabPanel>
+    <MudTabPanel Text="Tipos de excepción">
+        <MudContainer MaxWidth="MaxWidth.Large" Class="pa-4">
+            <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3">
+                Cargá los tipos (beca, sin costo, convenio, edad...) para poder agrupar las excepciones en las estadísticas.
+            </MudAlert>
+
+            <div class="d-flex justify-end mb-2">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="AgregarTipoExcepcion">Agregar</MudButton>
+            </div>
+
+            <MudTable Items="_tiposExcepcion" Hover="true" Elevation="0" Striped="true">
+                <HeaderContent>
+                    <MudTh>Nombre</MudTh>
+                    <MudTh>Categoría</MudTh>
+                    <MudTh>Estado</MudTh>
+                    <MudTh></MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="Nombre">@context.Nombre</MudTd>
+                    <MudTd DataLabel="Categoría">@(context.Categoria == CategoriaExcepcion.Edad ? "Edad" : "Cobro")</MudTd>
+                    <MudTd DataLabel="Estado">@(context.Activo ? "Activo" : "Inactivo")</MudTd>
+                    <MudTd Style="text-align:right">
+                        <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" OnClick="@(() => EditarTipoExcepcion(context))" />
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" OnClick="@(() => EliminarTipoExcepcion(context))" />
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
+        </MudContainer>
+    </MudTabPanel>
+</MudTabs>
+
+@code {
+    private Evento _evento = new() { Anio = 2027, Estado = EstadoEvento.Borrador };
+    private List<Contingente> _contingentes = new();
+    private List<ExcepcionPrecio> _excepciones = new();
+    private List<Particular> _particulares = new();
+    private List<TipoExcepcionCatalogo> _tiposExcepcion = new();
+    private bool _guardando;
+
+    private static string Monto(decimal v) => Formatos.Monto(v);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarEventoAsync();
+    }
+
+    private async Task CargarEventoAsync()
+    {
+        var anio = _evento.Anio;
+        var ev = await Db.Eventos.AsNoTracking().FirstOrDefaultAsync(e => e.Anio == anio);
+        _evento = ev ?? new Evento { Anio = anio, Estado = EstadoEvento.Borrador };
+        await CargarDetalleAsync();
+    }
+
+    private async Task CargarDetalleAsync()
+    {
+        if (_evento.Id == 0)
+        {
+            _contingentes = new();
+            _excepciones = new();
+            return;
+        }
+
+        _contingentes = await Db.Contingentes.AsNoTracking()
+            .Where(c => c.EventoId == _evento.Id)
+            .OrderBy(c => c.FechaInicio)
+            .ToListAsync();
+
+        _excepciones = await Db.ExcepcionesPrecio.AsNoTracking()
+            .Include(e => e.Particular)
+            .Include(e => e.TipoExcepcion)
+            .Where(e => e.EventoId == _evento.Id)
+            .ToListAsync();
+
+        _particulares = await Db.Particulares.AsNoTracking()
+            .Where(p => p.Activo)
+            .OrderBy(p => p.Apellido).ThenBy(p => p.Nombre)
+            .ToListAsync();
+
+        _tiposExcepcion = await Db.TiposExcepcion.AsNoTracking()
+            .OrderBy(t => t.Categoria).ThenBy(t => t.Nombre)
+            .ToListAsync();
+    }
+
+    private async Task GuardarEventoAsync()
+    {
+        if (_evento.Anio <= 2000 || _evento.Anio > 2100)
+        {
+            Snackbar.Add("Ingresá un año válido.", Severity.Warning);
+            return;
+        }
+
+        _guardando = true;
+        try
+        {
+            if (_evento.Id == 0)
+            {
+                Db.Eventos.Add(_evento);
+            }
+            else
+            {
+                var existente = await Db.Eventos.FindAsync(_evento.Id);
+                if (existente is null)
+                {
+                    Snackbar.Add("Evento no encontrado.", Severity.Error);
+                    return;
+                }
+                existente.Anio = _evento.Anio;
+                existente.AceptaParticulares = _evento.AceptaParticulares;
+                existente.CantidadContingentes = _evento.CantidadContingentes;
+                existente.FechaApertura = _evento.FechaApertura;
+                existente.FechaCierre = _evento.FechaCierre;
+                existente.Estado = _evento.Estado;
+                existente.Observaciones = _evento.Observaciones;
+                existente.ModificadoEn = DateTime.UtcNow;
+            }
+
+            await Db.SaveChangesAsync();
+            Snackbar.Add("Evento guardado.", Severity.Success);
+            await CargarEventoAsync();
+        }
+        catch (DbUpdateException)
+        {
+            Snackbar.Add("No se pudo guardar (¿el año ya existe?).", Severity.Error);
+        }
+        finally
+        {
+            _guardando = false;
+        }
+    }
+
+    private async Task AgregarContingente()
+    {
+        var model = new Contingente { EventoId = _evento.Id, Estado = EstadoContingente.Activo };
+        var parametros = new DialogParameters { ["Model"] = model };
+        var dialog = await DialogService.ShowAsync<ContingenteDialog>("Nuevo contingente", parametros);
+        var result = await dialog.Result;
+        if (result is { Canceled: false, Data: Contingente c })
+        {
+            Db.Contingentes.Add(c);
+            await Db.SaveChangesAsync();
+            Snackbar.Add("Contingente agregado.", Severity.Success);
+            await CargarDetalleAsync();
+        }
+    }
+
+    private async Task EditarContingente(Contingente contingente)
+    {
+        var parametros = new DialogParameters { ["Model"] = contingente };
+        var dialog = await DialogService.ShowAsync<ContingenteDialog>("Editar contingente", parametros);
+        var result = await dialog.Result;
+        if (result is { Canceled: false, Data: Contingente c })
+        {
+            var existente = await Db.Contingentes.FindAsync(c.Id);
+            if (existente is not null)
+            {
+                existente.Nombre = c.Nombre;
+                existente.FechaInicio = c.FechaInicio;
+                existente.FechaFin = c.FechaFin;
+                existente.CupoMaximo = c.CupoMaximo;
+                existente.Precio = c.Precio;
+                existente.PrecioParticular = c.PrecioParticular;
+                existente.Estado = c.Estado;
+                await Db.SaveChangesAsync();
+                Snackbar.Add("Contingente actualizado.", Severity.Success);
+                await CargarDetalleAsync();
+            }
+        }
+    }
+
+    private async Task EliminarContingente(Contingente contingente)
+    {
+        var existente = await Db.Contingentes.FindAsync(contingente.Id);
+        if (existente is null) return;
+        Db.Contingentes.Remove(existente);
+        await Db.SaveChangesAsync();
+        Snackbar.Add("Contingente eliminado.", Severity.Success);
+        await CargarDetalleAsync();
+    }
+
+    private async Task AgregarExcepcion()
+    {
+        var model = new ExcepcionPrecio { EventoId = _evento.Id, PorcentajeDescuento = 100, Activo = true };
+        var parametros = new DialogParameters { ["Model"] = model, ["Particulares"] = _particulares, ["TiposExcepcion"] = _tiposExcepcion };
+        var dialog = await DialogService.ShowAsync<ExcepcionDialog>("Nueva excepción", parametros);
+        var result = await dialog.Result;
+        if (result is { Canceled: false, Data: ExcepcionPrecio e })
+        {
+            Db.ExcepcionesPrecio.Add(e);
+            await Db.SaveChangesAsync();
+            Snackbar.Add("Excepción agregada.", Severity.Success);
+            await CargarDetalleAsync();
+        }
+    }
+
+    private async Task EditarExcepcion(ExcepcionPrecio excepcion)
+    {
+        var parametros = new DialogParameters { ["Model"] = excepcion, ["Particulares"] = _particulares, ["TiposExcepcion"] = _tiposExcepcion };
+        var dialog = await DialogService.ShowAsync<ExcepcionDialog>("Editar excepción", parametros);
+        var result = await dialog.Result;
+        if (result is { Canceled: false, Data: ExcepcionPrecio e })
+        {
+            var existente = await Db.ExcepcionesPrecio.FindAsync(e.Id);
+            if (existente is not null)
+            {
+                existente.TipoSujeto = e.TipoSujeto;
+                existente.SocioCuil = e.SocioCuil;
+                existente.ParticularId = e.ParticularId;
+                existente.PorcentajeDescuento = e.PorcentajeDescuento;
+                existente.TipoExcepcionId = e.TipoExcepcionId;
+                existente.Motivo = e.Motivo;
+                existente.Activo = e.Activo;
+                await Db.SaveChangesAsync();
+                Snackbar.Add("Excepción actualizada.", Severity.Success);
+                await CargarDetalleAsync();
+            }
+        }
+    }
+
+    private async Task EliminarExcepcion(ExcepcionPrecio excepcion)
+    {
+        var existente = await Db.ExcepcionesPrecio.FindAsync(excepcion.Id);
+        if (existente is null) return;
+        Db.ExcepcionesPrecio.Remove(existente);
+        await Db.SaveChangesAsync();
+        Snackbar.Add("Excepción eliminada.", Severity.Success);
+        await CargarDetalleAsync();
+    }
+
+    private async Task AgregarTipoExcepcion()
+    {
+        var parametros = new DialogParameters { ["Model"] = new TipoExcepcionCatalogo() };
+        var dialog = await DialogService.ShowAsync<TipoExcepcionDialog>("Nuevo tipo de excepción", parametros);
+        var result = await dialog.Result;
+        if (result is { Canceled: false, Data: TipoExcepcionCatalogo t })
+        {
+            Db.TiposExcepcion.Add(t);
+            await Db.SaveChangesAsync();
+            Snackbar.Add("Tipo de excepción agregado.", Severity.Success);
+            await CargarDetalleAsync();
+        }
+    }
+
+    private async Task EditarTipoExcepcion(TipoExcepcionCatalogo tipo)
+    {
+        var parametros = new DialogParameters { ["Model"] = new TipoExcepcionCatalogo { Id = tipo.Id, Nombre = tipo.Nombre, Categoria = tipo.Categoria, Activo = tipo.Activo } };
+        var dialog = await DialogService.ShowAsync<TipoExcepcionDialog>("Editar tipo de excepción", parametros);
+        var result = await dialog.Result;
+        if (result is { Canceled: false, Data: TipoExcepcionCatalogo t })
+        {
+            var existente = await Db.TiposExcepcion.FindAsync(t.Id);
+            if (existente is not null)
+            {
+                existente.Nombre = t.Nombre;
+                existente.Categoria = t.Categoria;
+                existente.Activo = t.Activo;
+                await Db.SaveChangesAsync();
+                Snackbar.Add("Tipo de excepción actualizado.", Severity.Success);
+                await CargarDetalleAsync();
+            }
+        }
+    }
+
+    private async Task EliminarTipoExcepcion(TipoExcepcionCatalogo tipo)
+    {
+        var existente = await Db.TiposExcepcion.FindAsync(tipo.Id);
+        if (existente is null) return;
+
+        var enUso = await Db.ExcepcionesPrecio.AnyAsync(e => e.TipoExcepcionId == tipo.Id)
+                    || await Db.Inscripciones.AnyAsync(i => i.TipoExcepcionId == tipo.Id);
+        if (enUso)
+        {
+            Snackbar.Add("No se puede eliminar: el tipo está en uso. Desactivalo en su lugar.", Severity.Warning);
+            return;
+        }
+
+        Db.TiposExcepcion.Remove(existente);
+        await Db.SaveChangesAsync();
+        Snackbar.Add("Tipo de excepción eliminado.", Severity.Success);
+        await CargarDetalleAsync();
+    }
+}

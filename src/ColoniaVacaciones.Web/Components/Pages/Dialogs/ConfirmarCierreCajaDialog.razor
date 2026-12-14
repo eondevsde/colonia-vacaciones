@@ -1,0 +1,38 @@
+@* Confirmación obligatoria antes de cerrar la caja: exige tildar la revisión de controles. *@
+<MudDialog>
+    <TitleContent>
+        <div class="d-flex align-center gap-2">
+            <MudIcon Icon="@Icons.Material.Filled.WarningAmber" Color="Color.Warning" />
+            <MudText Typo="Typo.h6">Cerrar caja y rendir</MudText>
+        </div>
+    </TitleContent>
+    <DialogContent>
+        <MudText Typo="Typo.body1" Class="mb-2">Antes de cerrar la caja, revisá todos los controles:</MudText>
+
+        <ul class="cierre-lista">
+            <li>Que estén registrados <b>todos los cobros</b> del día.</li>
+            <li>Que el <b>efectivo contado</b> coincida con el monto final.</li>
+            <li>Que las <b>transferencias</b> estén acreditadas en la cuenta del SEC.</li>
+            <li>Que los comprobantes coincidan con los montos cobrados.</li>
+        </ul>
+
+        <MudCheckBox T="bool" @bind-Value="_revisado" Color="Color.Primary" Class="mt-2"
+                     Label="Sí, revisé todos los controles" />
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancelar">Volver</MudButton>
+        <MudButton Color="Color.Error" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Lock"
+                   Disabled="@(!_revisado)" OnClick="Confirmar">
+            Cerrar caja y rendir
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    private bool _revisado;
+
+    private void Confirmar() => MudDialog.Close(DialogResult.Ok(true));
+    private void Cancelar() => MudDialog.Cancel();
+}

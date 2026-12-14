@@ -1,0 +1,193 @@
+@page "/caja"
+@attribute [Authorize(Roles = "Admin,Cargador")]
+@using ColoniaVacaciones.Web.Services
+@using ColoniaVacaciones.Web.Domain
+@using ColoniaVacaciones.Web.Components.Pages.Dialogs
+@using System.Security.Claims
+@inject CajaService Cajas
+@inject ReciboPdfService ReciboPdf
+@inject CierreCajaPdfService CierrePdf
+@inject AuthenticationStateProvider AuthState
+@inject IJSRuntime Js
+@inject ISnackbar Snackbar
+@inject IDialogService DialogService
+
+<MudText Typo="Typo.h5" Class="mb-2">Caja</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">
+    Apertura de caja por usuario, cobros con recibo y cierre para rendir al final del día.
+</MudText>
+
+@if (_cargando)
+{
+    <MudProgressLinear Indeterminate="true" />
+}
+else if (_caja is null)
+{
+    <MudPaper Elevation="0" Class="pa-6" Style="border:1px solid #D9EBF5; border-radius:16px; max-width:520px;">
+        <MudText Typo="Typo.subtitle1" Class="mb-3">Abrir caja</MudText>
+        <MudNumericField @bind-Value="_montoInicial" Label="Monto inicial" Variant="Variant.Outlined" Margin="Margin.Dense"
+                         Adornment="Adornment.Start" AdornmentText="$" Min="0" Format="N0" />
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="AbrirAsync" Class="mt-3" StartIcon="@Icons.Material.Filled.LockOpen">
+            Abrir caja
+        </MudButton>
+    </MudPaper>
+}
+else
+{
+    <MudPaper Elevation="0" Class="pa-4 mb-4" Style="border:1px solid #D9EBF5; border-radius:16px;">
+        <div class="d-flex justify-space-between align-center flex-wrap gap-2">
+            <div>
+                <MudText Typo="Typo.subtitle1">Caja de @_caja.UsuarioNombre</MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">
+                    Apertura: @_caja.FechaApertura.ToString("dd/MM/yyyy HH:mm") · Inicial: @Monto(_caja.MontoInicial) · Total cobrado: <b>@Monto(_total)</b>
+                </MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">
+                    Efectivo: @Monto(_totalEfectivo) · Transferencia: @Monto(_totalTransferencia)
+                </MudText>
+            </div>
+            <MudChip T="string" Color="Color.Success" Variant="Variant.Filled">Abierta</MudChip>
+        </div>
+    </MudPaper>
+
+    <MudTable Items="_movimientos" Hover="true" Dense="true" Elevation="0">
+        <HeaderContent>
+            <MudTh>Recibo</MudTh>
+            <MudTh>Hora</MudTh>
+            <MudTh>Titular</MudTh>
+            <MudTh>Niño/a</MudTh>
+            <MudTh>Concepto</MudTh>
+            <MudTh>Pago</MudTh>
+            <MudTh>Monto</MudTh>
+            <MudTh></MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="Recibo">@context.NumeroRecibo</MudTd>
+            <MudTd DataLabel="Hora">@context.FechaHora.ToString("HH:mm")</MudTd>
+            <MudTd DataLabel="Titular">@context.TitularNombre</MudTd>
+            <MudTd DataLabel="Niño/a">@context.NinoNombre</MudTd>
+            <MudTd DataLabel="Concepto">@context.Concepto</MudTd>
+            <MudTd DataLabel="Pago">
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                         Color="@(context.FormaPago == FormaPago.Transferencia ? Color.Info : Color.Success)">
+                    @(context.FormaPago == FormaPago.Transferencia ? "Transferencia" : "Efectivo")
+                </MudChip>
+            </MudTd>
+            <MudTd DataLabel="Monto">@Monto(context.Monto)</MudTd>
+            <MudTd Style="text-align:right">
+                <MudIconButton Icon="@Icons.Material.Filled.Receipt" Size="Size.Small" Color="Color.Primary"
+                               OnClick="@(() => DescargarReciboAsync(context))" />
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+
+    <MudPaper Elevation="0" Class="pa-4 mt-4" Style="border:1px solid #D9EBF5; border-radius:16px; max-width:640px;">
+        <MudText Typo="Typo.subtitle1" Class="mb-2">Cerrar caja</MudText>
+        <MudNumericField @bind-Value="_montoFinal" Label="Monto final en caja" Variant="Variant.Outlined" Margin="Margin.Dense"
+                         Adornment="Adornment.Start" AdornmentText="$" Min="0" Format="N0" />
+        <MudTextField @bind-Value="_observaciones" Label="Observaciones" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2" />
+        <MudButton Variant="Variant.Filled" Color="Color.Error" OnClick="CerrarAsync" Class="mt-2" StartIcon="@Icons.Material.Filled.Lock">
+            Cerrar caja y rendir
+        </MudButton>
+    </MudPaper>
+}
+
+@code {
+    private Caja? _caja;
+    private List<MovimientoCaja> _movimientos = new();
+    private decimal _total;
+    private decimal _totalEfectivo;
+    private decimal _totalTransferencia;
+    private decimal _montoInicial;
+    private decimal _montoFinal;
+    private string? _observaciones;
+    private bool _cargando = true;
+    private string _usuarioId = "";
+    private string _usuarioNombre = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var auth = await AuthState.GetAuthenticationStateAsync();
+        _usuarioId = auth.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "";
+        _usuarioNombre = auth.User.Identity?.Name ?? "";
+        await RecargarAsync();
+    }
+
+    private async Task RecargarAsync()
+    {
+        _caja = await Cajas.ObtenerAbiertaAsync(_usuarioId);
+        _movimientos = _caja?.Movimientos.OrderBy(m => m.FechaHora).ToList() ?? new();
+        _total = _movimientos.Sum(m => m.Monto);
+        _totalEfectivo = _movimientos.Where(m => m.FormaPago == FormaPago.Efectivo).Sum(m => m.Monto);
+        _totalTransferencia = _movimientos.Where(m => m.FormaPago == FormaPago.Transferencia).Sum(m => m.Monto);
+        _montoFinal = _caja is null ? 0 : _caja.MontoInicial + _total;
+        _cargando = false;
+    }
+
+    private async Task AbrirAsync()
+    {
+        await Cajas.AbrirAsync(_usuarioId, _usuarioNombre, _montoInicial);
+        Snackbar.Add("Caja abierta.", Severity.Success);
+        await RecargarAsync();
+    }
+
+    private async Task DescargarReciboAsync(MovimientoCaja m)
+    {
+        // Los nombres vienen separados por " | " (un niño por línea). Los recibos viejos usaban ", ".
+        var ninos = string.IsNullOrWhiteSpace(m.NinoNombre)
+            ? new List<string>()
+            : m.NinoNombre.Contains(" | ")
+                ? m.NinoNombre.Split(" | ", StringSplitOptions.RemoveEmptyEntries).Select(n => n.Trim()).ToList()
+                : new List<string> { m.NinoNombre.Trim() };
+
+        var pdf = ReciboPdf.Generar(new ReciboPdfDatos
+        {
+            Numero = m.NumeroRecibo,
+            Fecha = m.FechaHora,
+            RecibidoPor = _usuarioNombre,
+            Titular = m.TitularNombre ?? "",
+            TitularDni = m.TitularDni,
+            TitularNroSocio = m.TitularNroSocio,
+            Ninos = ninos,
+            Concepto = m.Concepto,
+            Monto = m.Monto,
+            FormaPago = m.FormaPago
+        });
+
+        await Js.InvokeVoidAsync("descargarArchivo", $"recibo-{m.NumeroRecibo}.pdf", Convert.ToBase64String(pdf), "application/pdf");
+    }
+
+    private async Task CerrarAsync()
+    {
+        if (_caja is null) return;
+
+        // Confirmación obligatoria antes de cerrar y rendir.
+        var dialog = await DialogService.ShowAsync<ConfirmarCierreCajaDialog>("Cerrar caja",
+            new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true });
+        var result = await dialog.Result;
+        if (result is not { Canceled: false }) return;
+
+        await Cajas.CerrarAsync(_caja, _montoFinal, _observaciones);
+
+        var pdf = CierrePdf.Generar(new CierreCajaPdfDatos
+        {
+            Usuario = _caja.UsuarioNombre,
+            Apertura = _caja.FechaApertura,
+            Cierre = _caja.FechaCierre ?? DateTime.Now,
+            MontoInicial = _caja.MontoInicial,
+            TotalMovimientos = _total,
+            MontoFinal = _montoFinal,
+            Observaciones = _observaciones,
+            Movimientos = _movimientos
+        });
+
+        await Js.InvokeVoidAsync("descargarArchivo", $"cierre-caja-{DateTime.Now:yyyyMMdd-HHmm}.pdf", Convert.ToBase64String(pdf), "application/pdf");
+
+        Snackbar.Add("Caja cerrada. Rendición descargada.", Severity.Success);
+        _montoInicial = 0;
+        _montoFinal = 0;
+        _observaciones = null;
+        await RecargarAsync();
+    }
+
+    private static string Monto(decimal v) => Formatos.Monto(v);
+}

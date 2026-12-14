@@ -1,0 +1,160 @@
+@page "/catalogos/particulares"
+@attribute [Authorize(Roles = "Admin,Cargador")]
+@using ColoniaVacaciones.Web.Components.Pages.Catalogos.Dialogs
+@inject ApplicationDbContext Db
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<MudText Typo="Typo.h5" Class="mb-2">Particulares (no socios)</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">Base reutilizable entre contingentes. Con domicilio y teléfonos para el retiro.</MudText>
+
+<div class="d-flex gap-2 mb-2">
+    <MudTextField @bind-Value="_filtro" Placeholder="Buscar por apellido o DNI..." Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" Style="max-width:360px" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
+    <MudSpacer />
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="Agregar">Agregar</MudButton>
+</div>
+
+<MudTable Items="_visibles" Hover="true" Striped="true" Elevation="0">
+    <HeaderContent>
+        <MudTh>Apellido y nombre</MudTh>
+        <MudTh>Documento</MudTh>
+        <MudTh>Barrio</MudTh>
+        <MudTh>Teléfonos</MudTh>
+        <MudTh></MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="Nombre">@context.Apellido, @context.Nombre</MudTd>
+        <MudTd DataLabel="Documento">@context.NumDoc</MudTd>
+        <MudTd DataLabel="Barrio">@(context.Domicilio?.Barrio?.Nombre ?? "-")</MudTd>
+        <MudTd DataLabel="Teléfonos">@(string.Join(" · ", new[] { context.TelefonoPadre, context.TelefonoMadre, context.TelefonoOtro }.Where(t => !string.IsNullOrWhiteSpace(t))))</MudTd>
+        <MudTd Style="text-align:right">
+            <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" OnClick="@(() => Editar(context))" />
+            <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" OnClick="@(() => Eliminar(context))" />
+        </MudTd>
+    </RowTemplate>
+</MudTable>
+
+@code {
+    private List<Particular> _items = new();
+    private List<Barrio> _barrios = new();
+    private string _filtro = "";
+    private IEnumerable<Particular> _visibles => string.IsNullOrWhiteSpace(_filtro)
+        ? _items
+        : _items.Where(p => (p.Apellido + " " + p.Nombre + " " + p.NumDoc).Contains(_filtro, StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Recargar();
+        _barrios = await Db.Barrios.AsNoTracking().Where(b => b.Activo).OrderBy(b => b.Nombre).ToListAsync();
+    }
+
+    private async Task Agregar()
+    {
+        var parametros = new DialogParameters { ["Model"] = new Particular { Activo = true }, ["Barrios"] = _barrios };
+        var dialog = await DialogService.ShowAsync<ParticularDialog>("Nuevo particular", parametros);
+        var result = await dialog.Result;
+        if (result is { Canceled: false, Data: Particular p })
+        {
+            await PersistirAsync(p);
+            Snackbar.Add("Particular agregado.", Severity.Success);
+            await Recargar();
+        }
+    }
+
+    private async Task Editar(Particular particular)
+    {
+        var parametros = new DialogParameters { ["Model"] = particular, ["Barrios"] = _barrios };
+        var dialog = await DialogService.ShowAsync<ParticularDialog>("Editar particular", parametros);
+        var result = await dialog.Result;
+        if (result is { Canceled: false, Data: Particular p })
+        {
+            await PersistirAsync(p);
+            Snackbar.Add("Particular actualizado.", Severity.Success);
+            await Recargar();
+        }
+    }
+
+    private async Task PersistirAsync(Particular p)
+    {
+        // 1) Domicilio (solo si eligió barrio).
+        var dom = p.Domicilio;
+        if (dom is not null && dom.BarrioId > 0)
+        {
+            if (dom.Id == 0)
+            {
+                Db.Domicilios.Add(dom);
+                await Db.SaveChangesAsync();
+                p.DomicilioId = dom.Id;
+            }
+            else
+            {
+                var domExistente = await Db.Domicilios.FindAsync(dom.Id);
+                if (domExistente is not null)
+                {
+                    domExistente.BarrioId = dom.BarrioId;
+                    domExistente.Calle = dom.Calle;
+                    domExistente.Numero = dom.Numero;
+                    domExistente.Manzana = dom.Manzana;
+                    domExistente.Lote = dom.Lote;
+                    domExistente.Piso = dom.Piso;
+                    domExistente.Dpto = dom.Dpto;
+                    domExistente.Edificio = dom.Edificio;
+                    domExistente.Referencia = dom.Referencia;
+                    await Db.SaveChangesAsync();
+                }
+                p.DomicilioId = dom.Id;
+            }
+        }
+        else
+        {
+            p.DomicilioId = null;
+        }
+
+        // 2) Particular.
+        if (p.Id == 0)
+        {
+            Db.Particulares.Add(p);
+        }
+        else
+        {
+            var existente = await Db.Particulares.FindAsync(p.Id);
+            if (existente is not null)
+            {
+                existente.Apellido = p.Apellido;
+                existente.Nombre = p.Nombre;
+                existente.TipoDoc = p.TipoDoc;
+                existente.NumDoc = p.NumDoc;
+                existente.FechaNacimiento = p.FechaNacimiento;
+                existente.Sexo = p.Sexo;
+                existente.TelefonoPadre = p.TelefonoPadre;
+                existente.TelefonoMadre = p.TelefonoMadre;
+                existente.TelefonoOtro = p.TelefonoOtro;
+                existente.NombreContactoOtro = p.NombreContactoOtro;
+                existente.Email = p.Email;
+                existente.Observaciones = p.Observaciones;
+                existente.Activo = p.Activo;
+                existente.DomicilioId = p.DomicilioId;
+            }
+        }
+
+        await Db.SaveChangesAsync();
+    }
+
+    private async Task Eliminar(Particular particular)
+    {
+        var existente = await Db.Particulares.FindAsync(particular.Id);
+        if (existente is null) return;
+        Db.Particulares.Remove(existente);
+        await Db.SaveChangesAsync();
+        Snackbar.Add("Particular eliminado.", Severity.Success);
+        await Recargar();
+    }
+
+    private async Task Recargar()
+    {
+        _items = await Db.Particulares.AsNoTracking()
+            .Include(p => p.Domicilio)!.ThenInclude(d => d.Barrio)
+            .OrderBy(p => p.Apellido).ThenBy(p => p.Nombre)
+            .ToListAsync();
+    }
+}

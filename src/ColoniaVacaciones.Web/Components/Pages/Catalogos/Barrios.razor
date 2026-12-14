@@ -1,0 +1,93 @@
+@page "/catalogos/barrios"
+@attribute [Authorize(Roles = "Admin,Cargador")]
+@using ColoniaVacaciones.Web.Components.Pages.Catalogos.Dialogs
+@inject ApplicationDbContext Db
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<MudText Typo="Typo.h5" Class="mb-2">Barrios</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">Usados para el domicilio y para agrupar el transporte. Depurá los valores heredados del sindicato.</MudText>
+
+<div class="d-flex gap-2 mb-2">
+    <MudTextField @bind-Value="_filtro" Placeholder="Buscar barrio..." Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" Style="max-width:320px" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
+    <MudSpacer />
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="Agregar">Agregar</MudButton>
+</div>
+
+<MudTable Items="_visibles" Hover="true" Striped="true" Elevation="0">
+    <HeaderContent>
+        <MudTh>Nombre</MudTh>
+        <MudTh>Zona</MudTh>
+        <MudTh>Activo</MudTh>
+        <MudTh></MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="Nombre">@context.Nombre</MudTd>
+        <MudTd DataLabel="Zona">@context.Zona</MudTd>
+        <MudTd DataLabel="Activo">@(context.Activo ? "Sí" : "No")</MudTd>
+        <MudTd Style="text-align:right">
+            <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" OnClick="@(() => Editar(context))" />
+            <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" OnClick="@(() => Eliminar(context))" />
+        </MudTd>
+    </RowTemplate>
+</MudTable>
+
+@code {
+    private List<Barrio> _items = new();
+    private string _filtro = "";
+    private IEnumerable<Barrio> _visibles => string.IsNullOrWhiteSpace(_filtro)
+        ? _items
+        : _items.Where(b => (b.Nombre ?? "").Contains(_filtro, StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task OnInitializedAsync()
+    {
+        _items = await Db.Barrios.AsNoTracking().OrderBy(b => b.Nombre).ToListAsync();
+    }
+
+    private async Task Agregar()
+    {
+        var dialog = await DialogService.ShowAsync<BarrioDialog>("Nuevo barrio", new DialogParameters { ["Model"] = new Barrio { Activo = true } });
+        var result = await dialog.Result;
+        if (result is { Canceled: false, Data: Barrio b })
+        {
+            Db.Barrios.Add(b);
+            await Db.SaveChangesAsync();
+            Snackbar.Add("Barrio agregado.", Severity.Success);
+            await Recargar();
+        }
+    }
+
+    private async Task Editar(Barrio barrio)
+    {
+        var dialog = await DialogService.ShowAsync<BarrioDialog>("Editar barrio", new DialogParameters { ["Model"] = barrio });
+        var result = await dialog.Result;
+        if (result is { Canceled: false, Data: Barrio b })
+        {
+            var existente = await Db.Barrios.FindAsync(b.Id);
+            if (existente is not null)
+            {
+                existente.Nombre = b.Nombre;
+                existente.Zona = b.Zona;
+                existente.Activo = b.Activo;
+                await Db.SaveChangesAsync();
+                Snackbar.Add("Barrio actualizado.", Severity.Success);
+                await Recargar();
+            }
+        }
+    }
+
+    private async Task Eliminar(Barrio barrio)
+    {
+        var existente = await Db.Barrios.FindAsync(barrio.Id);
+        if (existente is null) return;
+        Db.Barrios.Remove(existente);
+        await Db.SaveChangesAsync();
+        Snackbar.Add("Barrio eliminado.", Severity.Success);
+        await Recargar();
+    }
+
+    private async Task Recargar()
+    {
+        _items = await Db.Barrios.AsNoTracking().OrderBy(b => b.Nombre).ToListAsync();
+    }
+}

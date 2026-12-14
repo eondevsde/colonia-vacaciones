@@ -1,0 +1,26 @@
+@page "/inscripcion-colonia"
+@attribute [AllowAnonymous]
+@inject NavigationManager Nav
+
+<PageTitle>Inscripción Colonia de Vacaciones 2027</PageTitle>
+
+<div class="landing-wrap">
+    <img class="landing-poster" src="/images/colonia-2027.webp" alt="Colonia de Vacaciones 2027" />
+
+    <button class="btn-latido" @onclick="IrAlFormulario">
+        <MudIcon Icon="@Icons.Material.Filled.EditCalendar" Size="Size.Large" />
+        <span>INSCRIBIRSE</span>
+    </button>
+
+    <MudText Typo="Typo.caption" Class="landing-hint">Tocá el botón para empezar la inscripción</MudText>
+
+    <button class="btn-comprobante" @onclick="IrAlComprobante">
+        ¿Ya pagaste? Subí el comprobante
+    </button>
+</div>
+
+@code {
+    private void IrAlFormulario() => Nav.NavigateTo("inscripcion-colonia/formulario");
+
+    private void IrAlComprobante() => Nav.NavigateTo("inscripcion-colonia/comprobante");
+}

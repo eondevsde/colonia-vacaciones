@@ -1,0 +1,271 @@
+@page "/listado-barrio"
+@attribute [Authorize(Roles = "Admin,Cargador")]
+@using ColoniaVacaciones.Web.Services
+@inject ApplicationDbContext Db
+@inject ListadoBarrioPdfService Pdf
+@inject HojaRutaPdfService HojaRutaPdf
+@inject RutaService Rutas
+@inject IJSRuntime Js
+@inject ISnackbar Snackbar
+
+<MudText Typo="Typo.h5" Class="mb-2">Listado de niños por barrio</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">
+    Para organizar el transporte: elegí un contingente, mirá el listado por barrio y generá la <b>hoja de ruta</b> con las paradas ordenadas por cercanía.
+</MudText>
+
+<MudGrid Class="mb-4">
+    <MudItem xs="12" sm="6" md="4">
+        <MudSelect @bind-Value="_contingenteId" T="int" Label="Contingente" Variant="Variant.Outlined" Margin="Margin.Dense"
+                   Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Rounded.CalendarMonth">
+            <MudSelectItem T="int" Value="0">Seleccionar...</MudSelectItem>
+            @foreach (var c in _contingentes)
+            {
+                <MudSelectItem T="int" Value="@c.Id">@c.Nombre (@c.FechaInicio.ToShortDateString())</MudSelectItem>
+            }
+        </MudSelect>
+    </MudItem>
+    <MudItem xs="12" sm="6" md="4" Class="d-flex align-center gap-2">
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Search" OnClick="CargarAsync" Disabled="@(_contingenteId == 0)">Cargar</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.PictureAsPdf" OnClick="DescargarAsync" Disabled="@(_grupos.Count == 0)">Descargar listado</MudButton>
+    </MudItem>
+</MudGrid>
+
+@if (_contingenteId != 0 && _grupos.Count == 0)
+{
+    <MudAlert Severity="Severity.Info">No hay niños inscriptos en este contingente.</MudAlert>
+}
+
+@foreach (var g in _grupos)
+{
+    <MudPaper Elevation="0" Class="pa-4 mb-3" Style="border:1px solid #D9EBF5; border-radius:16px;">
+        <div class="d-flex justify-space-between align-center flex-wrap gap-2">
+            <div>
+                <MudText Typo="Typo.subtitle1" Style="color:#0284C7; font-weight:800;">@g.Barrio (@g.Ninos.Count)</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">
+                    Distancia estimada: <b>@g.DistanciaTotalKm.ToString("0.0") km</b> · Tiempo estimado: <b>@g.TiempoEstimadoMin min</b>
+                </MudText>
+            </div>
+            <MudButton Variant="Variant.Filled" Color="Color.Secondary" Size="Size.Small" StartIcon="@Icons.Material.Filled.Route"
+                       OnClick="@(() => DescargarHojaRutaAsync(g))">Hoja de ruta</MudButton>
+        </div>
+
+        <MudTable Items="@g.Ninos" Hover="true" Dense="true" Elevation="0" Class="mt-2">
+            <HeaderContent>
+                <MudTh>#</MudTh>
+                <MudTh>Niño/a</MudTh>
+                <MudTh>Domicilio</MudTh>
+                <MudTh>Teléfonos</MudTh>
+                <MudTh>Dist.</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="#">@context.Orden</MudTd>
+                <MudTd DataLabel="Niño/a">@context.Nombre (@context.Edad)</MudTd>
+                <MudTd DataLabel="Domicilio">@context.Domicilio</MudTd>
+                <MudTd DataLabel="Teléfonos">@context.Telefonos</MudTd>
+                <MudTd DataLabel="Dist.">@(context.Orden == 1 ? "-" : context.DistanciaKm.ToString("0.0") + " km")</MudTd>
+            </RowTemplate>
+        </MudTable>
+    </MudPaper>
+}
+
+@code {
+    private Evento? _evento;
+    private List<Contingente> _contingentes = new();
+    private int _contingenteId;
+    private List<BarrioGrupo> _grupos = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _evento = await Db.Eventos.AsNoTracking()
+            .Where(e => e.Estado != EstadoEvento.Cerrado)
+            .OrderByDescending(e => e.Anio)
+            .FirstOrDefaultAsync();
+
+        if (_evento is not null)
+            _contingentes = await Db.Contingentes.AsNoTracking()
+                .Where(c => c.EventoId == _evento.Id && c.Estado == EstadoContingente.Activo)
+                .OrderBy(c => c.FechaInicio)
+                .ToListAsync();
+    }
+
+    private async Task CargarAsync()
+    {
+        _grupos = new();
+        if (_contingenteId == 0) return;
+
+        var contingente = _contingentes.First(c => c.Id == _contingenteId);
+
+        var inscripciones = await Db.Inscripciones.AsNoTracking()
+            .Include(i => i.Nino)
+            .Where(i => i.ContingenteId == _contingenteId && i.Estado != EstadoInscripcion.Cancelada)
+            .ToListAsync();
+
+        var filas = inscripciones
+            .Where(i => i.Nino is not null)
+            .Select(i => new Fila
+            {
+                Barrio = string.IsNullOrWhiteSpace(i.Nino.Barrio) ? "(Sin barrio)" : i.Nino.Barrio.Trim(),
+                Nombre = $"{i.Nino.Apellido.Trim()}, {i.Nino.Nombre.Trim()}",
+                Edad = i.Nino.FechaNacimiento is null ? 0 : EdadHelper.Calcular(i.Nino.FechaNacimiento.Value, contingente.FechaInicio),
+                Domicilio = string.Join(" ", new[]
+                {
+                    i.Nino.Calle, i.Nino.Numero, i.Nino.Manzana, i.Nino.Lote,
+                    i.Nino.Piso, i.Nino.Dpto, i.Nino.Edificio
+                }.Where(x => !string.IsNullOrWhiteSpace(x))),
+                Telefonos = string.Join(" / ", new[]
+                {
+                    i.Nino.TelefonoPadre is null ? null : $"P: {i.Nino.TelefonoPadre.Trim()}",
+                    i.Nino.TelefonoMadre is null ? null : $"M: {i.Nino.TelefonoMadre.Trim()}"
+                }.Where(x => !string.IsNullOrWhiteSpace(x))),
+                Lat = i.Nino.Latitud,
+                Lng = i.Nino.Longitud
+            })
+            .ToList();
+
+        _grupos = filas
+            .GroupBy(f => f.Barrio)
+            .OrderBy(g => g.Key)
+            .Select(g => new BarrioGrupo
+            {
+                Barrio = g.Key,
+                Ninos = g.Select(f => new FilaNino
+                {
+                    Nombre = f.Nombre,
+                    Edad = f.Edad,
+                    Domicilio = f.Domicilio,
+                    Telefonos = f.Telefonos,
+                    Lat = f.Lat,
+                    Lng = f.Lng
+                }).ToList()
+            })
+            .ToList();
+
+        foreach (var grupo in _grupos)
+            await OptimizarGrupoAsync(grupo);
+
+        if (_grupos.Count == 0)
+            Snackbar.Add("No hay niños inscriptos en este contingente.", Severity.Info);
+    }
+
+    private async Task OptimizarGrupoAsync(BarrioGrupo grupo)
+    {
+        var conCoord = grupo.Ninos.Where(n => n.Lat is not null && n.Lng is not null).ToList();
+        var sinCoord = grupo.Ninos.Where(n => n.Lat is null || n.Lng is null).ToList();
+
+        var ordenados = new List<FilaNino>();
+
+        if (conCoord.Count > 0)
+        {
+            var actual = conCoord[0];
+            conCoord.RemoveAt(0);
+            ordenados.Add(actual);
+
+            while (conCoord.Count > 0)
+            {
+                var siguiente = conCoord
+                    .OrderBy(n => DistanciaKm(actual.Lat!.Value, actual.Lng!.Value, n.Lat!.Value, n.Lng!.Value))
+                    .First();
+
+                conCoord.Remove(siguiente);
+                ordenados.Add(siguiente);
+                actual = siguiente;
+            }
+        }
+
+        ordenados.AddRange(sinCoord);
+
+        // Distancias en línea recta (fallback).
+        double total = 0;
+        for (var i = 0; i < ordenados.Count; i++)
+        {
+            ordenados[i].Orden = i + 1;
+
+            if (i > 0 && ordenados[i].Lat is not null && ordenados[i - 1].Lat is not null)
+            {
+                var d = DistanciaKm(ordenados[i - 1].Lat!.Value, ordenados[i - 1].Lng!.Value, ordenados[i].Lat!.Value, ordenados[i].Lng!.Value);
+                ordenados[i].DistanciaKm = d;
+                total += d;
+            }
+        }
+
+        grupo.Ninos = ordenados;
+        grupo.DistanciaTotalKm = total;
+        grupo.TiempoEstimadoMin = (int)Math.Ceiling(total / 20.0 * 60 + ordenados.Count * 1.5);
+
+        // Distancias reales por calle (OSRM). Si falla, queda la distancia recta.
+        var puntos = ordenados.Where(n => n.Lat is not null && n.Lng is not null)
+            .Select(n => (n.Lat!.Value, n.Lng!.Value)).ToList();
+
+        if (puntos.Count >= 2)
+        {
+            var ruta = await Rutas.CalcularAsync(puntos);
+            if (ruta is not null && ruta.DistanciasLegKm.Count == puntos.Count - 1)
+            {
+                for (var i = 0; i < ruta.DistanciasLegKm.Count; i++)
+                    ordenados[i + 1].DistanciaKm = ruta.DistanciasLegKm[i];
+
+                grupo.DistanciaTotalKm = ruta.DistanciaKm;
+                grupo.TiempoEstimadoMin = ruta.DuracionMin + (int)Math.Ceiling(ordenados.Count * 1.0);
+            }
+        }
+    }
+
+    private static double DistanciaKm(double lat1, double lng1, double lat2, double lng2)
+    {
+        const double R = 6371;
+        var dLat = (lat2 - lat1) * Math.PI / 180;
+        var dLng = (lng2 - lng1) * Math.PI / 180;
+        var a = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) +
+                Math.Cos(lat1 * Math.PI / 180) * Math.Cos(lat2 * Math.PI / 180) *
+                Math.Sin(dLng / 2) * Math.Sin(dLng / 2);
+        return 2 * R * Math.Asin(Math.Sqrt(a));
+    }
+
+    private async Task DescargarAsync()
+    {
+        if (_contingenteId == 0) return;
+
+        var cont = _contingentes.First(c => c.Id == _contingenteId);
+        var datos = new ListadoBarrioDatos
+        {
+            Contingente = cont.Nombre,
+            Fechas = $"{cont.FechaInicio:dd/MM/yyyy} al {cont.FechaFin:dd/MM/yyyy}",
+            Grupos = _grupos
+        };
+
+        var pdf = Pdf.Generar(datos);
+        var nombre = $"listado-barrio-{cont.Nombre}.pdf".Replace(" ", "_");
+        await Js.InvokeVoidAsync("descargarArchivo", nombre, Convert.ToBase64String(pdf), "application/pdf");
+    }
+
+    private async Task DescargarHojaRutaAsync(BarrioGrupo grupo)
+    {
+        if (_contingenteId == 0) return;
+
+        var cont = _contingentes.First(c => c.Id == _contingenteId);
+        var datos = new HojaRutaDatos
+        {
+            Contingente = cont.Nombre,
+            Fechas = $"{cont.FechaInicio:dd/MM/yyyy} al {cont.FechaFin:dd/MM/yyyy}",
+            Barrio = grupo.Barrio,
+            Paradas = grupo.Ninos,
+            DistanciaTotalKm = grupo.DistanciaTotalKm,
+            TiempoEstimadoMin = grupo.TiempoEstimadoMin
+        };
+
+        var pdf = HojaRutaPdf.Generar(datos);
+        var nombre = $"hoja-ruta-{grupo.Barrio}-{cont.Nombre}.pdf".Replace(" ", "_");
+        await Js.InvokeVoidAsync("descargarArchivo", nombre, Convert.ToBase64String(pdf), "application/pdf");
+    }
+
+    private sealed class Fila
+    {
+        public string Barrio { get; set; } = "";
+        public string Nombre { get; set; } = "";
+        public int Edad { get; set; }
+        public string Domicilio { get; set; } = "";
+        public string Telefonos { get; set; } = "";
+        public double? Lat { get; set; }
+        public double? Lng { get; set; }
+    }
+}

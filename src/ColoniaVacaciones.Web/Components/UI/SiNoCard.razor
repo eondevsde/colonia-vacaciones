@@ -1,0 +1,17 @@
+<button type="button" class="sino-card @(Value ? "on" : "")" @onclick="Alternar" aria-pressed="@Value.ToString().ToLowerInvariant()">
+    <span class="sino-icono">
+        <MudIcon Icon="@(Value ? Icons.Material.Filled.CheckCircle : Icono)" />
+    </span>
+    <span class="sino-label">@Label</span>
+    <span class="sino-estado">@(Value ? "SÍ" : "NO")</span>
+    <span class="sino-switch"><span class="sino-knob"></span></span>
+</button>
+
+@code {
+    [Parameter] public bool Value { get; set; }
+    [Parameter] public EventCallback<bool> ValueChanged { get; set; }
+    [Parameter] public string Label { get; set; } = "";
+    [Parameter] public string Icono { get; set; } = Icons.Material.Filled.Info;
+
+    private Task Alternar() => ValueChanged.InvokeAsync(!Value);
+}

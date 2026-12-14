@@ -1,0 +1,41 @@
+@inject IJSRuntime Js
+
+<MudDialog>
+    <DialogContent>
+        <MudText Typo="Typo.body2" Class="mb-2">Firmá dentro del recuadro con el dedo o el mouse.</MudText>
+        <canvas id="firma-canvas" width="480" height="150"
+                style="width:100%; height:150px; border:1.5px dashed #7DD3FC; border-radius:14px; background:#fff; touch-action:none; display:block;"></canvas>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Limpiar" Color="Color.Default">Limpiar</MudButton>
+        <MudButton OnClick="Cancelar">Cancelar</MudButton>
+        <MudButton Color="Color.Primary" OnClick="Guardar" StartIcon="@Icons.Material.Filled.Draw">Firmar</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await Js.InvokeVoidAsync("firma.setup", "firma-canvas");
+    }
+
+    private async Task Limpiar() => await Js.InvokeVoidAsync("firma.limpiar", "firma-canvas");
+
+    private void Cancelar() => MudDialog.Cancel();
+
+    private async Task Guardar()
+    {
+        var dataUrl = await Js.InvokeAsync<string?>("firma.toDataUrl", "firma-canvas");
+        if (string.IsNullOrEmpty(dataUrl))
+        {
+            MudDialog.Cancel();
+            return;
+        }
+
+        var base64 = dataUrl[(dataUrl.IndexOf(',') + 1)..];
+        MudDialog.Close(DialogResult.Ok(Convert.FromBase64String(base64)));
+    }
+}

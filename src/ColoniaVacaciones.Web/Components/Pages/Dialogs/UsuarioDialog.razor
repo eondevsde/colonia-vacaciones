@@ -1,0 +1,49 @@
+@using ColoniaVacaciones.Web.Models
+
+<MudDialog>
+    <DialogContent>
+        <MudGrid>
+            <MudItem xs="12">
+                <MudTextField @bind-Value="_model.Usuario" Label="Usuario" Variant="Variant.Outlined" Margin="Margin.Dense" Required="true" Placeholder="Ej. Diego2026" />
+            </MudItem>
+            <MudItem xs="12">
+                <MudTextField @bind-Value="_model.Password" Label="Contraseña" Variant="Variant.Outlined" Margin="Margin.Dense" InputType="InputType.Password" Required="true" />
+            </MudItem>
+            <MudItem xs="12">
+                <MudSelect @bind-Value="_model.Rol" T="string" Label="Rol" Variant="Variant.Outlined" Margin="Margin.Dense">
+                    <MudSelectItem Value="@("Admin")">Administrador</MudSelectItem>
+                    <MudSelectItem Value="@("Cargador")">Cargador</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12">
+                <MudText Typo="Typo.body2" Color="Color.Secondary">
+                    8 a 15 caracteres, con al menos una mayúscula, una minúscula, un número y un símbolo (ej. # ! *).
+                </MudText>
+            </MudItem>
+        </MudGrid>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancelar">Cancelar</MudButton>
+        <MudButton Color="Color.Primary" OnClick="Guardar" Disabled="@(!EsValido())">Crear</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    private NuevoUsuario _model = new() { Rol = "Cargador" };
+
+    private bool EsValido() => !string.IsNullOrWhiteSpace(_model.Usuario) && PasswordValida(_model.Password);
+
+    private static bool PasswordValida(string p)
+    {
+        if (p.Length < 8 || p.Length > 15) return false;
+        if (!p.Any(char.IsUpper)) return false;
+        if (!p.Any(char.IsLower)) return false;
+        if (!p.Any(char.IsDigit)) return false;
+        if (!p.Any(c => !char.IsLetterOrDigit(c))) return false;
+        return true;
+    }
+
+    private void Cancelar() => MudDialog.Cancel();
+    private void Guardar() => MudDialog.Close(DialogResult.Ok(_model));
+}

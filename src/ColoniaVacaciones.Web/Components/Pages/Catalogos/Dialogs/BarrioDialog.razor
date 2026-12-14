@@ -1,0 +1,36 @@
+@using ColoniaVacaciones.Web.Domain
+
+<MudDialog>
+    <DialogContent>
+        <MudGrid>
+            <MudItem xs="12">
+                <MudTextField @bind-Value="_model.Nombre" Label="Nombre" Variant="Variant.Outlined" Margin="Margin.Dense" Required="true" />
+            </MudItem>
+            <MudItem xs="12">
+                <MudTextField @bind-Value="_model.Zona" Label="Zona" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12">
+                <MudSwitch @bind-Value="_model.Activo" Label="Activo" />
+            </MudItem>
+        </MudGrid>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancelar">Cancelar</MudButton>
+        <MudButton Color="Color.Primary" OnClick="Guardar" Disabled="@(string.IsNullOrWhiteSpace(_model.Nombre))">Guardar</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public Barrio Model { get; set; } = new();
+
+    private Barrio _model = new();
+
+    protected override void OnInitialized()
+    {
+        _model = new Barrio { Id = Model.Id, Nombre = Model.Nombre, Zona = Model.Zona, Activo = Model.Activo };
+    }
+
+    private void Cancelar() => MudDialog.Cancel();
+    private void Guardar() => MudDialog.Close(DialogResult.Ok(_model));
+}

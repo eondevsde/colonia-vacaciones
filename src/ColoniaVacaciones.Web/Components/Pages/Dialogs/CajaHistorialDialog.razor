@@ -1,0 +1,178 @@
+@using ColoniaVacaciones.Web.Domain
+@using ColoniaVacaciones.Web.Services
+@inject ApplicationDbContext Db
+@inject IDialogService DialogService
+@inject IJSRuntime Js
+@inject CierreCajaPdfService CierrePdf
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">Caja de @_caja?.UsuarioNombre</MudText>
+    </TitleContent>
+    <DialogContent>
+        @if (_cargando)
+        {
+            <MudProgressLinear Indeterminate="true" />
+        }
+        else if (_caja is null)
+        {
+            <MudAlert Severity="Severity.Warning">No se encontró la caja.</MudAlert>
+        }
+        else
+        {
+            <div class="d-flex flex-wrap gap-3 mb-3">
+                <div class="caja-dato">
+                    <span class="dato-label">Apertura</span>
+                    <span class="dato-valor">@_caja.FechaApertura.ToString("dd/MM/yyyy HH:mm")</span>
+                </div>
+                <div class="caja-dato">
+                    <span class="dato-label">Cierre</span>
+                    <span class="dato-valor">@(_caja.FechaCierre is null ? "Abierta" : _caja.FechaCierre.Value.ToString("dd/MM/yyyy HH:mm"))</span>
+                </div>
+                <div class="caja-dato">
+                    <span class="dato-label">Total cobrado</span>
+                    <span class="dato-valor">@Monto(_caja.Movimientos.Sum(m => m.Monto))</span>
+                </div>
+                <div class="caja-dato">
+                    <span class="dato-label">Efectivo / Transferencia</span>
+                    <span class="dato-valor">
+                        @Monto(_caja.Movimientos.Where(m => m.FormaPago == FormaPago.Efectivo).Sum(m => m.Monto))
+                        · @Monto(_caja.Movimientos.Where(m => m.FormaPago == FormaPago.Transferencia).Sum(m => m.Monto))
+                    </span>
+                </div>
+            </div>
+
+            @if (_caja.Movimientos.Count == 0)
+            {
+                <MudAlert Severity="Severity.Info">Esta caja no tiene movimientos.</MudAlert>
+            }
+            else
+            {
+                <MudTable Items="_caja.Movimientos.OrderBy(m => m.FechaHora).ToList()" Dense="true" Hover="true" Striped="true" Elevation="0">
+                    <HeaderContent>
+                        <MudTh>Recibo</MudTh>
+                        <MudTh>Hora</MudTh>
+                        <MudTh>Titular</MudTh>
+                        <MudTh>Niño/a</MudTh>
+                        <MudTh>Concepto</MudTh>
+                        <MudTh>Pago</MudTh>
+                        <MudTh>Monto</MudTh>
+                        <MudTh></MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd DataLabel="Recibo">@context.NumeroRecibo</MudTd>
+                        <MudTd DataLabel="Hora">@context.FechaHora.ToString("HH:mm")</MudTd>
+                        <MudTd DataLabel="Titular">@context.TitularNombre</MudTd>
+                        <MudTd DataLabel="Niño/a">@context.NinoNombre</MudTd>
+                        <MudTd DataLabel="Concepto">@context.Concepto</MudTd>
+                        <MudTd DataLabel="Pago">@(context.FormaPago == FormaPago.Transferencia ? "Transferencia" : "Efectivo")</MudTd>
+                        <MudTd DataLabel="Monto">@Monto(context.Monto)</MudTd>
+                        <MudTd Style="text-align:right">
+                            @if (ComprobanteDe(context) is int compId)
+                            {
+                                <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Info"
+                                           StartIcon="@Icons.Material.Filled.ReceiptLong"
+                                           OnClick="@(() => VerComprobanteAsync(compId))">Ver comprobante</MudButton>
+                            }
+                            else if (context.FormaPago == FormaPago.Transferencia)
+                            {
+                                <span class="chip-estado sin">Sin comprobante</span>
+                            }
+                        </MudTd>
+                    </RowTemplate>
+                </MudTable>
+
+                <div class="caja-totales">
+                    <span><b>Efectivo:</b> @Monto(_caja.Movimientos.Where(m => m.FormaPago == FormaPago.Efectivo).Sum(m => m.Monto))</span>
+                    <span><b>Transferencia:</b> @Monto(_caja.Movimientos.Where(m => m.FormaPago == FormaPago.Transferencia).Sum(m => m.Monto))</span>
+                    <span class="total"><b>TOTAL:</b> @Monto(_caja.Movimientos.Sum(m => m.Monto))</span>
+                </div>
+            }
+        }
+    </DialogContent>
+    <DialogActions>
+        @if (_caja is not null)
+        {
+            <MudButton Variant="Variant.Outlined" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.PictureAsPdf"
+                       OnClick="DescargarCierreAsync">Descargar cierre</MudButton>
+        }
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Cerrar">Cerrar</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public int CajaId { get; set; }
+
+    private Caja? _caja;
+    private bool _cargando = true;
+    private Dictionary<int, int> _comprobantePorMovimiento = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _caja = await Db.Cajas.AsNoTracking()
+            .Include(c => c.Movimientos)
+            .FirstOrDefaultAsync(c => c.Id == CajaId);
+
+        if (_caja is not null)
+        {
+            _caja.Movimientos = _caja.Movimientos.OrderBy(m => m.FechaHora).ToList();
+
+            // Comprobantes vinculados directamente
+            foreach (var m in _caja.Movimientos.Where(m => m.ComprobantePagoId is not null))
+                _comprobantePorMovimiento[m.Id] = m.ComprobantePagoId!.Value;
+
+            // Movimientos viejos sin vínculo: buscar la inscripción pagada en el mismo momento
+            foreach (var m in _caja.Movimientos.Where(m => m.ComprobantePagoId is null && m.FormaPago == FormaPago.Transferencia))
+            {
+                var desde = m.FechaHora.AddMinutes(-3);
+                var hasta = m.FechaHora.AddMinutes(3);
+                var compId = await Db.Inscripciones.AsNoTracking()
+                    .Where(i => i.ComprobantePagoId != null && i.FechaPago != null
+                             && i.FechaPago >= desde && i.FechaPago <= hasta)
+                    .OrderBy(i => i.FechaPago)
+                    .Select(i => i.ComprobantePagoId)
+                    .FirstOrDefaultAsync();
+
+                if (compId is int id)
+                    _comprobantePorMovimiento[m.Id] = id;
+            }
+        }
+
+        _cargando = false;
+    }
+
+    private int? ComprobanteDe(MovimientoCaja m)
+        => _comprobantePorMovimiento.TryGetValue(m.Id, out var id) ? id : null;
+
+    private async Task VerComprobanteAsync(int comprobanteId)
+    {
+        var parametros = new DialogParameters { ["ComprobanteId"] = comprobanteId };
+        await DialogService.ShowAsync<ComprobanteViewerDialog>("Comprobante de pago", parametros,
+            new DialogOptions { MaxWidth = MaxWidth.ExtraLarge, FullWidth = true, CloseButton = true });
+    }
+
+    private async Task DescargarCierreAsync()
+    {
+        if (_caja is null) return;
+
+        var pdf = CierrePdf.Generar(new CierreCajaPdfDatos
+        {
+            Usuario = _caja.UsuarioNombre,
+            Apertura = _caja.FechaApertura,
+            Cierre = _caja.FechaCierre ?? DateTime.Now,
+            MontoInicial = _caja.MontoInicial,
+            TotalMovimientos = _caja.Movimientos.Sum(m => m.Monto),
+            MontoFinal = _caja.MontoFinal ?? (_caja.MontoInicial + _caja.Movimientos.Sum(m => m.Monto)),
+            Observaciones = _caja.Observaciones,
+            Movimientos = _caja.Movimientos
+        });
+
+        await Js.InvokeVoidAsync("descargarArchivo", $"cierre-caja-{_caja.FechaApertura:yyyyMMdd}.pdf",
+            Convert.ToBase64String(pdf), "application/pdf");
+    }
+
+    private void Cerrar() => MudDialog.Close();
+
+    private static string Monto(decimal v) => Formatos.Monto(v);
+}

@@ -1,0 +1,260 @@
+@using ColoniaVacaciones.Web.Domain
+@using ColoniaVacaciones.Web.Services
+@using ColoniaVacaciones.Web.Data.Sindicato
+@using System.Security.Claims
+@inject ApplicationDbContext Db
+@inject CajaService Cajas
+@inject AuthenticationStateProvider AuthState
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject SindicatoService Sindicato
+
+<MudDialog>
+    <DialogContent>
+        @if (_cargando)
+        {
+            <MudProgressLinear Indeterminate="true" />
+        }
+        else if (_comprobante is null)
+        {
+            <MudAlert Severity="Severity.Warning">No se encontró el comprobante.</MudAlert>
+        }
+        else
+        {
+            <MudGrid Spacing="3">
+                <!-- Visor -->
+                <MudItem xs="12" md="7">
+                    <div class="comp-viewer">
+                        @if (EsImagen)
+                        {
+                            <div class="comp-zoom-bar">
+                                <MudIconButton Icon="@Icons.Material.Filled.ZoomOut" Size="Size.Small" OnClick="@(() => Zoom(-0.25))" />
+                                <span class="comp-zoom-text">@($"{_zoom * 100:0}%")</span>
+                                <MudIconButton Icon="@Icons.Material.Filled.ZoomIn" Size="Size.Small" OnClick="@(() => Zoom(0.25))" />
+                                <MudIconButton Icon="@Icons.Material.Filled.RestartAlt" Size="Size.Small" OnClick="@(() => _zoom = 1)" />
+                            </div>
+                            <div class="comp-zoom-area">
+                                <img src="@Src" alt="Comprobante" style="@($"width:100%; transform:scale({_zoom}); transform-origin: top left;")" />
+                            </div>
+                        }
+                        else
+                        {
+                            <iframe src="@Src" title="Comprobante" class="comp-frame"></iframe>
+                        }
+                    </div>
+                    <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-1">
+                        @(EsImagen ? "Usá los botones para acercar/alejar." : "El visor del PDF permite hacer zoom con sus controles.")
+                    </MudText>
+                </MudItem>
+
+                <!-- Datos -->
+                <MudItem xs="12" md="5">
+                    <MudPaper Elevation="0" Class="pa-3" Style="border:1px solid #D9EBF5; border-radius:12px;">
+                        <div class="cobro-socio">
+                            <img src="@TitularFoto" alt="" class="cobro-foto" onerror="this.style.visibility='hidden'" />
+                            <div style="min-width:0;">
+                                <MudText Typo="Typo.subtitle2"><b>@_comprobante.TitularNombre</b></MudText>
+                                @if (!string.IsNullOrWhiteSpace(_social?.NroAfil))
+                                {
+                                    <MudText Typo="Typo.body2">Socio N° @_social.NroAfil.Trim()</MudText>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(_comprobante.TitularDni))
+                                {
+                                    <MudText Typo="Typo.body2">DNI: @_comprobante.TitularDni</MudText>
+                                }
+                                <MudText Typo="Typo.caption" Color="Color.Secondary">
+                                    Subido: @_comprobante.SubidoEn.ToString("dd/MM/yyyy HH:mm") · @_comprobante.ArchivoNombre
+                                </MudText>
+                            </div>
+                        </div>
+                    </MudPaper>
+
+                    <MudText Typo="Typo.subtitle2" Class="mt-3 mb-1"><b>Inscripciones que cubre</b></MudText>
+                    @if (_inscripciones.Count == 0)
+                    {
+                        <MudAlert Severity="Severity.Info" Dense="true">El comprobante no está vinculado a inscripciones.</MudAlert>
+                    }
+                    else
+                    {
+                        <MudTable Items="_inscripciones" Dense="true" Elevation="0" Hover="true">
+                            <HeaderContent>
+                                <MudTh></MudTh>
+                                <MudTh>Niño</MudTh>
+                                <MudTh>DNI</MudTh>
+                                <MudTh>Contingente</MudTh>
+                                <MudTh>Monto</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd Style="width:48px;">
+                                    <img src="@FotoNino(context)" alt="" class="foto-mini-sm" onerror="this.style.visibility='hidden'" />
+                                </MudTd>
+                                <MudTd DataLabel="Niño">@context.Nino.Apellido, @context.Nino.Nombre</MudTd>
+                                <MudTd DataLabel="DNI">@context.Nino.NumDoc</MudTd>
+                                <MudTd DataLabel="Contingente">@context.Contingente.Nombre</MudTd>
+                                <MudTd DataLabel="Monto">@Monto(MontoDe(context))</MudTd>
+                            </RowTemplate>
+                        </MudTable>
+
+                        <div class="d-flex justify-space-between mt-2">
+                            <MudText Typo="Typo.body2"><b>Total</b></MudText>
+                            <MudText Typo="Typo.body2"><b>@Monto(_inscripciones.Sum(MontoDe))</b></MudText>
+                        </div>
+                    }
+
+                    <MudAlert Severity="Severity.Info" Dense="true" Class="mt-3">
+                        Verificá la acreditación en la cuenta del SEC antes de registrar el cobro.
+                    </MudAlert>
+                </MudItem>
+            </MudGrid>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cerrar">Cerrar</MudButton>
+        @if (_inscripciones.Any(i => i.EstadoPago == EstadoPago.Pendiente))
+        {
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.PointOfSale"
+                       Disabled="_cobrando" OnClick="CobrarAsync">
+                @(_cobrando ? "Cobrando..." : $"Cobrar {Monto(Pendiente)}")
+            </MudButton>
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public int ComprobanteId { get; set; }
+
+    private ComprobantePago? _comprobante;
+    private List<Inscripcion> _inscripciones = new();
+    private List<Contingente> _contingentesEvento = new();
+    private MaeSoc? _social;
+    private string? _titularCuil;
+    private bool _cargando = true;
+    private bool _cobrando;
+    private double _zoom = 1;
+
+    private decimal Pendiente => _inscripciones.Where(i => i.EstadoPago == EstadoPago.Pendiente).Sum(MontoDe);
+
+    private string Src => $"/api/comprobantes/{ComprobanteId}";
+    private bool EsImagen => (_comprobante?.ContentType ?? "").StartsWith("image/", StringComparison.OrdinalIgnoreCase);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _comprobante = await Db.ComprobantesPago.AsNoTracking().FirstOrDefaultAsync(c => c.Id == ComprobanteId);
+
+        if (_comprobante is not null)
+        {
+            _contingentesEvento = await Db.Contingentes.AsNoTracking()
+                .Where(c => c.EventoId == _comprobante.EventoId)
+                .OrderBy(c => c.FechaInicio)
+                .ToListAsync();
+
+            _inscripciones = await Db.Inscripciones.AsNoTracking()
+                .Include(i => i.Nino)
+                .Include(i => i.Contingente)
+                .Where(i => i.ComprobantePagoId == ComprobanteId)
+                .OrderBy(i => i.Nino.Apellido)
+                .ToListAsync();
+
+            _titularCuil = _inscripciones.Select(i => i.Nino.SocioCuil).FirstOrDefault(c => !string.IsNullOrWhiteSpace(c));
+            if (!string.IsNullOrWhiteSpace(_titularCuil))
+                _social = await Sindicato.BuscarSocioAsync(_titularCuil!);
+        }
+
+        _cargando = false;
+    }
+
+    private string TitularFoto => string.IsNullOrWhiteSpace(_titularCuil)
+        ? ""
+        : $"/api/fotos/titular/{_titularCuil}";
+
+    private static string FotoNino(Inscripcion i)
+        => i.Nino.Origen == OrigenNino.Socio && i.Nino.SocioCodFamiliar is > 0
+            ? $"/api/fotos/beneficiario/{i.Nino.SocioCodFamiliar}"
+            : $"/api/ninos/{i.Nino.Id}/foto";
+
+    private void Zoom(double delta) => _zoom = Math.Clamp(Math.Round(_zoom + delta, 2), 0.5, 4);
+
+    private static decimal MontoDe(Inscripcion i)
+        => i.EsExcepcion
+            ? (i.PrecioFinal ?? 0)
+            : (i.PrecioFinal is > 0 ? i.PrecioFinal.Value : i.Contingente.Precio);
+
+    private void Cerrar() => MudDialog.Close();
+
+    private async Task CobrarAsync()
+    {
+        var pendientes = _inscripciones.Where(i => i.EstadoPago == EstadoPago.Pendiente).ToList();
+        if (pendientes.Count == 0) return;
+
+        var auth = await AuthState.GetAuthenticationStateAsync();
+        var usuarioId = auth.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "";
+        var caja = await Cajas.ObtenerAbiertaAsync(usuarioId);
+        if (caja is null)
+        {
+            Snackbar.Add("Abrí tu caja (menú Caja) antes de cobrar.", Severity.Warning);
+            return;
+        }
+
+        var monto = pendientes.Sum(MontoDe);
+        var detalle = $"{_comprobante?.TitularNombre} · {string.Join(", ", pendientes.Select(i => i.Nino.Nombre))}";
+
+        var ordenIds = _contingentesEvento.Select(c => c.Id).ToList();
+        var inscriptos = pendientes
+            .GroupBy(i => new { i.Nino.Apellido, i.Nino.Nombre })
+            .Select(g => new CobrarInscripcionDialog.InscriptoItem(
+                $"{g.Key.Apellido}, {g.Key.Nombre}",
+                $"{ContingenteEtiquetas.Lista(ordenIds, g.Select(x => x.ContingenteId))} contingente"))
+            .ToList();
+
+        var parametros = new DialogParameters
+        {
+            ["Monto"] = monto,
+            ["TitularNombre"] = _comprobante?.TitularNombre ?? "",
+            ["TitularFoto"] = TitularFoto,
+            ["TitularDni"] = _comprobante?.TitularDni ?? _social?.NroDoc?.Trim(),
+            ["NroSocio"] = _social?.NroAfil?.Trim(),
+            ["Inscriptos"] = inscriptos
+        };
+        var dialog = await DialogService.ShowAsync<CobrarInscripcionDialog>("Registrar cobro", parametros,
+            new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true });
+        var result = await dialog.Result;
+        if (result is not { Canceled: false, Data: CobrarInscripcionDialog.CobroDato cobro }) return;
+
+        _cobrando = true;
+        try
+        {
+            var contingentes = pendientes.Select(i => i.ContingenteId).Distinct().ToList();
+            var etiqueta = ContingenteEtiquetas.Lista(ordenIds, contingentes);
+            var concepto = $"Inscripción a {etiqueta} contingente.";
+
+            // Un niño por línea con su(s) contingente(s) en forma corta ("1º y 2º").
+            var nombres = string.Join(" | ", pendientes
+                .GroupBy(i => $"{i.Nino.Apellido}, {i.Nino.Nombre}")
+                .Select(g => $"{g.Key} ({ContingenteEtiquetas.Lista(ordenIds, g.Select(x => x.ContingenteId))} conting.)"));
+
+            var mov = await Cajas.RegistrarAsync(caja, concepto, cobro.Monto,
+                _comprobante?.TitularNombre, nombres, null, cobro.FormaPago,
+                contingentes.Count == 1 ? contingentes[0] : null, _comprobante?.EventoId,
+                null, null, _comprobante?.Id);
+
+            var ids = pendientes.Select(i => i.Id).ToList();
+            var filas = await Db.Inscripciones.Where(i => ids.Contains(i.Id)).ToListAsync();
+            foreach (var i in filas)
+            {
+                i.EstadoPago = EstadoPago.Pagado;
+                i.FechaPago = DateTime.Now;
+            }
+            await Db.SaveChangesAsync();
+
+            Snackbar.Add($"Cobro registrado. Recibo {mov.NumeroRecibo}.", Severity.Success);
+            MudDialog.Close(DialogResult.Ok(true));
+        }
+        finally
+        {
+            _cobrando = false;
+        }
+    }
+
+    private static string Monto(decimal v) => Formatos.Monto(v);
+}

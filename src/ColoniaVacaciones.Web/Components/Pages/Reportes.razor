@@ -1,0 +1,315 @@
+@page "/reportes"
+@attribute [Authorize(Roles = "Admin,Cargador")]
+@using Domain = ColoniaVacaciones.Web.Domain
+@using ColoniaVacaciones.Web.Data.Sindicato
+@using ColoniaVacaciones.Web.Services
+@inject ApplicationDbContext Db
+@inject SindicatoService Sindicato
+
+<MudText Typo="Typo.h5" Class="mb-4">Reportes</MudText>
+
+<MudTabs Elevation="1" Rounded="true" Outlined="true">
+    <MudTabPanel Text="Inscriptos por contingente">
+        <MudContainer MaxWidth="MaxWidth.Large" Class="pa-4">
+            <div class="d-flex gap-2 flex-wrap mb-3">
+                <MudSelect T="int" Value="_contingenteSelId" ValueChanged="@OnContingenteChanged" Label="Contingente" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width:240px">
+                    @foreach (var c in _contingentes)
+                    {
+                        <MudSelectItem T="int" Value="@c.Id">@c.Nombre (@c.FechaInicio.ToShortDateString() al @c.FechaFin.ToShortDateString())</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudSelect T="string" @bind-Value="_barrioFiltro" Label="Barrio" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width:220px">
+                    <MudSelectItem Value="@("")">Todos</MudSelectItem>
+                    @foreach (var b in _barriosDisponibles)
+                    {
+                        <MudSelectItem Value="@b">@b</MudSelectItem>
+                    }
+                </MudSelect>
+            </div>
+
+            <MudTable Items="_inscripcionesFiltradas" Hover="true" Striped="true" Elevation="0">
+                <HeaderContent>
+                    <MudTh>Niño</MudTh>
+                    <MudTh>Tipo</MudTh>
+                    <MudTh>Barrio</MudTh>
+                    <MudTh>Grupo</MudTh>
+                    <MudTh>Estado</MudTh>
+                    <MudTh>Minibús</MudTh>
+                    <MudTh>Médico</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="Niño">@context.Nino.Apellido, @context.Nino.Nombre</MudTd>
+                    <MudTd DataLabel="Tipo">@(context.EsSocio ? "Socio" : "Particular")</MudTd>
+                    <MudTd DataLabel="Barrio">@context.Nino.Barrio</MudTd>
+                    <MudTd DataLabel="Grupo">@(context.GrupoEdad?.Nombre ?? "-")</MudTd>
+                    <MudTd DataLabel="Estado">@EstadoNombre(context.Estado)</MudTd>
+                    <MudTd DataLabel="Minibús">@(context.Minibus?.Patente ?? "-")</MudTd>
+                    <MudTd DataLabel="Médico">@ResumenMedico(context)</MudTd>
+                </RowTemplate>
+            </MudTable>
+        </MudContainer>
+    </MudTabPanel>
+
+    <MudTabPanel Text="Transporte por minibús">
+        <MudContainer MaxWidth="MaxWidth.Large" Class="pa-4">
+            <MudSelect T="int" Value="_minibusSelId" ValueChanged="@OnMinibusChanged" Label="Minibús" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width:260px" Class="mb-3">
+                @foreach (var m in _minibuses)
+                {
+                    <MudSelectItem T="int" Value="@m.Id">@m.Patente · @m.Marca @m.Modelo (@m.Chofer?.Apellido)</MudSelectItem>
+                }
+            </MudSelect>
+
+            <MudTable Items="_inscripcionesMinibus" Hover="true" Striped="true" Elevation="0">
+                <HeaderContent>
+                    <MudTh>#</MudTh>
+                    <MudTh>Foto</MudTh>
+                    <MudTh>Niño</MudTh>
+                    <MudTh>Barrio</MudTh>
+                    <MudTh>Médico (visible al chofer)</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="#">@context.OrdenSubida</MudTd>
+                    <MudTd><img src="@FotoSrc(context.Nino)" alt="" style="width:36px;height:36px;object-fit:cover;border-radius:4px" onerror="this.style.visibility='hidden'" /></MudTd>
+                    <MudTd DataLabel="Niño">@context.Nino.Apellido, @context.Nino.Nombre</MudTd>
+                    <MudTd DataLabel="Barrio">@context.Nino.Barrio</MudTd>
+                    <MudTd DataLabel="Médico">@ResumenMedico(context)</MudTd>
+                </RowTemplate>
+            </MudTable>
+        </MudContainer>
+    </MudTabPanel>
+
+    <MudTabPanel Text="Ficha del niño">
+        <MudContainer MaxWidth="MaxWidth.Medium" Class="pa-4">
+            <div class="d-flex gap-2 mb-3">
+                <MudTextField @bind-Value="_fichaTermino" Label="Buscar por apellido, nombre o documento" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:360px" />
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="BuscarNinosAsync">Buscar</MudButton>
+            </div>
+
+            @if (_ninosEncontrados.Count > 0 && _fichaNino is null)
+            {
+                <MudPaper Elevation="1" Class="pa-2">
+                    @foreach (var n in _ninosEncontrados)
+                    {
+                        <MudButton Variant="Variant.Text" FullWidth="true" Style="justify-content:flex-start" StartIcon="@Icons.Material.Filled.ChildCare" OnClick="@(() => CargarFichaAsync(n.Id))">
+                            @n.Apellido, @n.Nombre (@n.NumDoc)
+                        </MudButton>
+                    }
+                </MudPaper>
+            }
+
+            @if (_fichaNino is not null)
+            {
+                <MudPaper Elevation="2" Class="pa-4">
+                    <div class="d-flex gap-3 align-center mb-3">
+                        <img src="@FotoSrc(_fichaNino)" alt="Niño" style="width:88px;height:88px;object-fit:cover;border-radius:8px" onerror="this.style.visibility='hidden'" />
+                        @if (_fichaSocio is not null)
+                        {
+                            <img src="/api/fotos/titular/@(_fichaSocio.CuilStr ?? _fichaSocio.Cuil.ToString("0"))" alt="Titular" style="width:88px;height:88px;object-fit:cover;border-radius:8px" onerror="this.style.visibility='hidden'" />
+                        }
+                        <div>
+                            <MudText Typo="Typo.h6">@_fichaNino.Apellido, @_fichaNino.Nombre</MudText>
+                            <MudText Typo="Typo.body2">Doc: @_fichaNino.NumDoc · Sexo: @_fichaNino.Sexo · Barrio: @_fichaNino.Barrio</MudText>
+                            <MudText Typo="Typo.body2">Origen: @(_fichaNino.Origen == OrigenNino.Socio ? "Socio" : "Particular")</MudText>
+                        </div>
+                    </div>
+
+                    @if (_fichaSocio is not null)
+                    {
+                        <MudText Typo="Typo.body2"><b>Titular:</b> @_fichaSocio.Apellido, @_fichaSocio.Nombre · Tel: @_fichaSocio.Tel · Cel: @_fichaSocio.TelCel</MudText>
+                    }
+                    else if (_fichaParticular is not null)
+                    {
+                        <MudText Typo="Typo.body2"><b>Titular:</b> @_fichaParticular.Apellido, @_fichaParticular.Nombre · Padre: @_fichaParticular.TelefonoPadre · Madre: @_fichaParticular.TelefonoMadre · Otro: @_fichaParticular.TelefonoOtro</MudText>
+                    }
+
+                    <MudDivider Class="my-2" />
+                    <MudText Typo="Typo.body2"><b>No sabe nadar:</b> @(_fichaNino.NoSabeNadar ? "Sí" : "No")</MudText>
+                    <MudText Typo="Typo.body2"><b>Alergias:</b> @(_fichaNino.Alergias ?? "-")</MudText>
+                    <MudText Typo="Typo.body2"><b>Observaciones médicas:</b> @(_fichaNino.ObservacionesMedicas ?? "-")</MudText>
+
+                    @if (_fichaEnfermedades.Count > 0)
+                    {
+                        <MudText Typo="Typo.body2" Class="mt-1"><b>Enfermedades:</b> @string.Join(", ", _fichaEnfermedades.Select(e => e.Enfermedad.Nombre))</MudText>
+                    }
+
+                    @if (_fichaInscripciones.Count > 0)
+                    {
+                        <MudDivider Class="my-2" />
+                        <MudText Typo="Typo.subtitle1">Inscripciones</MudText>
+                        @foreach (var i in _fichaInscripciones)
+                        {
+                            <MudText Typo="Typo.body2">
+                                @i.Contingente.Nombre (@EstadoNombre(i.Estado)) · Grupo: @(i.GrupoEdad?.Nombre ?? "-") · Minibús: @(i.Minibus?.Patente ?? "-")
+                                @if (i.EstaMedicado) { <span> · <b>Medicado:</b> @i.MedicacionIndicaciones</span> }
+                                @if (i.EstaLastimado) { <span> · <b>Lastimado:</b> @i.LastimadoDetalle</span> }
+                            </MudText>
+                        }
+                    }
+                </MudPaper>
+
+                <MudButton Variant="Variant.Outlined" Class="mt-3" OnClick="LimpiarFicha">Volver</MudButton>
+            }
+        </MudContainer>
+    </MudTabPanel>
+</MudTabs>
+
+@code {
+    private List<Contingente> _contingentes = new();
+    private List<Minibus> _minibuses = new();
+    private List<Domain.Inscripcion> _inscripciones = new();
+    private int _contingenteSelId;
+    private int _minibusSelId;
+    private string _barrioFiltro = "";
+
+    private string _fichaTermino = "";
+    private List<Nino> _ninosEncontrados = new();
+    private Nino? _fichaNino;
+    private MaeSoc? _fichaSocio;
+    private Particular? _fichaParticular;
+    private List<NinoEnfermedad> _fichaEnfermedades = new();
+    private List<Domain.Inscripcion> _fichaInscripciones = new();
+
+    private IEnumerable<Domain.Inscripcion> _inscripcionesFiltradas => _inscripciones
+        .Where(i => string.IsNullOrWhiteSpace(_barrioFiltro) || (i.Nino.Barrio ?? "") == _barrioFiltro)
+        .OrderBy(i => i.Nino.Barrio).ThenBy(i => i.Nino.Apellido);
+
+    private IEnumerable<Domain.Inscripcion> _inscripcionesMinibus => _inscripciones
+        .Where(i => i.MinibusId == _minibusSelId)
+        .OrderBy(i => i.OrdenSubida).ThenBy(i => i.Nino.Apellido);
+
+    private List<string> _barriosDisponibles => _inscripciones
+        .Select(i => i.Nino.Barrio)
+        .Where(b => !string.IsNullOrWhiteSpace(b))
+        .Cast<string>()
+        .Distinct()
+        .OrderBy(b => b)
+        .ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var evento = await Db.Eventos.AsNoTracking()
+            .Where(e => e.Estado != EstadoEvento.Cerrado)
+            .OrderByDescending(e => e.Anio)
+            .FirstOrDefaultAsync();
+
+        _contingentes = evento is null
+            ? new()
+            : await Db.Contingentes.AsNoTracking()
+                .Where(c => c.EventoId == evento.Id)
+                .OrderBy(c => c.FechaInicio)
+                .ToListAsync();
+
+        _minibuses = await Db.Minibuses.AsNoTracking()
+            .Include(m => m.Chofer)
+            .OrderBy(m => m.Patente)
+            .ToListAsync();
+
+        if (_contingentes.Count > 0)
+        {
+            _contingenteSelId = _contingentes[0].Id;
+            await CargarInscripcionesAsync();
+        }
+    }
+
+    private async Task OnContingenteChanged(int id)
+    {
+        _contingenteSelId = id;
+        _barrioFiltro = "";
+        await CargarInscripcionesAsync();
+    }
+
+    private Task OnMinibusChanged(int id)
+    {
+        _minibusSelId = id;
+        return Task.CompletedTask;
+    }
+
+    private async Task CargarInscripcionesAsync()
+    {
+        _inscripciones = _contingenteSelId == 0
+            ? new()
+            : await Db.Inscripciones.AsNoTracking()
+                .Include(i => i.Nino)
+                .Include(i => i.Minibus)
+                .Include(i => i.GrupoEdad)
+                .Where(i => i.ContingenteId == _contingenteSelId && i.Estado != EstadoInscripcion.Cancelada)
+                .ToListAsync();
+    }
+
+    private async Task BuscarNinosAsync()
+    {
+        _fichaNino = null;
+        var t = (_fichaTermino ?? "").Trim();
+        if (t.Length == 0) { _ninosEncontrados = new(); return; }
+
+        _ninosEncontrados = await Db.Ninos.AsNoTracking()
+            .Where(n => n.Activo && ((n.Apellido + " " + n.Nombre).Contains(t) || (n.NumDoc ?? "").Contains(t)))
+            .OrderBy(n => n.Apellido).ThenBy(n => n.Nombre)
+            .Take(20)
+            .ToListAsync();
+    }
+
+    private async Task CargarFichaAsync(int ninoId)
+    {
+        _fichaNino = await Db.Ninos.AsNoTracking().FirstOrDefaultAsync(n => n.Id == ninoId);
+        if (_fichaNino is null) return;
+
+        _fichaEnfermedades = await Db.NinoEnfermedades.AsNoTracking()
+            .Include(ne => ne.Enfermedad)
+            .Where(ne => ne.NinoId == ninoId)
+            .ToListAsync();
+
+        _fichaInscripciones = await Db.Inscripciones.AsNoTracking()
+            .Include(i => i.Contingente)
+            .Include(i => i.Minibus)
+            .Include(i => i.GrupoEdad)
+            .Where(i => i.NinoId == ninoId)
+            .OrderBy(i => i.Contingente.FechaInicio)
+            .ToListAsync();
+
+        if (_fichaNino.Origen == OrigenNino.Socio && !string.IsNullOrWhiteSpace(_fichaNino.SocioCuil))
+        {
+            _fichaSocio = await Sindicato.BuscarSocioAsync(_fichaNino.SocioCuil);
+            _fichaParticular = null;
+        }
+        else
+        {
+            _fichaSocio = null;
+            _fichaParticular = await Db.Particulares.AsNoTracking().FirstOrDefaultAsync(p => p.Id == _fichaNino.ParticularId);
+        }
+    }
+
+    private void LimpiarFicha()
+    {
+        _fichaNino = null;
+        _fichaSocio = null;
+        _fichaParticular = null;
+        _fichaEnfermedades = new();
+        _fichaInscripciones = new();
+        _ninosEncontrados = new();
+        _fichaTermino = "";
+    }
+
+    private static string EstadoNombre(EstadoInscripcion estado) => estado switch
+    {
+        EstadoInscripcion.Confirmada => "Confirmada",
+        EstadoInscripcion.Pendiente => "Pendiente",
+        EstadoInscripcion.ListaEspera => "Lista de espera",
+        _ => "Cancelada"
+    };
+
+    private static string ResumenMedico(Domain.Inscripcion i)
+    {
+        var partes = new List<string>();
+        if (!string.IsNullOrWhiteSpace(i.Nino.Alergias)) partes.Add("Alergias");
+        if (i.Nino.NoSabeNadar) partes.Add("No nada");
+        if (i.EstaMedicado) partes.Add("Medicado");
+        if (i.EstaLastimado) partes.Add("Lastimado");
+        return partes.Count == 0 ? "-" : string.Join(" · ", partes);
+    }
+
+    private static string FotoSrc(Nino nino) =>
+        nino.Origen == OrigenNino.Socio
+            ? $"/api/fotos/beneficiario/{nino.SocioCodFamiliar}"
+            : $"/api/ninos/{nino.Id}/foto";
+}

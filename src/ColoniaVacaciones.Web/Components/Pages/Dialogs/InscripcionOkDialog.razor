@@ -1,0 +1,46 @@
+@inject NavigationManager Nav
+
+<MudDialog>
+    <DialogContent>
+        <div class="ok-insc">
+            <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" Class="ok-insc-icono" />
+            <MudText Typo="Typo.h6" Align="Align.Center" Class="ok-insc-titulo">
+                ¡Finalizaste con éxito la inscripción!
+            </MudText>
+            <MudText Typo="Typo.body1" Align="Align.Center" Class="ok-insc-texto">
+                Podés hacer la transferencia y luego cargar el comprobante.
+            </MudText>
+
+            <div class="ok-alias">
+                <span class="dato-label">Alias</span>
+                <span class="dato-valor grande">sec.comercio.sgo</span>
+            </div>
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Text" Color="Color.Default" OnClick="Salir">Salir</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Success" Size="Size.Large" StartIcon="@Icons.Material.Filled.CloudUpload"
+                   OnClick="CargarComprobante">
+            Cargar comprobante
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public string? Dni { get; set; }
+
+    private void CargarComprobante()
+    {
+        MudDialog.Close();
+        Nav.NavigateTo(string.IsNullOrWhiteSpace(Dni)
+            ? "inscripcion-colonia/comprobante"
+            : $"inscripcion-colonia/comprobante?dni={Uri.EscapeDataString(Dni)}");
+    }
+
+    private void Salir()
+    {
+        MudDialog.Close();
+        Nav.NavigateTo("inscripcion-colonia");
+    }
+}

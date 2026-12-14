@@ -1,0 +1,136 @@
+@inherits LayoutComponentBase
+@inject NavigationManager NavigationManager
+@inject IJSRuntime Js
+
+<MudThemeProvider Theme="_theme" IsDarkMode="_isDarkMode" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<MudLayout>
+    <MudAppBar Elevation="0" Class="appbar">
+        <AuthorizeView>
+            <Authorized>
+                <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="@((e) => _drawerOpen = !_drawerOpen)" />
+            </Authorized>
+        </AuthorizeView>
+        <AuthorizeView>
+            <Authorized>
+                <a class="appbar-brand" href="/" style="display:inline-flex; align-items:center; gap:8px; text-decoration:none; color:inherit; white-space:nowrap;">
+                    <img src="/images/logo_sec.png" alt="SEC" class="appbar-logo" style="height:32px;width:auto;border-radius:8px;background:#fff;padding:2px 4px;" />
+                    <span class="appbar-title" style="font-weight:700; font-size:1.05rem;">SEC Santiago</span>
+                </a>
+            </Authorized>
+            <NotAuthorized>
+                <a class="appbar-brand" href="inscripcion-colonia" style="display:inline-flex; align-items:center; gap:8px; text-decoration:none; color:inherit; white-space:nowrap;">
+                    <img src="/images/logo_sec.png" alt="SEC" class="appbar-logo" style="height:32px;width:auto;border-radius:8px;background:#fff;padding:2px 4px;" />
+                    <span class="appbar-title" style="font-weight:700; font-size:1.05rem;">SEC Santiago</span>
+                </a>
+            </NotAuthorized>
+        </AuthorizeView>
+        <MudSpacer />
+
+
+        <AuthorizeView>
+            <Authorized>
+                <form action="Account/Logout" method="post" class="d-flex">
+                    <AntiforgeryToken />
+                    <input type="hidden" name="ReturnUrl" value="@currentUrl" />
+                    <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Text" Color="Color.Inherit" StartIcon="@Icons.Material.Filled.Logout">Salir</MudButton>
+                </form>
+            </Authorized>
+        </AuthorizeView>
+    </MudAppBar>
+
+    <AuthorizeView>
+        <Authorized>
+            <MudDrawer @bind-Open="_drawerOpen" Elevation="0">
+                <NavMenu />
+            </MudDrawer>
+        </Authorized>
+    </AuthorizeView>
+
+    <MudMainContent>
+        <MudContainer MaxWidth="MaxWidth.Large" Class="pt-5 pb-8">
+            @Body
+        </MudContainer>
+    </MudMainContent>
+</MudLayout>
+
+@code {
+    private bool _drawerOpen;
+    private bool _isDarkMode;
+    private string? currentUrl;
+
+    private readonly MudTheme _theme = new()
+    {
+        PaletteLight = new PaletteLight
+        {
+            Primary = "#0096C7",
+            PrimaryDarken = "#0077A3",
+            PrimaryLighten = "#48CAE4",
+            Secondary = "#C2410C",
+            SecondaryDarken = "#9A3412",
+            SecondaryLighten = "#EA580C",
+            Tertiary = "#2EC4B6",
+            Background = "#F0F9FF",
+            Surface = "#FFFFFF",
+            AppbarBackground = "#0096C7",
+            AppbarText = "#FFFFFF",
+            DrawerBackground = "#FFFFFF",
+            TextPrimary = "#0F2A3D",
+            TextSecondary = "#4B6B7F",
+            ActionDefault = "#4B6B7F",
+            Divider = "#D9EBF5",
+            LinesDefault = "#D9EBF5",
+            TableLines = "#E3F0F8",
+            Error = "#EF4444",
+            Info = "#00B4D8",
+            Success = "#2EC4B6",
+            Warning = "#FFB703"
+        },
+        PaletteDark = new PaletteDark
+        {
+            Primary = "#38BDF8",
+            Secondary = "#FBBF24",
+            Tertiary = "#2DD4BF",
+            Background = "#0B1724",
+            Surface = "#13293D",
+            DrawerBackground = "#0B1724",
+            AppbarBackground = "#0B1724",
+            AppbarText = "#F8FAFC",
+            TextPrimary = "#E2E8F0",
+            TextSecondary = "#94A3B8"
+        },
+        LayoutProperties = new LayoutProperties
+        {
+            DefaultBorderRadius = "20px"
+        },
+        Typography = new Typography
+        {
+            Default = new DefaultTypography { FontFamily = new[] { "Nunito", "Segoe UI", "sans-serif" } },
+            H1 = new H1Typography { FontFamily = new[] { "Baloo 2", "Nunito", "sans-serif" } },
+            H2 = new H2Typography { FontFamily = new[] { "Baloo 2", "Nunito", "sans-serif" } },
+            H3 = new H3Typography { FontFamily = new[] { "Baloo 2", "Nunito", "sans-serif" } },
+            H4 = new H4Typography { FontFamily = new[] { "Baloo 2", "Nunito", "sans-serif" } },
+            H5 = new H5Typography { FontFamily = new[] { "Baloo 2", "Nunito", "sans-serif" } },
+            H6 = new H6Typography { FontFamily = new[] { "Baloo 2", "Nunito", "sans-serif" } },
+            Button = new ButtonTypography { FontFamily = new[] { "Baloo 2", "Nunito", "sans-serif" } }
+        }
+    };
+
+
+    protected override void OnInitialized()
+    {
+        currentUrl = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
+        NavigationManager.LocationChanged += OnLocationChanged;
+    }
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        currentUrl = NavigationManager.ToBaseRelativePath(e.Location);
+        StateHasChanged();
+    }
+
+
+}

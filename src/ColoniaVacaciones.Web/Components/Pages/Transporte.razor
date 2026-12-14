@@ -1,0 +1,215 @@
+@page "/transporte"
+@attribute [Authorize(Roles = "Admin")]
+@using Domain = ColoniaVacaciones.Web.Domain
+@inject ApplicationDbContext Db
+@inject ISnackbar Snackbar
+
+<MudText Typo="Typo.h5" Class="mb-2">Transporte</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">Asigná los niños inscriptos a un minibús, por barrio/zona.</MudText>
+
+@if (_contingentes.Count == 0)
+{
+    <MudAlert Severity="Severity.Warning">No hay contingentes activos. Cargalos en Configuración.</MudAlert>
+}
+else
+{
+    <div class="d-flex gap-2 flex-wrap mb-3">
+        <MudSelect T="int" Value="_contingenteSelId" ValueChanged="@OnContingenteChanged" Label="Contingente" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width:240px">
+            @foreach (var c in _contingentes)
+            {
+                <MudSelectItem T="int" Value="@c.Id">@c.Nombre (@c.FechaInicio.ToShortDateString() al @c.FechaFin.ToShortDateString())</MudSelectItem>
+            }
+        </MudSelect>
+
+        <MudSelect T="int" Value="_minibusSelId" ValueChanged="@OnMinibusChanged" Label="Minibús" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width:240px">
+            <MudSelectItem T="int" Value="0">Seleccionar...</MudSelectItem>
+            @foreach (var m in _minibuses)
+            {
+                <MudSelectItem T="int" Value="@m.Id">@m.Patente · @m.Marca @m.Modelo</MudSelectItem>
+            }
+        </MudSelect>
+
+        @if (_minibusSel is not null)
+        {
+            <MudText Typo="Typo.body2" Class="mt-3">
+                Ocupación: <b>@_capacidadUsada / @_minibusSel.Capacidad</b>
+            </MudText>
+        }
+    </div>
+
+    @if (_contingenteSelId == 0)
+    {
+        <MudAlert Severity="Severity.Info">Elegí un contingente para ver los niños.</MudAlert>
+    }
+    else
+    {
+        <MudSelect T="string" @bind-Value="_barrioFiltro" Label="Filtrar sin asignar por barrio" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:320px" Class="mb-3">
+            <MudSelectItem Value="@("")">Todos los barrios</MudSelectItem>
+            @foreach (var b in _barriosDisponibles)
+            {
+                <MudSelectItem Value="@b">@b</MudSelectItem>
+            }
+        </MudSelect>
+
+        <MudGrid>
+            <MudItem xs="12" md="6">
+                <MudText Typo="Typo.subtitle1" Class="mb-1">Sin asignar (@_sinAsignar.Count())</MudText>
+                <MudTable Items="_sinAsignar" Hover="true" Elevation="1" Dense="true">
+                    <HeaderContent>
+                        <MudTh>Niño</MudTh>
+                        <MudTh>Barrio</MudTh>
+                        <MudTh></MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd DataLabel="Niño">
+                            <div class="d-flex align-center gap-2">
+                                <img src="@FotoSrc(context.Nino)" alt="" style="width:32px;height:32px;object-fit:cover;border-radius:4px" onerror="this.style.visibility='hidden'" />
+                                <span>@context.Nino.Apellido, @context.Nino.Nombre</span>
+                            </div>
+                        </MudTd>
+                        <MudTd DataLabel="Barrio">@context.Nino.Barrio</MudTd>
+                        <MudTd Style="text-align:right">
+                            <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" Disabled="@(_minibusSelId == 0)" OnClick="@(() => AsignarAsync(context))">Asignar</MudButton>
+                        </MudTd>
+                    </RowTemplate>
+                </MudTable>
+            </MudItem>
+
+            <MudItem xs="12" md="6">
+                <MudText Typo="Typo.subtitle1" Class="mb-1">Asignados a @(_minibusSel?.Patente ?? "minibús") (@_asignados.Count())</MudText>
+                <MudTable Items="_asignados" Hover="true" Elevation="1" Dense="true">
+                    <HeaderContent>
+                        <MudTh>Niño</MudTh>
+                        <MudTh>Barrio</MudTh>
+                        <MudTh></MudTh>
+                    </HeaderContent>
+                    <RowTemplate>
+                        <MudTd DataLabel="Niño">
+                            <div class="d-flex align-center gap-2">
+                                <img src="@FotoSrc(context.Nino)" alt="" style="width:32px;height:32px;object-fit:cover;border-radius:4px" onerror="this.style.visibility='hidden'" />
+                                <span>@context.Nino.Apellido, @context.Nino.Nombre</span>
+                            </div>
+                        </MudTd>
+                        <MudTd DataLabel="Barrio">@context.Nino.Barrio</MudTd>
+                        <MudTd Style="text-align:right">
+                            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Error" OnClick="@(() => DesasignarAsync(context))">Quitar</MudButton>
+                        </MudTd>
+                    </RowTemplate>
+                </MudTable>
+            </MudItem>
+        </MudGrid>
+    }
+}
+
+@code {
+    private Evento? _evento;
+    private List<Contingente> _contingentes = new();
+    private List<Minibus> _minibuses = new();
+    private List<Domain.Inscripcion> _inscripciones = new();
+
+    private int _contingenteSelId;
+    private int _minibusSelId;
+    private string _barrioFiltro = "";
+
+    private Minibus? _minibusSel => _minibuses.FirstOrDefault(m => m.Id == _minibusSelId);
+
+    private IEnumerable<Domain.Inscripcion> _sinAsignar => _inscripciones
+        .Where(i => i.MinibusId == null && (string.IsNullOrWhiteSpace(_barrioFiltro) || (i.Nino.Barrio ?? "") == _barrioFiltro))
+        .OrderBy(i => i.Nino.Barrio).ThenBy(i => i.Nino.Apellido);
+
+    private IEnumerable<Domain.Inscripcion> _asignados => _inscripciones
+        .Where(i => i.MinibusId == _minibusSelId)
+        .OrderBy(i => i.OrdenSubida).ThenBy(i => i.Nino.Barrio);
+
+    private int _capacidadUsada => _asignados.Count();
+
+    private List<string> _barriosDisponibles => _inscripciones
+        .Select(i => i.Nino.Barrio)
+        .Where(b => !string.IsNullOrWhiteSpace(b))
+        .Cast<string>()
+        .Distinct()
+        .OrderBy(b => b)
+        .ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        _evento = await Db.Eventos.AsNoTracking()
+            .Where(e => e.Estado != EstadoEvento.Cerrado)
+            .OrderByDescending(e => e.Anio)
+            .FirstOrDefaultAsync();
+
+        _contingentes = _evento is null
+            ? new()
+            : await Db.Contingentes.AsNoTracking()
+                .Where(c => c.EventoId == _evento.Id && c.Estado == EstadoContingente.Activo)
+                .OrderBy(c => c.FechaInicio)
+                .ToListAsync();
+
+        _minibuses = await Db.Minibuses.AsNoTracking()
+            .Where(m => m.Activo)
+            .OrderBy(m => m.Patente)
+            .ToListAsync();
+    }
+
+    private async Task OnContingenteChanged(int id)
+    {
+        _contingenteSelId = id;
+        _minibusSelId = 0;
+        _barrioFiltro = "";
+        await CargarInscripcionesAsync();
+    }
+
+    private Task OnMinibusChanged(int id)
+    {
+        _minibusSelId = id;
+        return Task.CompletedTask;
+    }
+
+    private async Task CargarInscripcionesAsync()
+    {
+        _inscripciones = _contingenteSelId == 0
+            ? new()
+            : await Db.Inscripciones.AsNoTracking()
+                .Include(i => i.Nino)
+                .Where(i => i.ContingenteId == _contingenteSelId && i.Estado != EstadoInscripcion.Cancelada)
+                .ToListAsync();
+    }
+
+    private async Task AsignarAsync(Domain.Inscripcion inscripcion)
+    {
+        if (_minibusSel is null) return;
+
+        var asignados = await Db.Inscripciones.CountAsync(i => i.MinibusId == _minibusSelId && i.Estado != EstadoInscripcion.Cancelada);
+        if (asignados >= _minibusSel.Capacidad)
+        {
+            Snackbar.Add("El minibús ya está completo (capacidad máxima).", Severity.Error);
+            return;
+        }
+
+        var existente = await Db.Inscripciones.FindAsync(inscripcion.Id);
+        if (existente is null) return;
+
+        existente.MinibusId = _minibusSelId;
+        existente.FechaAsignacionMinibus = DateTime.UtcNow;
+        await Db.SaveChangesAsync();
+        await CargarInscripcionesAsync();
+        Snackbar.Add("Niño asignado.", Severity.Success);
+    }
+
+    private async Task DesasignarAsync(Domain.Inscripcion inscripcion)
+    {
+        var existente = await Db.Inscripciones.FindAsync(inscripcion.Id);
+        if (existente is null) return;
+
+        existente.MinibusId = null;
+        existente.FechaAsignacionMinibus = null;
+        await Db.SaveChangesAsync();
+        await CargarInscripcionesAsync();
+        Snackbar.Add("Niño quitado del minibús.", Severity.Success);
+    }
+
+    private static string FotoSrc(Nino nino) =>
+        nino.Origen == OrigenNino.Socio
+            ? $"/api/fotos/beneficiario/{nino.SocioCodFamiliar}"
+            : $"/api/ninos/{nino.Id}/foto";
+}

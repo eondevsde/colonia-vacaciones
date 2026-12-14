@@ -1,0 +1,22 @@
+@* Aviso simple, sin acción destructiva: un solo botón para cerrar. *@
+<MudDialog>
+    <DialogContent>
+        <div class="d-flex align-start gap-3">
+            <MudIcon Icon="@Icono" Color="@Color" Size="Size.Large" />
+            <MudText Typo="Typo.body1" Style="white-space:pre-line;">@Mensaje</MudText>
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Cerrar">@TextoBoton</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public string Mensaje { get; set; } = "";
+    [Parameter] public string TextoBoton { get; set; } = "Entendido";
+    [Parameter] public Color Color { get; set; } = Color.Warning;
+    [Parameter] public string Icono { get; set; } = Icons.Material.Filled.Info;
+
+    private void Cerrar() => MudDialog.Close(DialogResult.Ok(true));
+}

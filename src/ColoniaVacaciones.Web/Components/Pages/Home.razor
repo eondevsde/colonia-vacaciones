@@ -1,0 +1,32 @@
+@page "/"
+@attribute [Authorize]
+
+<MudText Typo="Typo.h4" Class="mb-4">Colonia de Vacaciones — Sindicato</MudText>
+
+<MudGrid>
+    <MudItem xs="12" md="6" lg="4">
+        <MudPaper Elevation="1" Rounded="true" Class="pa-4 mb-3 h-100">
+            <MudIcon Icon="@Icons.Material.Filled.Settings" Color="Color.Primary" />
+            <MudText Typo="Typo.subtitle1" Class="mt-2">1 · Configuración</MudText>
+            <MudText Typo="Typo.body2">Creá el evento del año, contingencias, cupos y excepciones de precio.</MudText>
+        </MudPaper>
+    </MudItem>
+    <MudItem xs="12" md="6" lg="4">
+        <MudPaper Elevation="1" Rounded="true" Class="pa-4 mb-3 h-100">
+            <MudIcon Icon="@Icons.Material.Filled.HowToReg" Color="Color.Primary" />
+            <MudText Typo="Typo.subtitle1" Class="mt-2">2 · Inscripción</MudText>
+            <MudText Typo="Typo.body2">Inscribí hijos de socios (con foto) y particulares, con grupo de edad.</MudText>
+        </MudPaper>
+    </MudItem>
+    <MudItem xs="12" md="6" lg="4">
+        <MudPaper Elevation="1" Rounded="true" Class="pa-4 mb-3 h-100">
+            <MudIcon Icon="@Icons.Material.Filled.DirectionsBus" Color="Color.Primary" />
+            <MudText Typo="Typo.subtitle1" Class="mt-2">3 · Transporte</MudText>
+            <MudText Typo="Typo.body2">Asigná los niños a los minibuses por barrio/zona.</MudText>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+<MudAlert Severity="Severity.Info" Dense="true">
+    Usá el menú lateral para navegar. El tema claro/oscuro está arriba a la derecha.
+</MudAlert>

@@ -1,0 +1,43 @@
+namespace ColoniaVacaciones.Web.Domain;
+
+/// <summary>No socio (padre/tutor/familia). Reutilizable entre contingencias (baja lógica).</summary>
+public class Particular
+{
+    public int Id { get; set; }
+
+    public string Apellido { get; set; } = "";
+
+    public string Nombre { get; set; } = "";
+
+    public string? TipoDoc { get; set; }
+
+    public string? NumDoc { get; set; }
+
+    public DateTime? FechaNacimiento { get; set; }
+
+    public string? Sexo { get; set; }
+
+    public int? DomicilioId { get; set; }
+
+    public Domicilio? Domicilio { get; set; }
+
+    public string? TelefonoPadre { get; set; }
+
+    public string? TelefonoMadre { get; set; }
+
+    public string? TelefonoOtro { get; set; }
+
+    public string? NombreContactoOtro { get; set; }
+
+    public string? Email { get; set; }
+
+    public string? Observaciones { get; set; }
+
+    public byte[]? Foto { get; set; }
+
+    public bool Activo { get; set; } = true;
+
+    public DateTime CreadoEn { get; set; } = DateTime.UtcNow;
+
+    public List<Nino> Ninos { get; set; } = new();
+}

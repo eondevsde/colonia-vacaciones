@@ -1,0 +1,104 @@
+@page "/catalogos/personal"
+@attribute [Authorize(Roles = "Admin")]
+@using ColoniaVacaciones.Web.Components.Pages.Catalogos.Dialogs
+@inject ApplicationDbContext Db
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<MudText Typo="Typo.h5" Class="mb-2">Choferes y ayudantes</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">Personal de transporte (misma ficha, distinto rol).</MudText>
+
+<div class="d-flex gap-2 mb-2">
+    <MudSelect @bind-Value="_rolFiltro" T="string" Label="Rol" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:220px">
+        <MudSelectItem Value="@("Todos")">Todos</MudSelectItem>
+        <MudSelectItem Value="@("Chofer")">Chofer</MudSelectItem>
+        <MudSelectItem Value="@("Ayudante")">Ayudante</MudSelectItem>
+    </MudSelect>
+    <MudSpacer />
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="Agregar">Agregar</MudButton>
+</div>
+
+<MudTable Items="_visibles" Hover="true" Striped="true" Elevation="0">
+    <HeaderContent>
+        <MudTh>Rol</MudTh>
+        <MudTh>Apellido y nombre</MudTh>
+        <MudTh>DNI</MudTh>
+        <MudTh>Celular</MudTh>
+        <MudTh>Activo</MudTh>
+        <MudTh></MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="Rol">@(context.Rol == RolTransporte.Chofer ? "Chofer" : "Ayudante")</MudTd>
+        <MudTd DataLabel="Nombre">@context.Apellido, @context.Nombre</MudTd>
+        <MudTd DataLabel="DNI">@context.Dni</MudTd>
+        <MudTd DataLabel="Celular">@context.TelefonoCelular</MudTd>
+        <MudTd DataLabel="Activo">@(context.Activo ? "Sí" : "No")</MudTd>
+        <MudTd Style="text-align:right">
+            <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" OnClick="@(() => Editar(context))" />
+            <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" OnClick="@(() => Eliminar(context))" />
+        </MudTd>
+    </RowTemplate>
+</MudTable>
+
+@code {
+    private List<PersonalTransporte> _items = new();
+    private string _rolFiltro = "Todos";
+    private IEnumerable<PersonalTransporte> _visibles => _rolFiltro == "Todos"
+        ? _items
+        : _items.Where(p => (p.Rol == RolTransporte.Chofer ? "Chofer" : "Ayudante") == _rolFiltro);
+
+    protected override async Task OnInitializedAsync()
+    {
+        _items = await Db.PersonalTransporte.AsNoTracking().OrderBy(p => p.Apellido).ThenBy(p => p.Nombre).ToListAsync();
+    }
+
+    private async Task Agregar()
+    {
+        var dialog = await DialogService.ShowAsync<PersonalDialog>("Nuevo personal", new DialogParameters { ["Model"] = new PersonalTransporte { Activo = true } });
+        var result = await dialog.Result;
+        if (result is { Canceled: false, Data: PersonalTransporte p })
+        {
+            Db.PersonalTransporte.Add(p);
+            await Db.SaveChangesAsync();
+            Snackbar.Add("Personal agregado.", Severity.Success);
+            await Recargar();
+        }
+    }
+
+    private async Task Editar(PersonalTransporte personal)
+    {
+        var dialog = await DialogService.ShowAsync<PersonalDialog>("Editar personal", new DialogParameters { ["Model"] = personal });
+        var result = await dialog.Result;
+        if (result is { Canceled: false, Data: PersonalTransporte p })
+        {
+            var existente = await Db.PersonalTransporte.FindAsync(p.Id);
+            if (existente is not null)
+            {
+                existente.Rol = p.Rol;
+                existente.Dni = p.Dni;
+                existente.Apellido = p.Apellido;
+                existente.Nombre = p.Nombre;
+                existente.TelefonoCelular = p.TelefonoCelular;
+                existente.Activo = p.Activo;
+                await Db.SaveChangesAsync();
+                Snackbar.Add("Personal actualizado.", Severity.Success);
+                await Recargar();
+            }
+        }
+    }
+
+    private async Task Eliminar(PersonalTransporte personal)
+    {
+        var existente = await Db.PersonalTransporte.FindAsync(personal.Id);
+        if (existente is null) return;
+        Db.PersonalTransporte.Remove(existente);
+        await Db.SaveChangesAsync();
+        Snackbar.Add("Personal eliminado.", Severity.Success);
+        await Recargar();
+    }
+
+    private async Task Recargar()
+    {
+        _items = await Db.PersonalTransporte.AsNoTracking().OrderBy(p => p.Apellido).ThenBy(p => p.Nombre).ToListAsync();
+    }
+}

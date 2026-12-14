@@ -1,0 +1,106 @@
+@using ColoniaVacaciones.Web.Domain
+
+<MudDialog>
+    <DialogContent>
+        <MudGrid>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="_model.Apellido" Label="Apellido" Variant="Variant.Outlined" Margin="Margin.Dense" Required="true" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="_model.Nombre" Label="Nombre" Variant="Variant.Outlined" Margin="Margin.Dense" Required="true" />
+            </MudItem>
+            <MudItem xs="6" sm="3">
+                <MudSelect @bind-Value="_tipoDoc" T="string" Label="Tipo doc." Variant="Variant.Outlined" Margin="Margin.Dense">
+                    <MudSelectItem Value="@("DNI")">DNI</MudSelectItem>
+                    <MudSelectItem Value="@("Pasaporte")">Pasaporte</MudSelectItem>
+                    <MudSelectItem Value="@("DNI DIGITAL")">DNI DIGITAL</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="6" sm="3">
+                <MudTextField @bind-Value="_model.NumDoc" Label="Nº doc." Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="6" sm="3">
+                <MudDatePicker @bind-Date="_fechaNacimiento" Label="Fecha nac." Variant="Variant.Outlined" Margin="Margin.Dense" Editable="true" DateFormat="dd/MM/yyyy" Placeholder="dd/mm/aaaa" Mask="@(new DateMask("dd/MM/yyyy"))" />
+            </MudItem>
+            <MudItem xs="6" sm="3">
+                <MudSelect @bind-Value="_sexo" T="string" Label="Sexo" Variant="Variant.Outlined" Margin="Margin.Dense">
+                    <MudSelectItem Value="@("")">-</MudSelectItem>
+                    <MudSelectItem Value="@("M")">Masculino</MudSelectItem>
+                    <MudSelectItem Value="@("F")">Femenino</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12">
+                <MudText Typo="Typo.body2">Foto (opcional):</MudText>
+                <InputFile OnChange="OnFileSelected" accept="image/*" />
+                @if (_fotoBytes is not null)
+                {
+                    <MudImage Src="@_preview" Height="90" Width="90" ObjectFit="ObjectFit.Cover" Class="mt-2" Elevation="2" />
+                }
+            </MudItem>
+        </MudGrid>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancelar">Cancelar</MudButton>
+        <MudButton Color="Color.Primary" OnClick="Guardar" Disabled="@(!EsValido())">Guardar</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public Nino Model { get; set; } = new();
+
+    private Nino _model = new();
+    private DateTime? _fechaNacimiento;
+    private string _sexo = "";
+    private string _tipoDoc = "DNI";
+    private byte[]? _fotoBytes;
+    private string? _preview;
+
+    protected override void OnInitialized()
+    {
+        _model = new Nino
+        {
+            Id = Model.Id,
+            Origen = Model.Origen,
+            ParticularId = Model.ParticularId,
+            Apellido = Model.Apellido,
+            Nombre = Model.Nombre,
+            TipoDoc = Model.TipoDoc,
+            NumDoc = Model.NumDoc,
+            FechaNacimiento = Model.FechaNacimiento,
+            Sexo = Model.Sexo,
+            Foto = Model.Foto
+        };
+        _fechaNacimiento = Model.FechaNacimiento;
+        _sexo = Model.Sexo ?? "";
+        _tipoDoc = Model.TipoDoc ?? "DNI";
+        _fotoBytes = Model.Foto;
+        if (_fotoBytes is not null)
+            _preview = $"data:image/jpeg;base64,{Convert.ToBase64String(_fotoBytes)}";
+    }
+
+    private bool EsValido() => !string.IsNullOrWhiteSpace(_model.Apellido) && !string.IsNullOrWhiteSpace(_model.Nombre);
+
+    private async Task OnFileSelected(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        if (file.Size > 5 * 1024 * 1024)
+            return;
+
+        using var ms = new MemoryStream();
+        await file.OpenReadStream(5 * 1024 * 1024).CopyToAsync(ms);
+        _fotoBytes = ms.ToArray();
+        _preview = $"data:image/jpeg;base64,{Convert.ToBase64String(_fotoBytes)}";
+    }
+
+    private void Cancelar() => MudDialog.Cancel();
+
+    private void Guardar()
+    {
+        _model.FechaNacimiento = _fechaNacimiento;
+        _model.Sexo = string.IsNullOrWhiteSpace(_sexo) ? null : _sexo;
+        _model.TipoDoc = string.IsNullOrWhiteSpace(_tipoDoc) ? null : _tipoDoc;
+        _model.Foto = _fotoBytes;
+        MudDialog.Close(DialogResult.Ok(_model));
+    }
+}

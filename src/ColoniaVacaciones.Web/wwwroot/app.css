@@ -1,0 +1,2254 @@
+@font-face {
+    font-family: "Baloo 2";
+    src: url("fonts/baloo-2.woff2") format("woff2");
+    font-weight: 100 900;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Nunito";
+    src: url("fonts/nunito.woff2") format("woff2");
+    font-weight: 100 900;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Caveat";
+    src: url("fonts/caveat.woff2") format("woff2");
+    font-weight: 100 900;
+    font-display: swap;
+}
+
+html, body {
+    height: 100%;
+    margin: 0;
+}
+
+/* ---------- Inputs del login ---------- */
+.auth-input {
+    width: 100%;
+    padding: 0.7rem 0.9rem;
+    font-size: 0.95rem;
+    color: var(--mud-palette-text-primary, #0f2a3d);
+    background-color: transparent;
+    border: 1px solid var(--mud-palette-lines-inputs, #cbd5e1);
+    border-radius: 12px;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+
+.auth-input::placeholder {
+    color: var(--mud-palette-text-secondary, #64748b);
+}
+
+.auth-input:focus {
+    outline: none;
+    border-color: var(--mud-palette-primary, #0ea5e9);
+    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.18);
+}
+
+.validation-message {
+    color: var(--mud-palette-error, #ef4444);
+    font-size: 0.8rem;
+    margin-top: 0.25rem;
+}
+
+.appbar {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.appbar-title {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+
+@media (max-width: 600px) {
+    .appbar-title {
+        font-size: 1rem !important;
+    }
+
+    .mud-stepper-nav {
+        font-size: 0.72rem !important;
+    }
+
+    .mud-stepper-nav-connector {
+        min-width: 6px !important;
+    }
+}
+
+/* ---------- Hero del portal ---------- */
+.portal-hero {
+    position: relative;
+    overflow: hidden;
+    border-radius: 28px;
+    padding: 44px 40px;
+    margin-bottom: 28px;
+    background: linear-gradient(120deg, #0096C7 0%, #00B4D8 65%, #FFB703 100%);
+    box-shadow: 0 26px 60px rgba(0, 150, 199, 0.30);
+}
+
+.portal-hero-sun {
+    position: absolute;
+    top: -46px;
+    right: 30px;
+    width: 170px;
+    height: 170px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #FFF3B0 0%, #FCD34D 42%, rgba(252, 211, 77, 0) 70%);
+    animation: cfFlota 6s ease-in-out infinite;
+}
+
+.portal-hero-cloud {
+    position: absolute;
+    background: rgba(255, 255, 255, 0.55);
+    border-radius: 999px;
+    filter: blur(1px);
+}
+
+.portal-hero-cloud.c1 {
+    width: 130px;
+    height: 36px;
+    top: 26px;
+    left: -30px;
+    animation: cfNube 26s linear infinite;
+}
+
+.portal-hero-cloud.c2 {
+    width: 90px;
+    height: 26px;
+    bottom: 22px;
+    right: 22%;
+    opacity: 0.45;
+    animation: cfNube 38s linear infinite reverse;
+}
+
+.hero-title {
+    color: #fff !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.5px;
+}
+
+.hero-sub {
+    color: rgba(255, 255, 255, 0.92) !important;
+    font-weight: 600;
+}
+
+/* ---------- Tarjetas de contingente ---------- */
+.contingente-card {
+    background: #fff;
+    border: 1px solid #D9EBF5;
+    border-top: 4px solid #FFB703;
+    border-radius: 20px;
+    padding: 18px;
+    height: 100%;
+    transition: transform .18s ease, box-shadow .18s ease;
+}
+
+.contingente-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 16px 34px rgba(14, 165, 233, 0.16);
+}
+
+.contingente-dot {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+}
+
+/* ---------- Animaciones ---------- */
+@keyframes cfFlota {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-12px); }
+}
+
+@keyframes cfNube {
+    0% { transform: translateX(-40px); }
+    100% { transform: translateX(720px); }
+}
+
+/* Tarjeta del socio (con vida) */
+.socio-card {
+    position: relative;
+    background: linear-gradient(135deg, #FFFFFF 0%, #EAF7FF 100%);
+    border: 1px solid #D9EBF5;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 12px 28px rgba(0, 150, 199, 0.10);
+}
+
+.socio-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 5px;
+    background: linear-gradient(90deg, #0096C7, #00B4D8, #2EC4B6, #FFB703);
+}
+
+.socio-avatar {
+    flex-shrink: 0;
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    padding: 3px;
+    background: linear-gradient(135deg, #0096C7, #2EC4B6);
+}
+
+.socio-avatar img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+    background: #fff;
+}
+
+.socio-name {
+    font-weight: 800 !important;
+    color: #0F2A3D;
+    line-height: 1.15;
+}
+
+.socio-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: #0284C7;
+    background: #E0F2FE;
+    border-radius: 999px;
+    padding: 3px 10px;
+    white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+    .socio-avatar { width: 64px; height: 64px; }
+    .socio-pill { font-size: 0.72rem; padding: 2px 8px; }
+}
+
+/* Tarjetas de beneficiarios (con vida) */
+.hijo-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #fff;
+    border: 1.5px solid #D9EBF5;
+    border-radius: 18px;
+    padding: 12px;
+    transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+
+.hijo-card:hover {
+    border-color: #7DD3FC;
+}
+
+.hijo-card-on {
+    border-color: #0096C7;
+    background: linear-gradient(135deg, #F0F9FF 0%, #E0F2FE 100%);
+    box-shadow: 0 0 0 2px rgba(0, 150, 199, 0.18);
+}
+
+/* Niño que ya tiene inscripción en todos los contingentes elegidos */
+.hijo-card-off {
+    opacity: 0.6;
+    background: #F7F9FA;
+    border-style: dashed;
+}
+.hijo-card-off:hover {
+    border-color: #D9EBF5;
+}
+
+.hijo-avatar {
+    flex-shrink: 0;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    padding: 2px;
+    background: linear-gradient(135deg, #00B4D8, #2EC4B6);
+}
+
+.hijo-avatar img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+    background: #fff;
+}
+
+.hijo-name {
+    font-weight: 700 !important;
+    color: #0F2A3D;
+    line-height: 1.15;
+}
+
+.hijo-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #0284C7;
+    background: #E0F2FE;
+    border-radius: 999px;
+    padding: 2px 9px;
+    white-space: nowrap;
+}
+
+.hijo-card-on .hijo-pill {
+    background: #CDEBFB;
+}
+
+/* Nena = rosa */
+.hijo-card.hijo-fem .hijo-avatar {
+    background: linear-gradient(135deg, #F472B6, #EC4899);
+}
+
+.hijo-card.hijo-fem .hijo-pill {
+    color: #BE185D;
+    background: #FCE7F3;
+}
+
+.hijo-card.hijo-fem:hover {
+    border-color: #F472B6;
+}
+
+.hijo-card.hijo-fem.hijo-card-on {
+    border-color: #EC4899;
+    background: linear-gradient(135deg, #FFF1F5 0%, #FCE7F3 100%);
+    box-shadow: 0 0 0 2px rgba(236, 72, 153, 0.22);
+}
+
+.hijo-card.hijo-fem.hijo-card-on .hijo-pill {
+    background: #FBCFE8;
+}
+
+.hijo-hint {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: linear-gradient(135deg, #E0F2FE 0%, #D1FAE5 100%);
+    color: #0284C7;
+    font-weight: 700;
+    border-radius: 16px;
+    padding: 8px 14px;
+    font-size: 0.9rem;
+    border: 1px solid #BAE6FD;
+}
+
+.hint-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    background: linear-gradient(135deg, #E0F2FE 0%, #D1FAE5 100%);
+    color: #0284C7;
+    font-weight: 600;
+    border-radius: 16px;
+    padding: 10px 14px;
+    font-size: 0.86rem;
+    border: 1px solid #BAE6FD;
+    line-height: 1.35;
+}
+
+/* Resumen de inscripción (con vida) */
+.resumen-card {
+    position: relative;
+    background: linear-gradient(135deg, #FFFFFF 0%, #EAF7FF 100%);
+    border: 1px solid #D9EBF5;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 12px 28px rgba(0, 150, 199, 0.10);
+}
+
+.resumen-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 14px 18px;
+    background: linear-gradient(120deg, #0096C7 0%, #00B4D8 65%, #2EC4B6 100%);
+    color: #fff;
+    font-weight: 800;
+    font-size: 1.05rem;
+}
+
+.resumen-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid #fff;
+    box-shadow: 0 0 0 2px #0096C7;
+}
+
+.resumen-avatar-sm {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.resumen-hijo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 12px;
+    margin-bottom: 6px;
+    background: #F8FCFF;
+    border: 1px solid #E5F2FA;
+}
+
+.resumen-hijo-masc .resumen-avatar-sm {
+    box-shadow: 0 0 0 2px #0096C7;
+}
+
+.resumen-hijo-fem {
+    background: #FFF1F5;
+    border-color: #FBCFE8;
+}
+
+.resumen-hijo-fem .resumen-avatar-sm {
+    box-shadow: 0 0 0 2px #EC4899;
+}
+
+.resumen-hijo-fem .resumen-hijo-nombre {
+    color: #BE185D !important;
+}
+
+.resumen-total {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #D1FAE5;
+    color: #0F766E;
+    font-weight: 700;
+    border-radius: 14px;
+    padding: 8px 14px;
+    font-size: 0.9rem;
+}
+
+/* Selector de archivo estilizado */
+.file-upload {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    border: 1.5px dashed #7DD3FC;
+    border-radius: 14px;
+    background: #F0F9FF;
+    color: #0284C7;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: border-color .15s ease, background .15s ease;
+}
+
+.file-upload:hover {
+    border-color: #0096C7;
+    background: #E0F2FE;
+}
+
+.file-upload::file-selector-button {
+    margin-right: 12px;
+    padding: 7px 14px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #0096C7, #2EC4B6);
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.resumen-costo {
+    background: linear-gradient(135deg, #FFF7ED 0%, #FFFBEB 100%);
+    border: 1px solid #FED7AA;
+    border-radius: 14px;
+    padding: 10px 14px;
+}
+
+/* Secciones de la ficha del niño */
+.ficha-section {
+    background: #F8FCFF;
+    border: 1px solid #E5F2FA;
+    border-radius: 16px;
+    padding: 12px;
+    margin-bottom: 12px;
+}
+
+.ficha-section-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    color: #0284C7;
+    font-size: 0.95rem;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid #E0F2FE;
+}
+
+@media (max-width: 600px) {
+    .hijo-avatar { width: 46px; height: 46px; }
+}
+.stepper-indicator {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 2px;
+    overflow-x: auto;
+}
+
+.si-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    flex: 0 0 auto;
+}
+
+.si-dot {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #E2E8F0;
+    color: #64748B;
+    font-weight: 700;
+    font-size: 0.8rem;
+}
+
+.si-step.si-active .si-dot {
+    background: #0096C7;
+    color: #fff;
+}
+
+.si-step.si-done .si-dot {
+    background: #2EC4B6;
+    color: #fff;
+}
+
+.si-label {
+    font-size: 0.72rem;
+    color: #64748B;
+    white-space: nowrap;
+}
+
+.si-step.si-active .si-label {
+    color: #0096C7;
+    font-weight: 700;
+}
+
+.si-line {
+    flex: 1 1 auto;
+    height: 2px;
+    background: #E2E8F0;
+    margin-top: 15px;
+    min-width: 8px;
+}
+
+.si-line.si-line-done {
+    background: #2EC4B6;
+}
+
+@media (max-width: 600px) {
+    .si-label { font-size: 0.66rem; }
+    .si-dot { width: 26px; height: 26px; font-size: 0.72rem; }
+    .si-line { margin-top: 13px; min-width: 3px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .portal-hero-sun,
+    .portal-hero-cloud {
+        animation: none !important;
+    }
+}
+
+/* Animación de transferencia de datos (copiar entre niños) */
+@keyframes transferSlide {
+    0%, 100% { transform: translateX(-7px); opacity: 0.45; }
+    50% { transform: translateX(7px); opacity: 1; }
+}
+
+.transfer-arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    animation: transferSlide 1.1s ease-in-out infinite;
+}
+
+/* Foto dentro de un avatar (MudBlazor 9 ya no tiene MudAvatar.Image) */.avatar-foto {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: inherit;
+}
+
+/* Dashboard */
+.dashboard-kpi {
+    border: 1px solid #D9EBF5;
+    border-radius: 14px;
+    height: 100%;
+}
+
+.dashboard-kpi .mud-typography-h4,
+.dashboard-kpi .mud-typography-h5 {
+    font-weight: 800;
+    color: #0096C7;
+}
+
+.dashboard-money {
+    background: linear-gradient(135deg, #F0F9FF 0%, #E0F2FE 100%);
+}
+
+/* ---------- Inscripción pública en celular ---------- */
+@media (max-width: 600px) {
+    .portal-hero {
+        padding: 22px 16px;
+        border-radius: 20px;
+        margin-bottom: 16px;
+    }
+
+    .hero-title {
+        font-size: 1.35rem !important;
+        line-height: 1.22;
+    }
+
+    .hero-sub {
+        font-size: 0.9rem !important;
+    }
+
+    .contingente-card {
+        padding: 12px;
+    }
+
+    .hijo-card {
+        padding: 10px;
+        gap: 10px;
+    }
+
+    .hijo-avatar {
+        width: 46px;
+        height: 46px;
+    }
+
+    .mud-container {
+        padding-left: 10px !important;
+        padding-right: 10px !important;
+    }
+
+    .mud-typography-h5 {
+        font-size: 1.2rem !important;
+    }
+}
+
+/* ---------- Portada de inscripción ---------- */
+.landing-wrap {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 8px 4px 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.landing-poster {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 22px;
+    box-shadow: 0 24px 60px rgba(0, 86, 120, 0.25);
+}
+
+.btn-latido {
+    margin-top: 26px;
+    width: 100%;
+    max-width: 420px;
+    border: none;
+    border-radius: 999px;
+    padding: 20px 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    font-family: 'Baloo 2', 'Nunito', sans-serif;
+    font-size: 1.45rem;
+    font-weight: 800;
+    letter-spacing: .5px;
+    color: #fff;
+    background: linear-gradient(135deg, #0096C7 0%, #48CAE4 100%);
+    box-shadow: 0 14px 30px rgba(0, 150, 199, 0.45);
+    cursor: pointer;
+    animation: latido 1.6s ease-in-out infinite;
+    transition: transform .15s ease;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.btn-latido:hover { transform: scale(1.03); }
+.btn-latido:active { transform: scale(0.98); animation: none; }
+
+@keyframes latido {
+    0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 14px 30px rgba(0, 150, 199, .45), 0 0 0 0 rgba(0, 180, 216, .55);
+    }
+    50% {
+        transform: scale(1.045);
+        box-shadow: 0 18px 38px rgba(0, 150, 199, .55), 0 0 0 22px rgba(0, 180, 216, 0);
+    }
+}
+
+.landing-hint { margin-top: 12px; }
+
+@media (max-width: 600px) {
+    .landing-wrap { padding: 4px 2px 32px; }
+    .landing-poster { border-radius: 16px; }
+    .btn-latido { font-size: 1.25rem; padding: 18px 22px; margin-top: 20px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .btn-latido { animation: none; }
+}
+
+/* Logo del sindicato en la barra superior */
+.appbar-logo {
+    height: 34px;
+    width: auto;
+    border-radius: 8px;
+    background: #fff;
+    padding: 2px 4px;
+    margin-right: 2px;
+}
+
+@media (max-width: 600px) {
+    .appbar-logo { height: 30px; }
+    .appbar-title { font-size: 0.95rem !important; }
+}
+
+.btn-comprobante {
+    margin-top: 14px;
+    background: transparent;
+    border: 2px solid #0096C7;
+    color: #0077A3;
+    border-radius: 999px;
+    padding: 12px 22px;
+    font-family: 'Baloo 2', 'Nunito', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.btn-comprobante:hover {
+    background: #E0F2FE;
+}
+
+/* Visor de comprobantes */
+.comp-viewer {
+    border: 1px solid #D9EBF5;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #fff;
+}
+
+.comp-frame {
+    width: 100%;
+    height: 70vh;
+    border: 0;
+}
+
+.comp-zoom-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    border-bottom: 1px solid #E3F0F8;
+}
+
+.comp-zoom-text {
+    font-size: .85rem;
+    min-width: 48px;
+    text-align: center;
+}
+
+.comp-zoom-area {
+    height: 70vh;
+    overflow: auto;
+}
+
+/* Selector de archivo con estilo (comprobantes) */
+.form-file {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    border: 2px dashed #7DD3FC;
+    border-radius: 16px;
+    background: #F0F9FF;
+    color: #0F2A3D;
+    font-family: 'Nunito', 'Segoe UI', sans-serif;
+    font-size: .95rem;
+    cursor: pointer;
+}
+
+.form-file::file-selector-button {
+    appearance: none;
+    -webkit-appearance: none;
+    border: none;
+    background: linear-gradient(135deg, #0096C7 0%, #48CAE4 100%);
+    color: #fff;
+    font-family: 'Baloo 2', 'Nunito', sans-serif;
+    font-weight: 700;
+    font-size: .95rem;
+    padding: 12px 20px;
+    border-radius: 999px;
+    margin-right: 14px;
+    cursor: pointer;
+}
+
+.form-file::-webkit-file-upload-button {
+    appearance: none;
+    -webkit-appearance: none;
+    border: none;
+    background: linear-gradient(135deg, #0096C7 0%, #48CAE4 100%);
+    color: #fff;
+    font-family: 'Baloo 2', 'Nunito', sans-serif;
+    font-weight: 700;
+    font-size: .95rem;
+    padding: 12px 20px;
+    border-radius: 999px;
+    margin-right: 14px;
+    cursor: pointer;
+}
+
+/* Marca de la barra superior (logo + nombre), clickeable */
+.appbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-decoration: none;
+    color: inherit;
+    min-width: 0;
+}
+
+/* Selector de archivo estilizado con label (sin botón nativo) */
+.file-picker {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 16px;
+    border: 2px dashed #7DD3FC;
+    border-radius: 16px;
+    background: #F0F9FF;
+    cursor: pointer;
+}
+
+.file-picker-input {
+    display: none;
+}
+
+.file-picker-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: linear-gradient(135deg, #0096C7 0%, #48CAE4 100%);
+    color: #fff;
+    font-family: 'Baloo 2', 'Nunito', sans-serif;
+    font-weight: 700;
+    font-size: .95rem;
+    padding: 12px 20px;
+    border-radius: 999px;
+    box-shadow: 0 8px 18px rgba(0, 150, 199, 0.30);
+}
+
+.file-picker-name {
+    font-size: .9rem;
+    color: #0F2A3D;
+    overflow-wrap: anywhere;
+}
+
+/* Forzar logo + nombre en la misma línea en cualquier tamaño */
+.appbar-brand {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+    flex: 0 0 auto !important;
+    text-decoration: none !important;
+    color: inherit !important;
+}
+
+.appbar-brand .appbar-logo {
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+}
+
+.appbar-brand .appbar-title {
+    white-space: nowrap !important;
+    margin: 0 !important;
+    display: inline-block !important;
+}
+
+/* Página de prueba del botón spotlight */
+.prueba-spotlight {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    min-height: 45vh;
+    padding: 40px 16px;
+    border-radius: 24px;
+    background: #090b10;
+}
+
+.prueba-spotlight-claro {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 24px;
+    border-radius: 20px;
+    background: #F0F9FF;
+    border: 1px solid #D9EBF5;
+}
+
+/* Ficha por secciones (tabs por niño) */
+.ficha-tabs .mud-tabs-panels {
+    padding-top: 14px;
+}
+
+.ficha-tabs .mud-tab {
+    font-size: .82rem !important;
+    text-transform: none;
+    min-width: 0 !important;
+    width: auto !important;
+    padding: 0 10px !important;
+    letter-spacing: 0;
+}
+
+.ficha-nav {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 18px;
+}
+
+@media (max-width: 600px) {
+    .ficha-tabs .mud-tab {
+        font-size: .76rem;
+        padding: 0 8px;
+    }
+
+    .ficha-nav .mud-button-root {
+        flex: 1 1 auto;
+    }
+}
+
+/* Secciones de la ficha (control segmentado propio) */
+.ficha-secciones {
+    display: flex;
+    gap: 6px;
+    padding: 4px;
+    margin-bottom: 14px;
+    background: #F0F9FF;
+    border: 1px solid #D9EBF5;
+    border-radius: 999px;
+    overflow-x: auto;
+}
+
+.ficha-sec {
+    flex: 1 1 auto;
+    min-width: max-content;
+    border: 0;
+    background: transparent;
+    color: #0F2A3D;
+    font-family: 'Nunito', 'Segoe UI', sans-serif;
+    font-size: .82rem;
+    font-weight: 700;
+    padding: 10px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background .15s ease, color .15s ease;
+}
+
+.ficha-sec.on {
+    background: #0096C7;
+    color: #fff;
+    box-shadow: 0 6px 14px rgba(0, 150, 199, 0.30);
+}
+
+/* En celular, las secciones de la ficha van en dos filas para que se lean completas */
+@media (max-width: 600px) {
+    .ficha-secciones {
+        flex-wrap: wrap;
+    }
+
+    .ficha-sec {
+        flex: 1 1 44%;
+        font-size: .8rem;
+        padding: 10px 8px;
+    }
+}
+
+/* --- Ajustes compactos de la ficha (celular) --- */
+.insc-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-family: 'Baloo 2', 'Nunito', sans-serif;
+    font-weight: 800;
+    font-size: 1rem;
+    color: #0096C7;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 6px;
+}
+
+.hint-compacta {
+    padding: 6px 10px !important;
+    font-size: .8rem;
+}
+
+.ficha-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+}
+
+.ficha-head-foto {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex: 0 0 auto;
+}
+
+.ficha-head-nombre {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 700;
+    font-size: .88rem;
+}
+
+/* Secciones en una sola fila */
+.ficha-secciones {
+    flex-wrap: nowrap !important;
+    overflow: hidden;
+    gap: 2px !important;
+    padding: 3px !important;
+}
+
+.ficha-sec {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: .7rem !important;
+    padding: 8px 2px !important;
+}
+
+.ficha-sec .mud-icon-root {
+    font-size: 15px !important;
+}
+
+.ficha-sec span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Panel más ancho y con menos aire */
+.ficha-panels .mud-expand-panel-header {
+    padding: 6px 10px !important;
+    min-height: 0 !important;
+}
+
+.ficha-panels .mud-expand-panel-content,
+.ficha-panels .mud-expand-panel > div:last-child {
+    padding: 8px 10px 12px !important;
+}
+
+.mud-stepper-content {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+}
+
+/* Recuperar alto dentro de la ficha: menos separación entre filas de campos */
+.ficha-panels .mud-grid {
+    margin: 0 !important;
+    width: 100% !important;
+}
+
+.ficha-panels .mud-expand-panel-content {
+    overflow-x: hidden;
+}
+
+.ficha-panels .mud-grid > .mud-grid-item {
+    padding: 4px !important;
+}
+
+.ficha-panels .mud-input-control {
+    margin-bottom: 0 !important;
+}
+
+/* Botones de domicilio más compactos */
+.ficha-panels .ficha-acciones .mud-button-root {
+    font-size: .78rem;
+    padding: 6px 10px;
+    min-height: 34px;
+}
+
+.ficha-panels .ficha-acciones .mud-icon-root {
+    font-size: 16px;
+}
+
+/* En pantallas muy angostas, las secciones quedan solo con icono */
+@media (max-width: 419px) {
+    .ficha-sec span {
+        display: none;
+    }
+
+    .ficha-sec .mud-icon-root {
+        font-size: 18px !important;
+    }
+}
+
+/* Toggles de salud (SÍ / NO) */
+.toggle-si-no {
+    text-transform: none;
+    font-size: .82rem;
+    border-radius: 999px;
+}
+
+.opcion-si-no {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: 1px solid #D9EBF5;
+    background: #fff;
+    color: #0F2A3D;
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-family: 'Nunito', sans-serif;
+    font-size: .82rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.opcion-si-no.on {
+    background: #2EC4B6;
+    border-color: #2EC4B6;
+    color: #fff;
+}
+
+.campo-label {
+    display: block;
+    margin-bottom: 4px;
+    color: #4B6B7F;
+}
+
+/* Cabecera de la ficha con chip "Ficha Completa" */
+.ficha-head-col {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1 1 auto;
+}
+
+.ficha-completa {
+    margin-top: 2px;
+    width: max-content;
+    background: #E3F6EC;
+    color: #0F766E;
+    font-size: .66rem;
+    font-weight: 800;
+    padding: 1px 8px;
+    border-radius: 999px;
+}
+
+/* Pestaña Firma: botón que late, chip de estado y descarga */
+.firma-col {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+.firma-col .mud-button-root {
+    width: 100%;
+}
+
+.pulso-firma {
+    animation: pulsoFirma 1.6s ease-in-out infinite;
+}
+
+@keyframes pulsoFirma {
+    0%   { box-shadow: 0 0 0 0 rgba(0, 150, 199, 0.45); }
+    70%  { box-shadow: 0 0 0 14px rgba(0, 150, 199, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(0, 150, 199, 0); }
+}
+
+.chip-firmada {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #E3F6EC;
+    border: 1.5px solid #2EC4B6;
+    color: #0F766E;
+    border-radius: 16px;
+    padding: 10px 14px;
+}
+
+.chip-firmada .mud-icon-root {
+    color: #0F766E;
+    font-size: 28px;
+}
+
+.chip-firmada-texto {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+}
+
+.chip-firmada-texto strong {
+    font-size: .95rem;
+    font-weight: 800;
+}
+
+.chip-firmada-texto small {
+    font-size: .72rem;
+    color: #3B7A6A;
+}
+
+/* Estado de inscripciones del socio al buscarlo */
+.insc-estado {
+    margin-top: 12px;
+    background: #F7FBFE;
+    border: 1px solid #D9EBF5;
+    border-radius: 16px;
+    padding: 12px;
+}
+
+.insc-estado.ok {
+    background: #E9F9F0;
+    border-color: #9BE0BE;
+}
+
+.insc-estado.parcial {
+    background: #FFF8E8;
+    border-color: #F3D9A0;
+}
+
+.insc-estado-head {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    font-size: .86rem;
+    font-weight: 700;
+    color: #0F2A3D;
+    margin-bottom: 8px;
+}
+
+.insc-estado-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.insc-estado-fila {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.insc-estado-nombre {
+    font-size: .82rem;
+    font-weight: 700;
+    color: #0F2A3D;
+}
+
+.insc-estado-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.chip-estado {
+    font-size: .72rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+}
+
+.chip-estado.pagado {
+    background: #D9F5E5;
+    color: #0F766E;
+}
+
+.chip-estado.pendiente {
+    background: #FFE9C7;
+    color: #8A5A00;
+}
+
+.chip-estado.sin {
+    background: #F1F5F9;
+    color: #64748B;
+}
+
+/* Foto chica en el listado y vista de ficha */
+.foto-mini {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #E8F4FA;
+}
+
+.ficha-ver-head {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.ficha-ver-foto {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #E8F4FA;
+    flex: 0 0 auto;
+}
+
+.ficha-ver-nombre {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #0F2A3D;
+}
+
+.ficha-ver-sub {
+    font-size: .82rem;
+    color: #4B6B7F;
+}
+
+.ficha-ver-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.ficha-ver-bloque {
+    border-top: 1px solid #E3EEF5;
+    padding-top: 10px;
+    margin-top: 10px;
+    font-size: .88rem;
+    color: #12384F;
+}
+
+.ficha-ver-titulo {
+    font-weight: 800;
+    font-size: .8rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: #0096C7;
+    margin-bottom: 4px;
+}
+
+.ficha-ver-firma {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    background: #fff;
+    border: 1px dashed #BFDDEB;
+    border-radius: 10px;
+    margin: 6px 0;
+}
+
+/* Foto chica en el estado de inscripciones del socio */
+.insc-estado-hijo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.foto-mini-sm {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #E8F4FA;
+    flex: 0 0 auto;
+}
+
+/* Diálogo de cobro: socio, foto y chips */
+.cobro-socio {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.cobro-foto {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #E8F4FA;
+    flex: 0 0 auto;
+}
+
+.cobro-nombre {
+    font-size: 1rem;
+    font-weight: 800;
+    color: #0F2A3D;
+    line-height: 1.2;
+}
+
+.cobro-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.cobro-ninos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+/* Inscriptos dentro del diálogo de cobro: niño + contingentes */
+.cobro-inscriptos {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.cobro-inscripto {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+}
+
+/* Lista de controles antes de cerrar la caja */
+.cierre-lista {
+    margin: 4px 0 0 18px;
+    padding: 0;
+    font-size: .92rem;
+    color: #12384F;
+}
+
+.cierre-lista li {
+    margin-bottom: 4px;
+}
+
+/* Chip "Completar ficha" (pendiente) debajo del nombre */
+.ficha-completar {
+    margin-top: 2px;
+    width: max-content;
+    background: #FFF4DC;
+    color: #8A5A00;
+    font-size: .66rem;
+    font-weight: 800;
+    padding: 1px 8px;
+    border-radius: 999px;
+}
+
+
+/* Lista de contingentes con check y fechas */
+.contingentes-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.contingente-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 2px solid #D9EBF5;
+    border-radius: 16px;
+    background: #fff;
+    cursor: pointer;
+    transition: border-color .15s ease, background .15s ease;
+}
+
+.contingente-card:active {
+    background: #F2FAFF;
+}
+
+.contingente-card.sel {
+    border-color: #0096C7;
+    background: #EAF8FF;
+}
+
+.contingente-card.completo {
+    opacity: .6;
+    cursor: default;
+    background: #F7F9FA;
+}
+
+.contingente-check {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+}
+
+.contingente-info {
+    min-width: 0;
+}
+
+.contingente-nombre {
+    font-weight: 800;
+    font-size: 1rem;
+    color: #0F2A3D;
+}
+
+.contingente-fechas {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: .82rem;
+    color: #4B6B7F;
+    margin-top: 2px;
+}
+
+/* Chip "YA INSCRIPTOS" bien visible (usuarios mayores) */
+.contingente-estado {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 5px 0 4px;
+    background: #0F766E;
+    color: #FFFFFF;
+    font-size: .92rem;
+    font-weight: 800;
+    letter-spacing: .03em;
+    padding: 5px 14px;
+    border-radius: 999px;
+    width: max-content;
+}
+
+.contingente-estado .mud-icon-root {
+    color: #FFFFFF;
+    font-size: 18px !important;
+}
+
+.contingente-card.completo {
+    opacity: .92;
+    background: #F2F5F7;
+}
+
+.contingente-fechas {
+    font-size: .9rem;
+}
+
+/* Tarjetas SÍ/NO grandes para salud (usuarios mayores) */
+.sino-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 12px 14px;
+    border: 2px solid #D9EBF5;
+    border-radius: 16px;
+    background: #F8FAFB;
+    cursor: pointer;
+    text-align: left;
+    transition: background .15s ease, border-color .15s ease;
+}
+
+.sino-card.on {
+    background: #E7F8F1;
+    border-color: #2EC4B6;
+}
+
+.sino-icono {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    color: #64748B;
+}
+
+.sino-card.on .sino-icono {
+    color: #0F766E;
+}
+
+.sino-icono .mud-icon-root {
+    font-size: 24px !important;
+}
+
+.sino-label {
+    flex: 1 1 auto;
+    font-size: 1rem;
+    font-weight: 800;
+    color: #0F2A3D;
+}
+
+.sino-estado {
+    flex: 0 0 auto;
+    font-size: 1rem;
+    font-weight: 900;
+    color: #64748B;
+    min-width: 30px;
+    text-align: right;
+}
+
+.sino-card.on .sino-estado {
+    color: #0F766E;
+}
+
+.sino-switch {
+    flex: 0 0 auto;
+    width: 54px;
+    height: 30px;
+    border-radius: 999px;
+    background: #CBD5E1;
+    position: relative;
+    transition: background .15s ease;
+}
+
+.sino-card.on .sino-switch {
+    background: #2EC4B6;
+}
+
+.sino-knob {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 2px 4px rgba(0,0,0,.2);
+    transition: left .15s ease;
+}
+
+.sino-card.on .sino-knob {
+    left: 27px;
+}
+
+/* Selector de talle con iconos de remera */
+.talle-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-top: 2px;
+}
+
+.talle-op {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 10px 4px;
+    border: 2px solid #D9EBF5;
+    border-radius: 14px;
+    background: #F8FAFB;
+    color: #0F2A3D;
+    font-family: 'Nunito', sans-serif;
+    font-size: 1.05rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+
+.talle-op .mud-icon-root {
+    font-size: 20px !important;
+    color: #4B6B7F;
+}
+
+.talle-op.on {
+    background: #0096C7;
+    border-color: #0096C7;
+    color: #FFFFFF;
+}
+
+.talle-op.on .mud-icon-root {
+    color: #FFFFFF;
+}
+
+/* Nombre del archivo elegido, debajo del botón de seleccionar */
+.archivo-nombre {
+    margin-top: 6px;
+    font-size: .85rem;
+    color: #0F2A3D;
+    overflow-wrap: anywhere;
+}
+
+/* Datos para la transferencia */
+.datos-transf {
+    border: 2px dashed #7DD3FC;
+    background: #F0F9FF;
+    border-radius: 16px;
+    padding: 14px;
+    margin-top: 12px;
+}
+
+.datos-transf-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    font-size: .95rem;
+    color: #0F2A3D;
+    margin-bottom: 8px;
+}
+
+.datos-transf-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.dato {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+    flex-wrap: wrap;
+}
+
+.dato-label {
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: #4B6B7F;
+    font-weight: 700;
+    min-width: 64px;
+}
+
+.dato-valor {
+    font-size: .95rem;
+    font-weight: 700;
+    color: #0F2A3D;
+    overflow-wrap: anywhere;
+}
+
+.dato-valor.grande {
+    font-size: 1.1rem;
+    color: #0077A3;
+}
+
+/* Logos BSE y Mercado Pago en los datos de transferencia */
+.logo-banco {
+    height: 22px;
+    width: auto;
+    border-radius: 3px;
+}
+
+.btn-mp {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-transform: none;
+}
+
+.logo-mp {
+    height: 22px;
+    width: auto;
+}
+
+/* Botón Mercado Pago (logo grande y color de marca) */
+.btn-mp {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: #FFFFFF;
+    border: 2px solid #009EE3;
+    color: #009EE3;
+    font-family: 'Nunito', sans-serif;
+    font-size: .9rem;
+    font-weight: 800;
+    padding: 6px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background .15s ease;
+}
+
+.btn-mp:active {
+    background: #EAF7FD;
+}
+
+.logo-mp {
+    height: 30px;
+    width: auto;
+}
+
+/* Modal de inscripción finalizada */
+.ok-insc {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 2px 2px;
+}
+
+.ok-insc-icono {
+    font-size: 60px !important;
+    color: #2EC4B6;
+}
+
+.ok-insc-titulo {
+    color: #0F766E;
+    font-weight: 800;
+    text-align: center;
+}
+
+.ok-insc-texto {
+    text-align: center;
+    color: #12384F;
+}
+
+.ok-alias {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    margin-top: 10px;
+    padding: 10px 18px;
+    border: 2px dashed #7DD3FC;
+    background: #F0F9FF;
+    border-radius: 14px;
+    width: 100%;
+}
+
+/* Datos del socio más grandes (lectura para personas mayores) */
+.socio-card .socio-name {
+    font-size: 1.3rem !important;
+}
+
+.socio-card .socio-pill {
+    font-size: .98rem;
+    font-weight: 700;
+    padding: 4px 12px;
+}
+
+.insc-estado-head {
+    font-size: 1rem;
+}
+
+.insc-estado-nombre {
+    font-size: .95rem;
+}
+
+.chip-estado {
+    font-size: .82rem;
+}
+
+@media (max-width: 600px) {
+    .socio-card .socio-name {
+        font-size: 1.22rem !important;
+    }
+
+    .socio-card .socio-pill {
+        font-size: .92rem;
+        padding: 3px 10px;
+    }
+}
+
+/* Leyenda grande del paso Contingentes */
+.hint-grande {
+    font-size: 1.05rem;
+    font-weight: 700;
+    padding: 12px 14px;
+    line-height: 1.3;
+}
+
+.hint-grande .mud-icon-root {
+    font-size: 26px !important;
+}
+
+/* Tamaños de texto consistentes y legibles en toda la app */
+.hijo-card .hijo-name {
+    font-size: 1.12rem !important;
+}
+
+.hijo-card .hijo-pill {
+    font-size: .9rem;
+    padding: 3px 10px;
+    font-weight: 700;
+}
+
+.ficha-completa,
+.ficha-completar {
+    font-size: .78rem !important;
+    padding: 2px 10px !important;
+}
+
+.dato-label {
+    font-size: .78rem;
+}
+
+.dato-valor {
+    font-size: 1rem;
+}
+
+/* Chips y solapas de la ficha (paso 4) al mismo tamaño legible */
+.ficha-completa,
+.ficha-completar {
+    font-size: .9rem !important;
+    padding: 3px 12px !important;
+}
+
+.ficha-sec {
+    font-size: .82rem !important;
+    padding: 10px 6px !important;
+}
+
+.ficha-sec .mud-icon-root {
+    font-size: 18px !important;
+}
+
+/* Solapas de la ficha: que el texto entre completo */
+.ficha-sec {
+    flex: 1 1 auto !important;
+    min-width: max-content !important;
+    overflow: visible !important;
+}
+
+.ficha-sec span {
+    overflow: visible !important;
+    text-overflow: clip !important;
+}
+
+/* Leyenda de la ficha (paso 4) más grande */
+.hint-compacta {
+    font-size: 1rem !important;
+    font-weight: 700;
+    padding: 10px 14px !important;
+}
+
+.hint-compacta .mud-icon-root {
+    font-size: 22px !important;
+}
+
+/* Título visible de cada sección de la ficha */
+.ficha-seccion-titulo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 2px 0 10px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid #D9EBF5;
+    font-family: 'Baloo 2', 'Nunito', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: #0077A3;
+}
+
+.ficha-seccion-titulo .mud-icon-root {
+    font-size: 26px !important;
+    color: #0096C7;
+}
+
+/* Letra más grande en botones y chips de la inscripción */
+body:has(.insc-title) .mud-button-root {
+    font-size: 1rem;
+}
+
+body:has(.insc-title) .chip-estado {
+    font-size: .9rem;
+    padding: 4px 12px;
+}
+
+.firma-indicacion {
+    font-size: 1.1rem !important;
+    font-weight: 700;
+}
+
+body:has(.insc-title) .mud-typography-body2 {
+    font-size: 1rem;
+}
+
+/* Resumen de inscripción (paso 5) con letras más grandes */
+.resumen-card .resumen-head span,
+.resumen-card .resumen-head {
+    font-size: 1.15rem;
+    font-weight: 800;
+}
+
+.resumen-card .socio-name {
+    font-size: 1.15rem !important;
+}
+
+.resumen-card .mud-typography-body2 {
+    font-size: 1.02rem;
+}
+
+.resumen-card .mud-typography-caption {
+    font-size: .92rem !important;
+}
+
+.resumen-card .mud-chip {
+    font-size: .95rem;
+    height: 34px;
+}
+
+.resumen-card .resumen-hijo-nombre {
+    font-size: 1.05rem !important;
+}
+
+.resumen-card .resumen-total {
+    font-size: 1.15rem;
+}
+
+/* Latido rápido del botón Confirmar */
+.pulso-confirmar {
+    animation: pulsoConfirmar 0.85s ease-in-out infinite;
+}
+
+@keyframes pulsoConfirmar {
+    0%   { box-shadow: 0 0 0 0 rgba(0, 150, 199, 0.55); transform: scale(1); }
+    50%  { box-shadow: 0 0 0 16px rgba(0, 150, 199, 0); transform: scale(1.02); }
+    100% { box-shadow: 0 0 0 0 rgba(0, 150, 199, 0); transform: scale(1); }
+}
+
+/* Espacio entre el detalle del costo y la forma de pago */
+.resumen-card .resumen-total .mud-input-control {
+    margin-top: 12px !important;
+}
+
+.resumen-total .mud-select {
+    margin-top: 16px !important;
+}
+
+/* Etiqueta fija arriba del campo (no se superpone con el borde) */
+body:has(.insc-title) .mud-input-control,
+body:has(.pagina-comprobante) .mud-input-control {
+    margin-top: 16px !important;
+}
+
+body:has(.insc-title) .mud-input-label,
+body:has(.pagina-comprobante) .mud-input-label {
+    transform: none !important;
+    top: -20px !important;
+    left: 2px !important;
+    font-size: .85rem !important;
+    font-weight: 700 !important;
+    color: #4B6B7F !important;
+    background: transparent !important;
+    pointer-events: none;
+}
+
+/* Pantalla de comprobante estilo tarjetas */
+.comp-hero {
+    text-align: center;
+    margin-bottom: 18px;
+}
+
+.comp-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: .8rem;
+    font-weight: 800;
+    letter-spacing: .06em;
+    color: #0096C7;
+    text-transform: uppercase;
+}
+
+.comp-titulo {
+    font-family: 'Baloo 2', 'Nunito', sans-serif;
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: #0F2A3D;
+    margin: 6px 0 4px;
+    line-height: 1.15;
+}
+
+.comp-sub {
+    font-size: 1rem;
+    color: #4B6B7F;
+    margin: 0 auto;
+    max-width: 30rem;
+}
+
+.comp-card {
+    background: #FFFFFF;
+    border: 1px solid #E3EEF5;
+    border-radius: 20px;
+    padding: 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 8px 20px rgba(0, 150, 199, 0.07);
+}
+
+.comp-field-label {
+    font-size: .95rem;
+    font-weight: 700;
+    color: #0F2A3D;
+    margin-bottom: 8px;
+}
+
+.comp-buscar {
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+}
+
+.comp-buscar .mud-input-control {
+    flex: 1 1 auto;
+    margin-top: 0 !important;
+}
+
+.comp-btn-buscar {
+    flex: 0 0 auto;
+    align-self: stretch;
+    min-height: 56px;
+    border-radius: 14px !important;
+    padding: 0 22px !important;
+    font-size: 1rem !important;
+}
+
+/* Datos para la transferencia (tarjeta) */
+.datos-transf {
+    background: #FFFFFF;
+    border: 1px solid #E3EEF5;
+    border-radius: 20px;
+    padding: 16px;
+    margin-top: 0;
+    box-shadow: 0 8px 20px rgba(0, 150, 199, 0.07);
+}
+
+.datos-transf-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #0F2A3D;
+    margin-bottom: 6px;
+}
+
+.datos-transf-head .mud-icon-root {
+    color: #0096C7;
+    font-size: 26px !important;
+}
+
+.datos-paso {
+    margin-left: auto;
+    background: #EEF4F8;
+    color: #35505F;
+    font-size: .75rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+}
+
+.dato-fila {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 0;
+    border-bottom: 1px solid #EDF3F8;
+}
+
+.dato-fila .dato-label {
+    min-width: 74px;
+    font-size: .78rem;
+    color: #5B7889;
+}
+
+.dato-fila .dato-valor {
+    flex: 1 1 auto;
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: #0F2A3D;
+}
+
+.dato-copiar {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 0;
+    background: #E7F4FB;
+    color: #0096C7;
+    font-size: .82rem;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.dato-copiar .mud-icon-root,
+.dato-copiar-solo .mud-icon-root {
+    font-size: 18px !important;
+}
+
+.dato-copiar-solo {
+    border: 0;
+    background: transparent;
+    color: #5B7889;
+    padding: 6px;
+    cursor: pointer;
+}
+
+.btn-copiar-alias {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    margin-top: 10px;
+    border: 2px solid #D9EBF5;
+    background: #FFFFFF;
+    color: #0F2A3D;
+    font-family: 'Nunito', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    padding: 12px;
+    border-radius: 14px;
+    cursor: pointer;
+}
+
+.btn-mp {
+    width: 100%;
+    margin-top: 14px;
+    padding: 10px;
+    justify-content: center;
+}
+
+/* Evitar el recuadro negro cuando el foco cae en el título */
+h1:focus,
+.comp-titulo:focus {
+    outline: none;
+}
+
+/* Totales al pie del detalle de caja */
+.caja-totales {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    justify-content: flex-end;
+    align-items: center;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 2px solid #D9EBF5;
+    font-size: 1rem;
+}
+
+.caja-totales .total {
+    font-size: 1.15rem;
+    color: #0F2A3D;
+}

@@ -1,0 +1,243 @@
+@page "/inscripcion-colonia/comprobante"
+@attribute [AllowAnonymous]
+@using ColoniaVacaciones.Web.Domain
+@using ColoniaVacaciones.Web.Services
+@inject ApplicationDbContext Db
+@inject SindicatoService Sindicato
+@inject ISnackbar Snackbar
+@inject NavigationManager Nav
+
+<PageTitle>Inscripción Colonia de Vacaciones 2027 - Subir comprobante</PageTitle>
+<div class="pagina-comprobante"></div>
+
+<div class="comp-hero">
+    <div class="comp-eyebrow">
+        <MudIcon Icon="@Icons.Material.Rounded.WbSunny" Color="Color.Secondary" Size="Size.Small" />
+        <span>COLONIA DE VACACIONES 2027</span>
+    </div>
+    <h1 class="comp-titulo">Subir comprobante de pago</h1>
+    <p class="comp-sub">Ingresá el DNI del socio para ver las inscripciones pendientes de pago.</p>
+</div>
+
+<div class="comp-card">
+    <div class="comp-field-label">DNI del socio</div>
+    <div class="comp-buscar">
+        <MudTextField @bind-Value="_dni" Placeholder="Ej: 34.123.456" Variant="Variant.Outlined" Margin="Margin.Dense"
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Badge"
+                      OnKeyDown="OnKeyDown" />
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="BuscarAsync" Disabled="_buscando"
+                   StartIcon="@Icons.Material.Filled.Search" Class="comp-btn-buscar">
+            Buscar
+        </MudButton>
+    </div>
+</div>
+
+<DatosTransferencia />
+
+<div class="d-flex justify-center mb-3 mt-2">
+    <MudButton Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Filled.ArrowBack" OnClick="Volver">
+        Volver
+    </MudButton>
+</div>
+
+@if (_buscado && _items.Count == 0)
+{
+    <MudAlert Severity="Severity.Info" Class="mb-3">
+        No encontramos inscripciones pendientes de pago para ese DNI. Si ya pagaste, acercate a la sede con el comprobante.
+    </MudAlert>
+}
+
+@if (_items.Count > 0)
+{
+    <MudPaper Elevation="0" Class="pa-3 mb-3" Style="border:1px solid #D9EBF5; border-radius:14px;">
+        <MudText Typo="Typo.body2" Class="mb-2"><b>@Titular</b> · Elegí las inscripciones que cubre el comprobante:</MudText>
+
+        @foreach (var it in _items)
+        {
+            <div class="d-flex align-center gap-2 mb-1">
+                <MudCheckBox T="bool" Value="@_seleccion.Contains(it.InscripcionId)"
+                             ValueChanged="@(v => Toggle(it.InscripcionId, v))" Color="Color.Primary" />
+                <div class="flex-grow-1">
+                    <MudText Typo="Typo.body2">@it.Nino — @it.Contingente</MudText>
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">@Monto(it.Monto)</MudText>
+                </div>
+                @if (it.YaTieneComprobante)
+                {
+                    <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Outlined">Comprobante ya subido</MudChip>
+                }
+            </div>
+        }
+
+        <MudDivider Class="my-3" />
+
+        <form method="post" action="/api/comprobantes/subir-form" enctype="multipart/form-data">
+            <input type="hidden" name="dni" value="@_dni" />
+            <input type="hidden" name="cuil" value="@_cuil" />
+            <input type="hidden" name="titular" value="@Titular" />
+            <input type="hidden" name="eventoId" value="@_eventoId" />
+            <input type="hidden" name="inscripciones" value="@string.Join(",", _seleccion)" />
+
+            <label class="file-picker">
+                <input type="file" name="archivo" accept="application/pdf,image/*" required class="file-picker-input"
+                       onchange="var n=document.getElementById('file-picker-name'); if(n) n.textContent = this.files.length ? this.files[0].name : 'Sin archivo elegido';" />
+                <span class="file-picker-btn">📎 Elegir foto o PDF</span>
+                <span id="file-picker-name" class="file-picker-name">Sin archivo elegido</span>
+            </label>
+
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Success"
+                       StartIcon="@Icons.Material.Filled.CloudUpload" Class="mt-3" Disabled="@(_seleccion.Count == 0)">
+                Enviar comprobante
+            </MudButton>
+        </form>
+
+        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-1">
+            PDF o foto (hasta 20 MB). Sirve la foto sacada con la cámara.
+        </MudText>
+
+        @if (_subido)
+        {
+            <MudAlert Severity="Severity.Success" Dense="true" Class="mt-2">
+                ¡Listo! El comprobante quedó guardado. En la sede van a verificarlo y te emiten el ticket.
+            </MudAlert>
+        }
+    </MudPaper>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "dni")]
+    private string? DniQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "ok")]
+    private string? OkQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = "error")]
+    private string? ErrorQuery { get; set; }
+
+    private string _dni = "";
+    private bool _buscando;
+    private bool _buscado;
+    private bool _subido;
+    private string? _error;
+    private string Titular = "";
+    private string? _cuil;
+    private int? _eventoId;
+    private List<Item> _items = new();
+    private readonly HashSet<int> _seleccion = new();
+    private bool _autoBuscado;
+    private bool _okPendiente;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (!string.IsNullOrWhiteSpace(DniQuery))
+            _dni = DniQuery!;
+
+        if (OkQuery == "1")
+            _okPendiente = true;
+
+        if (!string.IsNullOrWhiteSpace(ErrorQuery))
+        {
+            _error = ErrorQuery switch
+            {
+                "archivo" => "No se recibió el archivo. Probá de nuevo.",
+                "tamano" => "El archivo supera los 20 MB.",
+                "evento" => "Evento inválido.",
+                "sininscripciones" => "Marcá al menos una inscripción.",
+                "socio" => "Las inscripciones no corresponden al socio.",
+                _ => "No se pudo subir el comprobante."
+            };
+        }
+
+        if (!_autoBuscado && !string.IsNullOrWhiteSpace(_dni))
+        {
+            _autoBuscado = true;
+            await BuscarAsync();
+        }
+
+        if (_okPendiente)
+        {
+            _okPendiente = false;
+            _subido = true;
+            StateHasChanged();
+        }
+    }
+
+    private sealed record Item(int InscripcionId, string Nino, string Contingente, decimal Monto, bool YaTieneComprobante);
+
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter") await BuscarAsync();
+    }
+
+    private async Task BuscarAsync()
+    {
+        _buscando = true;
+        _subido = false;
+        _error = null;
+        _items = new();
+        _seleccion.Clear();
+        try
+        {
+            if (string.IsNullOrWhiteSpace(_dni)) return;
+
+            var socio = await Sindicato.BuscarSocioAsync(_dni.Trim());
+            if (socio is null)
+            {
+                _buscado = true;
+                return;
+            }
+
+            Titular = $"{socio.Apellido?.Trim()}, {socio.Nombre?.Trim()}";
+            _cuil = socio.CuilStr?.Trim() ?? socio.Cuil.ToString("0");
+
+            var evento = await Db.Eventos.AsNoTracking()
+                .Where(e => e.Estado != EstadoEvento.Cerrado)
+                .OrderByDescending(e => e.Anio)
+                .FirstOrDefaultAsync();
+            if (evento is null) { _buscado = true; return; }
+            _eventoId = evento.Id;
+
+            await CargarItemsAsync();
+        }
+        finally
+        {
+            _buscando = false;
+            _buscado = true;
+        }
+    }
+
+    private async Task CargarItemsAsync()
+    {
+        _items = new();
+        _seleccion.Clear();
+        if (_cuil is null || _eventoId is null) return;
+
+        var insc = await Db.Inscripciones.AsNoTracking()
+            .Include(i => i.Nino)
+            .Include(i => i.Contingente)
+            .Where(i => i.Nino.SocioCuil == _cuil
+                     && i.Contingente.EventoId == _eventoId
+                     && i.Estado != EstadoInscripcion.Cancelada
+                     && i.EstadoPago == EstadoPago.Pendiente)
+            .ToListAsync();
+
+        foreach (var i in insc)
+        {
+            var monto = i.EsExcepcion
+                ? (i.PrecioFinal ?? 0)
+                : (i.PrecioFinal is > 0 ? i.PrecioFinal.Value : i.Contingente.Precio);
+
+            _items.Add(new Item(i.Id, $"{i.Nino.Apellido}, {i.Nino.Nombre}", i.Contingente.Nombre, monto, i.ComprobantePagoId is not null));
+            _seleccion.Add(i.Id);
+        }
+    }
+
+    private void Toggle(int id, bool on)
+    {
+        if (on) _seleccion.Add(id);
+        else _seleccion.Remove(id);
+    }
+
+    private static string Monto(decimal v) => Formatos.Monto(v);
+
+    private void Volver() => Nav.NavigateTo("inscripcion-colonia");
+}

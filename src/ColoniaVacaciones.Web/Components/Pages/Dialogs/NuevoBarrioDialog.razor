@@ -1,0 +1,49 @@
+@using ColoniaVacaciones.Web.Domain
+@using Microsoft.EntityFrameworkCore
+@inject ApplicationDbContext Db
+@inject ISnackbar Snackbar
+
+<MudDialog>
+    <DialogContent>
+        <MudTextField @bind-Value="_nombre" Label="Nombre del barrio" Variant="Variant.Outlined" Margin="Margin.Dense" Required="true" />
+        <MudTextField @bind-Value="_zona" Label="Zona (opcional)" Variant="Variant.Outlined" Margin="Margin.Dense" />
+        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-2">
+            El barrio se agrega a la lista y queda seleccionado.
+        </MudText>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancelar">Cancelar</MudButton>
+        <MudButton Color="Color.Primary" OnClick="Guardar" Disabled="@(string.IsNullOrWhiteSpace(_nombre))">Guardar</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public string? NombreInicial { get; set; }
+
+    private string _nombre = "";
+    private string? _zona;
+
+    protected override void OnInitialized() => _nombre = NombreInicial ?? "";
+
+    private void Cancelar() => MudDialog.Cancel();
+
+    private async Task Guardar()
+    {
+        var nombre = _nombre.Trim();
+        if (nombre.Length == 0) return;
+
+        var existente = await Db.Barrios.FirstOrDefaultAsync(b => b.Nombre.ToUpper() == nombre.ToUpper());
+        if (existente is not null)
+        {
+            MudDialog.Close(DialogResult.Ok(existente));
+            return;
+        }
+
+        var barrio = new Barrio { Nombre = nombre, Zona = _zona?.Trim(), Activo = true };
+        Db.Barrios.Add(barrio);
+        await Db.SaveChangesAsync();
+
+        MudDialog.Close(DialogResult.Ok(barrio));
+    }
+}

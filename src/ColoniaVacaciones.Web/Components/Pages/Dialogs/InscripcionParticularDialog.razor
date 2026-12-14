@@ -1,0 +1,556 @@
+@using ColoniaVacaciones.Web.Domain
+@using ColoniaVacaciones.Web.Services
+@using System.Security.Claims
+@using SixLabors.ImageSharp.Processing
+@inject ApplicationDbContext Db
+@inject ISnackbar Snackbar
+@inject AuthenticationStateProvider AuthState
+@inject CajaService Cajas
+@inject IDialogService DialogService
+@inject IJSRuntime Js
+
+<MudDialog>
+    <DialogContent>
+        <MudText Typo="Typo.subtitle1" Class="mb-2">Titular (padre / madre / tutor)</MudText>
+        <div class="d-flex gap-2 align-center">
+            <MudSelect @bind-Value="_particularSelId" @bind-Value:after="OnParticularSelected" T="int" Label="Particular existente" Variant="Variant.Outlined" Margin="Margin.Dense" Class="flex-grow-1">
+                <MudSelectItem T="int" Value="0">Nuevo particular</MudSelectItem>
+                @foreach (var p in _particulares)
+                {
+                    <MudSelectItem T="int" Value="@p.Id">@p.Apellido, @p.Nombre (@p.NumDoc)</MudSelectItem>
+                }
+            </MudSelect>
+        </div>
+
+        <div class="d-flex align-center gap-3 mt-2 flex-wrap">
+            <InputFile OnChange="OnFotoTitular" accept="image/*" class="file-upload" />
+            @if (_pFoto is not null)
+            {
+                <MudAvatar Size="Size.Large" Style="position:relative;overflow:hidden;">
+                    <img src="@($"data:image/jpeg;base64,{Convert.ToBase64String(_pFoto)}")" alt="Titular" class="avatar-foto" />
+                </MudAvatar>
+            }
+        </div>
+
+        @if (_particularSelId == 0)
+        {
+            <MudGrid Class="mt-2">
+                <MudItem xs="12" sm="6"><MudTextField @bind-Value="_pApellido" Label="Apellido del titular" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                <MudItem xs="12" sm="6"><MudTextField @bind-Value="_pNombre" Label="Nombre del titular" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                <MudItem xs="12" sm="4"><MudTextField @bind-Value="_pDni" Label="DNI del titular" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+            </MudGrid>
+        }
+
+        <MudGrid Class="mt-2">
+            <MudItem xs="12" sm="6"><MudTextField @bind-Value="_pTelefonoPadre" Label="Teléfono padre" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Phone" /></MudItem>
+            <MudItem xs="12" sm="6"><MudTextField @bind-Value="_pTelefonoMadre" Label="Teléfono madre" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Phone" /></MudItem>
+        </MudGrid>
+
+        <MudText Typo="Typo.subtitle1" Class="mt-4 mb-2">Niño/a</MudText>
+        <MudGrid>
+            <MudItem xs="12" sm="6"><MudTextField @bind-Value="_nApellido" Label="Apellido" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+            <MudItem xs="12" sm="6"><MudTextField @bind-Value="_nNombre" Label="Nombre" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+            <MudItem xs="12" sm="4"><MudTextField @bind-Value="_nDni" Label="DNI" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+            <MudItem xs="12" sm="4">
+                <MudDatePicker @bind-Date="_nFechaNac" Label="Fecha de nacimiento" Variant="Variant.Outlined" Margin="Margin.Dense"
+                               Editable="true" DateFormat="dd/MM/yyyy" Placeholder="dd/mm/aaaa" Mask="@(new DateMask("dd/MM/yyyy"))" />
+            </MudItem>
+            <MudItem xs="12" sm="4">
+                <MudSelect @bind-Value="_nSexo" T="string" Label="Sexo" Variant="Variant.Outlined" Margin="Margin.Dense">
+                    <MudSelectItem Value="@("F")">Femenino</MudSelectItem>
+                    <MudSelectItem Value="@("M")">Masculino</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="4">
+                <MudSelect @bind-Value="_talla" T="string" Label="Talla de remera" Variant="Variant.Outlined" Margin="Margin.Dense">
+                    @foreach (var t in new[] { "2", "4", "6", "8", "10", "12", "14", "16", "S", "M", "L", "XL" })
+                    {
+                        <MudSelectItem Value="@t">@t</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="8">
+                <div class="d-flex align-center gap-3">
+                    <InputFile OnChange="OnFotoNino" accept="image/*" class="file-upload" />
+                    @if (_nFoto is not null)
+                    {
+                        <MudAvatar Size="Size.Large" Style="position:relative;overflow:hidden;">
+                            <img src="@($"data:image/jpeg;base64,{Convert.ToBase64String(_nFoto)}")" alt="Niño" class="avatar-foto" />
+                        </MudAvatar>
+                    }
+                </div>
+            </MudItem>
+        </MudGrid>
+
+        <MudText Typo="Typo.subtitle1" Class="mt-4 mb-2">Domicilio</MudText>
+        <MudGrid>
+            <MudItem xs="12" sm="6"><MudTextField @bind-Value="_calle" Label="Calle" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Home" /></MudItem>
+            <MudItem xs="6" sm="3"><MudTextField @bind-Value="_numero" Label="Número" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+            <MudItem xs="6" sm="3"><MudTextField @bind-Value="_piso" Label="Piso" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+            <MudItem xs="6" sm="3"><MudTextField @bind-Value="_dpto" Label="Dpto" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+            <MudItem xs="6" sm="3"><MudTextField @bind-Value="_referencia" Label="Referencia" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+            <MudItem xs="12" sm="6">
+                <MudAutocomplete T="Barrio" @bind-Value="_barrioSel" Label="Barrio" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                 SearchFunc="@BuscarBarrio" ToStringFunc="@(b => b?.Nombre ?? "")"
+                                 Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Place" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudSelect @bind-Value="_localidad" T="string" Label="Localidad" Variant="Variant.Outlined" Margin="Margin.Dense"
+                           Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.LocationCity">
+                    <MudSelectItem Value="@("Santiago del Estero")">Santiago del Estero</MudSelectItem>
+                    <MudSelectItem Value="@("La Banda")">La Banda</MudSelectItem>
+                    <MudSelectItem Value="@("Añatuya")">Añatuya</MudSelectItem>
+                    <MudSelectItem Value="@("Otra")">Otra</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+        </MudGrid>
+
+
+
+        <MudText Typo="Typo.subtitle1" Class="mt-4 mb-2">Contingente(s)</MudText>
+        <MudSelect T="int" MultiSelection="true" @bind-SelectedValues="_contingentesSel" Label="Contingentes" Variant="Variant.Outlined" Margin="Margin.Dense"
+                   ToStringFunc="@(id => _contingentes.FirstOrDefault(c => c.Id == id)?.Nombre ?? "")">
+            @foreach (var c in _contingentes)
+            {
+                <MudSelectItem T="int" Value="@c.Id">@c.Nombre (@c.FechaInicio.ToShortDateString()) — @Monto(PrecioBase(c))</MudSelectItem>
+            }
+        </MudSelect>
+
+        <MudText Typo="Typo.subtitle1" Class="mt-4 mb-2">Precio</MudText>
+        <MudGrid>
+            <MudItem xs="12" sm="6">
+                <MudSelect @bind-Value="_opcionPrecio" T="string" Label="Opción de precio" Variant="Variant.Outlined" Margin="Margin.Dense">
+                    <MudSelectItem Value="@("base")">Precio del contingente (no socio)</MudSelectItem>
+                    <MudSelectItem Value="@("gratis")">Sin costo</MudSelectItem>
+                    <MudSelectItem Value="@("especial")">Precio especial</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+            @if (_opcionPrecio == "especial")
+            {
+                <MudItem xs="12" sm="6">
+                    <MudNumericField @bind-Value="_precioEspecial" Label="Precio especial" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                     Adornment="Adornment.Start" AdornmentText="$" Min="0" Format="N0" />
+                </MudItem>
+            }
+        </MudGrid>
+
+        <MudText Typo="Typo.subtitle1" Class="mt-4 mb-2">Ficha médica</MudText>
+        <MudGrid>
+            <MudItem xs="12" sm="6">
+                <MudSelect @bind-Value="_grupoSanguineo" T="string" Label="Grupo sanguíneo" Variant="Variant.Outlined" Margin="Margin.Dense">
+                    @foreach (var g in new[] { "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-", "No sé" })
+                    {
+                        <MudSelectItem Value="@g">@g</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="6"><MudTextField @bind-Value="_obraSocial" Label="Obra social" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+            <MudItem xs="12" sm="6">
+                <MudSwitch @bind-Value="_tieneDiscapacidad" Label="Capacidad diferente / discapacidad" Color="Color.Primary" Class="mt-2" />
+            </MudItem>
+            @if (_tieneDiscapacidad)
+            {
+                <MudItem xs="12" sm="6">
+                    <MudTextField @bind-Value="_discapacidadDetalle" Label="Detalle / cuidados" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudSwitch @bind-Value="_certificadoDiscapacidad" Label="Posee certificado de discapacidad" Color="Color.Primary" Class="mt-2" />
+                </MudItem>
+            }
+            <MudItem xs="12" sm="6">
+                <MudSelect @bind-Value="_sabeNadar" T="bool?" Label="¿Sabe nadar?" Variant="Variant.Outlined" Margin="Margin.Dense"
+                           Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Pool">
+                    <MudSelectItem T="bool?" Value="@((bool?)true)">Sí</MudSelectItem>
+                    <MudSelectItem T="bool?" Value="@((bool?)false)">No</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12"><MudTextField @bind-Value="_alergias" Label="Alergias" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+            <MudItem xs="12"><MudTextField @bind-Value="_observaciones" Label="Observaciones médicas" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2" /></MudItem>
+        </MudGrid>
+
+        <MudText Typo="Typo.subtitle1" Class="mt-4 mb-2">Firma</MudText>
+        <div class="d-flex gap-2 align-center flex-wrap">
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Draw" OnClick="FirmarAsync">Firmar ficha</MudButton>
+            @if (_firma is not null)
+            {
+                <MudChip T="string" Color="Color.Success" Variant="Variant.Filled">Firmada</MudChip>
+            }
+            else
+            {
+                <MudChip T="string" Color="Color.Error" Variant="Variant.Outlined">No firmada</MudChip>
+            }
+        </div>
+
+        <MudPaper Elevation="0" Class="pa-3 mt-4" Style="border:1px solid #D9EBF5; border-radius:12px;">
+            <div class="d-flex justify-space-between align-center">
+                <MudText Typo="Typo.body2"><b>Total inscripción</b></MudText>
+                <MudText Typo="Typo.h6" Color="Color.Primary">@Monto(Total)</MudText>
+            </div>
+            @if (_descuento > 0)
+            {
+                <MudText Typo="Typo.caption" Color="Color.Success">Descuento aplicado: @_descuento%</MudText>
+            }
+            @if (Total > 0)
+            {
+                <MudSelect T="FormaPago" @bind-Value="_formaPago" Label="Forma de pago" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-2">
+                    <MudSelectItem T="FormaPago" Value="FormaPago.Efectivo">Efectivo</MudSelectItem>
+                    <MudSelectItem T="FormaPago" Value="FormaPago.Transferencia">Transferencia</MudSelectItem>
+                </MudSelect>
+            }
+        </MudPaper>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancelar">Cancelar</MudButton>
+        <MudButton Color="Color.Primary" OnClick="ConfirmarAsync" Disabled="@(!PuedeConfirmar)">Confirmar inscripción</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public List<Contingente> Contingentes { get; set; } = new();
+    [Parameter] public List<Barrio> Barrios { get; set; } = new();
+    [Parameter] public List<GrupoEdad> GruposEdad { get; set; } = new();
+    [Parameter] public int EventoId { get; set; }
+
+    private List<Particular> _particulares = new();
+    private List<TipoExcepcionCatalogo> _tiposExcepcion = new();
+    private List<Contingente> _contingentes = new();
+    private int _particularSelId;
+    private string _pApellido = "", _pNombre = "", _pDni = "", _pTelefonoPadre = "", _pTelefonoMadre = "";
+    private byte[]? _pFoto;
+    private string _nApellido = "", _nNombre = "", _nDni = "", _nSexo = "F";
+    private DateTime? _nFechaNac;
+    private byte[]? _nFoto;
+    private string? _talla;
+    private string? _calle, _numero, _piso, _dpto, _referencia;
+    private Barrio? _barrioSel;
+    private string _localidad = "Santiago del Estero";
+    private double? _lat, _lng;
+    private IReadOnlyCollection<int> _contingentesSel = new List<int>();
+    private string? _grupoSanguineo, _obraSocial, _alergias, _observaciones;
+    private bool _tieneDiscapacidad;
+    private string? _discapacidadDetalle;
+    private bool _certificadoDiscapacidad;
+    private bool? _sabeNadar;
+    private byte[]? _firma;
+    private DateTime? _firmadoEn;
+    private decimal _descuento;
+    private string _opcionPrecio = "base";
+    private decimal _precioEspecial;
+    private FormaPago _formaPago = FormaPago.Efectivo;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _contingentes = Contingentes;
+        _particulares = await Db.Particulares.AsNoTracking().Where(p => p.Activo).OrderBy(p => p.Apellido).ThenBy(p => p.Nombre).ToListAsync();
+        _tiposExcepcion = await Db.TiposExcepcion.AsNoTracking().Where(t => t.Activo).ToListAsync();
+    }
+
+    private async Task<IEnumerable<Barrio>> BuscarBarrio(string value, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return Barrios.Take(20);
+        var t = value.Trim().ToUpperInvariant();
+        return Barrios.Where(b => b.Nombre.ToUpperInvariant().Contains(t)).Take(20);
+    }
+
+    private async Task OnParticularSelected()
+    {
+        var p = _particulares.FirstOrDefault(x => x.Id == _particularSelId);
+        if (p is not null)
+        {
+            _pTelefonoPadre = p.TelefonoPadre ?? "";
+            _pTelefonoMadre = p.TelefonoMadre ?? "";
+        }
+
+        _descuento = _particularSelId == 0 ? 0 : await CalcularDescuentoAsync(_particularSelId);
+    }
+
+    private async Task OnFotoTitular(InputFileChangeEventArgs e)
+    {
+        var file = e.GetMultipleFiles(1).FirstOrDefault();
+        if (file is not null) _pFoto = await ProcesarFotoAsync(file);
+    }
+
+    private async Task OnFotoNino(InputFileChangeEventArgs e)
+    {
+        var file = e.GetMultipleFiles(1).FirstOrDefault();
+        if (file is not null) _nFoto = await ProcesarFotoAsync(file);
+    }
+
+    private static async Task<byte[]> ProcesarFotoAsync(IBrowserFile file)
+    {
+        using var ms = new MemoryStream();
+        await using (var stream = file.OpenReadStream(10 * 1024 * 1024))
+        {
+            await stream.CopyToAsync(ms);
+        }
+        ms.Position = 0;
+
+        try
+        {
+            using var img = SixLabors.ImageSharp.Image.Load<SixLabors.ImageSharp.PixelFormats.Rgba32>(ms);
+            img.Mutate(x => x.Resize(new SixLabors.ImageSharp.Processing.ResizeOptions
+            {
+                Size = new SixLabors.ImageSharp.Size(320, 320),
+                Mode = SixLabors.ImageSharp.Processing.ResizeMode.Max
+            }));
+            using var outMs = new MemoryStream();
+            img.Save(outMs, new SixLabors.ImageSharp.Formats.Jpeg.JpegEncoder { Quality = 80 });
+            return outMs.ToArray();
+        }
+        catch
+        {
+            return ms.ToArray();
+        }
+    }
+
+    private string DireccionCompleta()
+    {
+        var partes = new[] { _calle, _numero, _piso, _dpto, _referencia }
+            .Where(x => !string.IsNullOrWhiteSpace(x))
+            .Select(x => x!.Trim());
+        return string.Join(" ", partes) + ", " + _localidad + ", Santiago del Estero, Argentina";
+    }
+
+    private string DireccionBarrio()
+        => $"{_barrioSel?.Nombre}, {_localidad}, Santiago del Estero, Argentina";
+
+    private string DireccionLocalidad()
+        => $"{_localidad}, Santiago del Estero, Argentina";
+
+    private static string? ViewboxDe(string? localidad)
+    {
+        var l = (localidad ?? "").Trim().ToUpperInvariant();
+        if (l.Contains("BANDA")) return "-64.36,-27.66,-64.14,-27.80";
+        if (l.Contains("AÑATUYA") || l.Contains("ANATUYA") || l.Contains("ÑATUYA")) return "-62.95,-28.38,-62.70,-28.55";
+        if (l.Contains("SANTIAGO")) return "-64.36,-27.72,-64.14,-27.88";
+        return null;
+    }
+
+    private async Task FirmarAsync()
+    {
+        var dialog = await DialogService.ShowAsync<FirmaDialog>("Firma digital de la ficha");
+        var result = await dialog.Result;
+        if (result is { Canceled: false, Data: byte[] bytes })
+        {
+            _firma = bytes;
+            _firmadoEn = DateTime.Now;
+        }
+    }
+
+    private bool PuedeConfirmar =>
+        !string.IsNullOrWhiteSpace(_nApellido) &&
+        !string.IsNullOrWhiteSpace(_nNombre) &&
+        _nFechaNac is not null &&
+        _contingentesSel.Any() &&
+        !string.IsNullOrWhiteSpace(_calle) &&
+        _barrioSel is not null &&
+        
+        !string.IsNullOrWhiteSpace(_pTelefonoPadre) &&
+        !string.IsNullOrWhiteSpace(_pTelefonoMadre) &&
+        !string.IsNullOrWhiteSpace(_grupoSanguineo) &&
+        !string.IsNullOrWhiteSpace(_obraSocial) &&
+        !string.IsNullOrWhiteSpace(_talla) &&
+        _sabeNadar is not null &&
+        _firma is not null &&
+        (_particularSelId != 0 || (!string.IsNullOrWhiteSpace(_pApellido) && !string.IsNullOrWhiteSpace(_pNombre)));
+
+    /// <summary>Motivo de la excepción de precio aplicada (si la hay).</summary>
+    private string? MotivoExcepcionActual =>
+        _opcionPrecio == "gratis" ? "Sin costo" :
+        _opcionPrecio == "especial" ? $"Precio especial {Monto(_precioEspecial)}" :
+        _descuento > 0 ? $"Descuento {_descuento}%" : null;
+
+    /// <summary>Tipo del catálogo que corresponde a la excepción aplicada.</summary>
+    private int? TipoExcepcionIdActual =>
+        _opcionPrecio == "gratis" ? _tiposExcepcion.FirstOrDefault(t => t.Nombre == "Sin costo")?.Id :
+        _opcionPrecio == "especial" ? _tiposExcepcion.FirstOrDefault(t => t.Nombre == "Precio especial")?.Id :
+        _descuento > 0 ? _tiposExcepcion.FirstOrDefault(t => t.Nombre == "Descuento")?.Id : null;
+
+    /// <summary>Precio del contingente para no socios (cae al precio de socio si no está definido).</summary>
+    private static decimal PrecioBase(Contingente c)
+        => c.PrecioParticular is > 0 ? c.PrecioParticular.Value : c.Precio;
+
+    private decimal PrecioUnitario(Contingente c) => _opcionPrecio switch
+    {
+        "gratis" => 0,
+        "especial" => _precioEspecial,
+        _ => Math.Round(PrecioBase(c) * (1 - _descuento / 100m), 2)
+    };
+
+    private decimal Total
+    {
+        get
+        {
+            var conts = _contingentes.Where(c => _contingentesSel.Contains(c.Id)).ToList();
+            return conts.Sum(PrecioUnitario);
+        }
+    }
+
+    private async Task ConfirmarAsync()
+    {
+        if (!PuedeConfirmar) return;
+
+        // Control de duplicados: mismo niño (DNI, o apellido+nombre+nacimiento) ya inscripto en el contingente.
+        var dni = _nDni.Trim();
+        var ape = _nApellido.Trim().ToUpperInvariant();
+        var nom = _nNombre.Trim().ToUpperInvariant();
+        var fnac = _nFechaNac!.Value.Date;
+
+        var yaInscripto = await Db.Inscripciones.AsNoTracking()
+            .Where(i => _contingentesSel.Contains(i.ContingenteId) && i.Estado != EstadoInscripcion.Cancelada)
+            .Where(i => (dni != "" && i.Nino.NumDoc == dni)
+                        || (i.Nino.Apellido.ToUpper() == ape && i.Nino.Nombre.ToUpper() == nom && i.Nino.FechaNacimiento == fnac))
+            .Select(i => i.Contingente.Nombre)
+            .Distinct()
+            .ToListAsync();
+
+        if (yaInscripto.Count > 0)
+        {
+            Snackbar.Add($"Ya fue inscripto en: {string.Join(", ", yaInscripto)}.", Severity.Warning);
+            return;
+        }
+
+        Particular? particular;
+        if (_particularSelId != 0)
+        {
+            particular = await Db.Particulares.FindAsync(_particularSelId);
+            if (particular is not null && _pFoto is not null)
+            {
+                particular.Foto = _pFoto;
+            }
+        }
+        else
+        {
+            particular = new Particular
+            {
+                Apellido = _pApellido.Trim(),
+                Nombre = _pNombre.Trim(),
+                TipoDoc = "DNI",
+                NumDoc = _pDni.Trim(),
+                TelefonoPadre = _pTelefonoPadre,
+                TelefonoMadre = _pTelefonoMadre,
+                Foto = _pFoto,
+                Activo = true
+            };
+            Db.Particulares.Add(particular);
+            await Db.SaveChangesAsync();
+        }
+
+        if (particular is null) return;
+
+        _descuento = await CalcularDescuentoAsync(particular.Id);
+
+        var nino = new Nino
+        {
+            Origen = OrigenNino.Particular,
+            ParticularId = particular.Id,
+            Apellido = _nApellido.Trim(),
+            Nombre = _nNombre.Trim(),
+            TipoDoc = "DNI",
+            NumDoc = _nDni.Trim(),
+            FechaNacimiento = _nFechaNac,
+            Sexo = _nSexo,
+            TallaRemera = _talla,
+            Foto = _nFoto,
+            Calle = _calle,
+            Numero = _numero,
+            Piso = _piso,
+            Dpto = _dpto,
+            Referencia = _referencia,
+            Barrio = _barrioSel?.Nombre,
+            BarrioId = _barrioSel?.Id,
+            Localidad = _localidad,
+            Latitud = _lat,
+            Longitud = _lng,
+            TelefonoPadre = _pTelefonoPadre,
+            TelefonoMadre = _pTelefonoMadre,
+            NoSabeNadar = _sabeNadar == false,
+            GrupoSanguineo = _grupoSanguineo,
+            ObraSocial = _obraSocial,
+            TieneDiscapacidad = _tieneDiscapacidad,
+            DiscapacidadDetalle = _discapacidadDetalle,
+            CertificadoDiscapacidad = _certificadoDiscapacidad,
+            Alergias = _alergias,
+            ObservacionesMedicas = _observaciones,
+            Firma = _firma,
+            FirmadoEn = _firmadoEn,
+            FirmadoPor = $"{particular.Apellido}, {particular.Nombre}"
+        };
+
+        Db.Ninos.Add(nino);
+        await Db.SaveChangesAsync();
+
+        var creadas = new List<Inscripcion>();
+
+        foreach (var contingente in _contingentes.Where(c => _contingentesSel.Contains(c.Id)))
+        {
+            int? grupoId = null;
+            if (nino.FechaNacimiento is not null)
+            {
+                var edad = EdadHelper.Calcular(nino.FechaNacimiento.Value, contingente.FechaInicio);
+                grupoId = GruposEdad.FirstOrDefault(g => g.Activo && edad >= g.EdadMin && edad <= g.EdadMax)?.Id;
+            }
+
+            var nuevaInscripcion = new Inscripcion
+            {
+                ContingenteId = contingente.Id,
+                NinoId = nino.Id,
+                EsSocio = false,
+                Estado = EstadoInscripcion.Pendiente,
+                EstadoPago = PrecioUnitario(contingente) <= 0 ? EstadoPago.Pagado : EstadoPago.Pendiente,
+                EsExcepcion = _opcionPrecio is "gratis" or "especial" || _descuento > 0,
+                TipoExcepcionId = TipoExcepcionIdActual,
+                MotivoExcepcion = MotivoExcepcionActual,
+                GrupoEdadId = grupoId,
+                PrecioFinal = PrecioUnitario(contingente)
+            };
+            Db.Inscripciones.Add(nuevaInscripcion);
+            creadas.Add(nuevaInscripcion);
+        }
+
+        await Db.SaveChangesAsync();
+
+        var total = Total;
+        if (total > 0)
+        {
+            var auth = await AuthState.GetAuthenticationStateAsync();
+            var usuarioId = auth.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "";
+            var caja = await Cajas.ObtenerAbiertaAsync(usuarioId);
+            if (caja is not null)
+            {
+                var ordenIds = _contingentes.Select(c => c.Id).ToList();
+                var etiqueta = ContingenteEtiquetas.Lista(ordenIds, _contingentesSel);
+                var concepto = $"Inscripción a {etiqueta} contingente.";
+                var mov = await Cajas.RegistrarAsync(caja, concepto, total, $"{particular.Apellido}, {particular.Nombre}", $"{nino.Apellido}, {nino.Nombre} ({etiqueta} conting.)", null, _formaPago,
+                    _contingentesSel.Count == 1 ? _contingentesSel.First() : null, EventoId,
+                    particular.NumDoc?.Trim(), null);
+                Snackbar.Add($"Cobro registrado. Recibo {mov.NumeroRecibo}.", Severity.Info);
+
+                foreach (var insc in creadas)
+                {
+                    insc.EstadoPago = EstadoPago.Pagado;
+                    insc.FechaPago = DateTime.Now;
+                }
+                await Db.SaveChangesAsync();
+            }
+            else
+            {
+                Snackbar.Add($"Inscripción registrada SIN pago (pendiente de cobro): {Monto(total)}.", Severity.Warning);
+            }
+        }
+
+        MudDialog.Close(DialogResult.Ok(true));
+    }
+
+    private async Task<decimal> CalcularDescuentoAsync(int particularId)
+    {
+        var ex = await Db.ExcepcionesPrecio.AsNoTracking()
+            .FirstOrDefaultAsync(e => e.EventoId == EventoId && e.Activo && e.TipoSujeto == TipoSujetoExcepcion.Particular && e.ParticularId == particularId);
+        return ex?.PorcentajeDescuento ?? 0;
+    }
+
+    private void Cancelar() => MudDialog.Cancel();
+
+    private static string Monto(decimal v) => Formatos.Monto(v);
+}

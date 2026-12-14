@@ -1,0 +1,97 @@
+<MudNavMenu>
+    <MudNavLink Href="" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">Inicio</MudNavLink>
+
+    <AuthorizeView Roles="Admin">
+        <Authorized>
+            <MudNavLink Href="configuracion" Icon="@Icons.Material.Filled.Settings">Configuración</MudNavLink>
+        </Authorized>
+    </AuthorizeView>
+
+    <AuthorizeView Roles="Admin,Cargador">
+        <Authorized>
+            <MudNavLink Href="dashboard" Icon="@Icons.Material.Filled.Insights">Dashboard</MudNavLink>
+        </Authorized>
+    </AuthorizeView>
+
+    <MudNavGroup Title="Catálogos" Icon="@Icons.Material.Filled.Folder" Expanded="true">
+        <AuthorizeView Roles="Admin,Cargador">
+            <Authorized>
+                <MudNavLink Href="catalogos/particulares" Icon="@Icons.Material.Filled.Groups">Particulares</MudNavLink>
+            </Authorized>
+        </AuthorizeView>
+        <AuthorizeView Roles="Admin,Cargador">
+            <Authorized>
+                <MudNavLink Href="catalogos/enfermedades" Icon="@Icons.Material.Filled.MedicalServices">Enfermedades</MudNavLink>
+            </Authorized>
+        </AuthorizeView>
+        <AuthorizeView Roles="Admin,Cargador">
+            <Authorized>
+                <MudNavLink Href="catalogos/barrios" Icon="@Icons.Material.Filled.LocationCity">Barrios</MudNavLink>
+            </Authorized>
+        </AuthorizeView>
+        <AuthorizeView Roles="Admin">
+            <Authorized>
+                <MudNavLink Href="catalogos/minibuses" Icon="@Icons.Material.Filled.DirectionsBus">Minibuses</MudNavLink>
+            </Authorized>
+        </AuthorizeView>
+        <AuthorizeView Roles="Admin">
+            <Authorized>
+                <MudNavLink Href="catalogos/personal" Icon="@Icons.Material.Filled.Badge">Choferes / Ayudantes</MudNavLink>
+            </Authorized>
+        </AuthorizeView>
+    </MudNavGroup>
+
+    <AuthorizeView Roles="Admin,Cargador">
+        <Authorized>
+            <MudNavLink Href="inscripcion" Icon="@Icons.Material.Filled.HowToReg">Inscripción</MudNavLink>
+        </Authorized>
+    </AuthorizeView>
+
+    <AuthorizeView Roles="Admin,Cargador">
+        <Authorized>
+            <MudNavLink Href="caja" Icon="@Icons.Material.Filled.PointOfSale">Caja</MudNavLink>
+            <MudNavLink Href="cajas" Icon="@Icons.Material.Filled.History">Cajas (historial)</MudNavLink>
+        </Authorized>
+    </AuthorizeView>
+
+    <AuthorizeView Roles="Admin,Cargador">
+        <Authorized>
+            <MudNavLink Href="inscripcion-colonia/formulario" Icon="@Icons.Material.Filled.BeachAccess">Inscripción Colonia</MudNavLink>
+        </Authorized>
+    </AuthorizeView>
+
+    <AuthorizeView Roles="Admin">
+        <Authorized>
+            <MudNavLink Href="transporte" Icon="@Icons.Material.Filled.AltRoute">Transporte</MudNavLink>
+        </Authorized>
+    </AuthorizeView>
+
+    <AuthorizeView Roles="Admin,Cargador">
+        <Authorized>
+            <MudNavLink Href="reportes" Icon="@Icons.Material.Filled.Assessment">Reportes</MudNavLink>
+        </Authorized>
+    </AuthorizeView>
+
+    <AuthorizeView Roles="Admin,Cargador">
+        <Authorized>
+            <MudNavLink Href="listado-barrio" Icon="@Icons.Material.Filled.Map">Listado por barrio</MudNavLink>
+        </Authorized>
+    </AuthorizeView>
+
+    <AuthorizeView Roles="Admin">
+        <Authorized>
+            <MudNavLink Href="usuarios" Icon="@Icons.Material.Filled.ManageAccounts">Usuarios</MudNavLink>
+        </Authorized>
+    </AuthorizeView>
+
+    <AuthorizeView>
+        <Authorized>
+            <MudDivider Class="my-2" />
+            <MudNavLink Href="Account/Manage" Icon="@Icons.Material.Filled.Person">@context.User.Identity?.Name</MudNavLink>
+        </Authorized>
+        <NotAuthorized>
+            <MudDivider Class="my-2" />
+            <MudNavLink Href="Account/Login" Icon="@Icons.Material.Filled.Login">Ingresar</MudNavLink>
+        </NotAuthorized>
+    </AuthorizeView>
+</MudNavMenu>

@@ -1,0 +1,32 @@
+@page "/prueba-boton"
+@attribute [AllowAnonymous]
+@using ColoniaVacaciones.Web.Components.UI
+
+<PageTitle>Prueba botón spotlight</PageTitle>
+
+<MudText Typo="Typo.h5" Class="mb-3">Prueba: botón con resplandor</MudText>
+
+<div class="prueba-spotlight">
+    <SpotlightButton Href="/inscripcion-colonia">
+        Get started
+    </SpotlightButton>
+
+    <SpotlightButton Href="/inscripcion-colonia">
+        Inscribirme a la colonia
+    </SpotlightButton>
+
+    <MudText Typo="Typo.body2" Style="color:#94A3B8; text-align:center;">
+        En la PC: mové el mouse sobre el botón y hacé clic.<br />
+        En el celular: tocá y mantené para ver el efecto.
+    </MudText>
+</div>
+
+<div class="prueba-spotlight-claro mt-4">
+    <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-2">Sobre fondo claro:</MudText>
+    <SpotlightButton Href="/inscripcion-colonia">
+        Volver a la portada
+    </SpotlightButton>
+</div>
+
+@code {
+}

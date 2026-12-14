@@ -1,0 +1,143 @@
+using ColoniaVacaciones.Web.Domain;
+using QuestPDF.Fluent;
+using QuestPDF.Helpers;
+using QuestPDF.Infrastructure;
+
+namespace ColoniaVacaciones.Web.Services;
+
+public class CierreCajaPdfDatos
+{
+    public string Usuario { get; set; } = "";
+    public DateTime Apertura { get; set; }
+    public DateTime Cierre { get; set; }
+    public decimal MontoInicial { get; set; }
+    public decimal TotalMovimientos { get; set; }
+    public decimal MontoFinal { get; set; }
+    public string? Observaciones { get; set; }
+    public List<MovimientoCaja> Movimientos { get; set; } = new();
+}
+
+public class CierreCajaPdfService
+{
+    private readonly IWebHostEnvironment _env;
+    private byte[]? _logo;
+
+    public CierreCajaPdfService(IWebHostEnvironment env) => _env = env;
+
+    private byte[]? Logo
+    {
+        get
+        {
+            if (_logo is not null) return _logo;
+            var path = Path.Combine(_env.WebRootPath ?? "wwwroot", "images", "logo_sec.png");
+            if (File.Exists(path)) _logo = File.ReadAllBytes(path);
+            return _logo;
+        }
+    }
+
+    private static string[] Nombres(MovimientoCaja m)
+        => string.IsNullOrWhiteSpace(m.NinoNombre)
+            ? Array.Empty<string>()
+            : m.NinoNombre.Split(" | ", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    public byte[] Generar(CierreCajaPdfDatos d)
+    {
+        QuestPDF.Settings.License = LicenseType.Community;
+
+        // Alto estimado: encabezado + una línea por dato de cada movimiento + pie.
+        var lineas = d.Movimientos.Sum(m => 2 + (string.IsNullOrWhiteSpace(m.TitularNombre) ? 0 : 1) + Nombres(m).Length);
+        var alto = Math.Clamp(110 + lineas * 3.7f, 200, 2500);
+
+        return Document.Create(container =>
+        {
+            container.Page(page =>
+            {
+                page.Size(80, alto, Unit.Millimetre);
+                page.Margin(4);
+                page.DefaultTextStyle(t => t.FontSize(8).FontColor(Colors.Black));
+
+                page.Content().Column(col =>
+                {
+                    if (Logo is not null)
+                        col.Item().AlignCenter().Width(24).Image(Logo);
+
+                    col.Item().AlignCenter().Text("SINDICATO EMPLEADOS").Bold().FontSize(8.5f);
+                    col.Item().AlignCenter().Text("DE COMERCIO").Bold().FontSize(8.5f);
+                    col.Item().AlignCenter().Text("SANTIAGO DEL ESTERO").FontSize(7.5f);
+
+                    col.Item().PaddingTop(3).Height(0.5f).Background(Colors.Grey.Medium);
+                    col.Item().AlignCenter().PaddingTop(2).Text("CIERRE DE CAJA").Bold().FontSize(11);
+                    col.Item().AlignCenter().Text($"{d.Cierre:dd/MM/yyyy HH:mm}").FontSize(7.5f);
+                    col.Item().Height(0.5f).Background(Colors.Grey.Medium);
+
+                    col.Item().PaddingTop(2).Text($"Usuario: {d.Usuario}").FontSize(8);
+                    col.Item().Text($"Apertura: {d.Apertura:dd/MM/yyyy HH:mm}").FontSize(8);
+                    col.Item().Text($"Cierre: {d.Cierre:dd/MM/yyyy HH:mm}").FontSize(8);
+                    col.Item().Height(0.5f).Background(Colors.Grey.Medium);
+
+                    col.Item().Text($"Monto inicial: $ {d.MontoInicial:N0}").FontSize(8);
+
+                    col.Item().PaddingTop(3).Text($"Movimientos ({d.Movimientos.Count}):").Bold().FontSize(8);
+
+                    foreach (var m in d.Movimientos.OrderBy(x => x.FechaHora))
+                    {
+                        var pago = m.FormaPago == FormaPago.Transferencia ? "Transferencia" : "Efectivo";
+
+                        col.Item().PaddingTop(3).Height(0.4f).Background(Colors.Grey.Lighten2);
+
+                        // Importe a la derecha y número de recibo a la izquierda.
+                        col.Item().PaddingTop(2)
+                            .Background(Colors.Grey.Lighten3)
+                            .PaddingVertical(1.5f).PaddingHorizontal(2)
+                            .Row(r =>
+                            {
+                                r.RelativeItem().Text(m.NumeroRecibo).Bold().FontSize(7.5f);
+                                r.ConstantItem(62).AlignRight().Text($"$ {m.Monto:N0}").Bold().FontSize(8.5f);
+                            });
+
+                        col.Item().Text($"{m.FechaHora:HH:mm} · {pago}").FontSize(6.8f).FontColor(Colors.Grey.Darken2);
+
+                        if (!string.IsNullOrWhiteSpace(m.TitularNombre))
+                            col.Item().Text(m.TitularNombre).FontSize(7f);
+
+                        var nombres = Nombres(m);
+                        if (nombres.Length > 0)
+                        {
+                            col.Item().Text("Inscriptos:").FontSize(6.8f).FontColor(Colors.Grey.Darken2);
+                            foreach (var n in nombres)
+                                col.Item().PaddingLeft(2).Text($"- {n}").FontSize(7f);
+                        }
+                    }
+
+                    col.Item().PaddingTop(3).Height(0.5f).Background(Colors.Grey.Medium);
+                    col.Item().PaddingTop(2).Row(r =>
+                    {
+                        r.RelativeItem().Text("TOTAL COBRADO").Bold().FontSize(9);
+                        r.ConstantItem(95).AlignRight().Text($"$ {d.TotalMovimientos:N0}").Bold().FontSize(11);
+                    });
+
+                    var efectivo = d.Movimientos.Where(m => m.FormaPago == FormaPago.Efectivo).Sum(m => m.Monto);
+                    var transferencia = d.Movimientos.Where(m => m.FormaPago == FormaPago.Transferencia).Sum(m => m.Monto);
+                    col.Item().Text($"Efectivo: $ {efectivo:N0}").FontSize(7.5f);
+                    col.Item().Text($"Transferencia: $ {transferencia:N0}").FontSize(7.5f);
+
+                    col.Item().PaddingTop(2).Row(r =>
+                    {
+                        r.RelativeItem().Text("MONTO FINAL").Bold().FontSize(9);
+                        r.ConstantItem(95).AlignRight().Text($"$ {d.MontoFinal:N0}").Bold().FontSize(11);
+                    });
+                    col.Item().Height(0.5f).Background(Colors.Grey.Medium);
+
+                    if (!string.IsNullOrWhiteSpace(d.Observaciones))
+                        col.Item().PaddingTop(2).Text($"Obs.: {d.Observaciones}").FontSize(7.5f);
+
+                    col.Item().PaddingTop(14).Height(0.5f).Background(Colors.Grey.Medium);
+                    col.Item().AlignCenter().Text("Firma del cajero").FontSize(7);
+                    col.Item().AlignCenter().PaddingTop(10).Height(0.5f).Background(Colors.Grey.Medium);
+                    col.Item().AlignCenter().Text("Firma del responsable").FontSize(7);
+                    col.Item().AlignCenter().PaddingTop(2).Text("Colonia de Vacaciones 2027").FontSize(6.5f).FontColor(Colors.Grey.Darken1);
+                });
+            });
+        }).GeneratePdf();
+    }
+}

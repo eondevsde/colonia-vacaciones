@@ -1,0 +1,102 @@
+@page "/usuarios"
+@attribute [Authorize(Roles = "Admin")]
+@using ColoniaVacaciones.Web.Components.Pages.Dialogs
+@using ColoniaVacaciones.Web.Models
+@using ColoniaVacaciones.Web.Data
+@using Microsoft.AspNetCore.Identity
+@inject UserManager<ApplicationUser> UserManager
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<MudText Typo="Typo.h5" Class="mb-2">Usuarios del sistema</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">
+    Creá usuarios con nombre de usuario (ej. <b>Diego2026</b>). La contraseña debe tener 8 a 15 caracteres, con mayúscula, minúscula, número y un símbolo.
+</MudText>
+
+<div class="d-flex justify-end mb-2">
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="Agregar">Nuevo usuario</MudButton>
+</div>
+
+<MudTable Items="_usuarios" Hover="true" Striped="true" Elevation="0">
+    <HeaderContent>
+        <MudTh>Usuario</MudTh>
+        <MudTh>Rol</MudTh>
+        <MudTh></MudTh>
+    </HeaderContent>
+    <RowTemplate>
+        <MudTd DataLabel="Usuario">@context.Usuario</MudTd>
+        <MudTd DataLabel="Rol">@context.Rol</MudTd>
+        <MudTd Style="text-align:right">
+            <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" OnClick="@(() => Eliminar(context))" />
+        </MudTd>
+    </RowTemplate>
+</MudTable>
+
+@code {
+    private List<UsuarioFila> _usuarios = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Recargar();
+    }
+
+    private async Task Recargar()
+    {
+        _usuarios = new();
+        foreach (var u in UserManager.Users.AsNoTracking().ToList())
+        {
+            var roles = await UserManager.GetRolesAsync(u);
+            _usuarios.Add(new UsuarioFila
+            {
+                Id = u.Id,
+                Usuario = u.UserName ?? "",
+                Rol = roles.Count == 0 ? "-" : string.Join(", ", roles)
+            });
+        }
+    }
+
+    private async Task Agregar()
+    {
+        var dialog = await DialogService.ShowAsync<UsuarioDialog>("Nuevo usuario");
+        var result = await dialog.Result;
+        if (result is { Canceled: false, Data: NuevoUsuario n })
+        {
+            var nuevo = new ApplicationUser { UserName = n.Usuario, EmailConfirmed = true };
+            var r = await UserManager.CreateAsync(nuevo, n.Password);
+            if (r.Succeeded)
+            {
+                await UserManager.AddToRoleAsync(nuevo, n.Rol);
+                Snackbar.Add("Usuario creado.", Severity.Success);
+                await Recargar();
+            }
+            else
+            {
+                Snackbar.Add(string.Join(" ", r.Errors.Select(e => e.Description)), Severity.Error);
+            }
+        }
+    }
+
+    private async Task Eliminar(UsuarioFila fila)
+    {
+        var u = await UserManager.FindByIdAsync(fila.Id);
+        if (u is null) return;
+
+        var r = await UserManager.DeleteAsync(u);
+        if (r.Succeeded)
+        {
+            Snackbar.Add("Usuario eliminado.", Severity.Success);
+            await Recargar();
+        }
+        else
+        {
+            Snackbar.Add(string.Join(" ", r.Errors.Select(e => e.Description)), Severity.Error);
+        }
+    }
+
+    private sealed class UsuarioFila
+    {
+        public string Id { get; set; } = "";
+        public string Usuario { get; set; } = "";
+        public string Rol { get; set; } = "";
+    }
+}

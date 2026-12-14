@@ -1,0 +1,23 @@
+# .NET / build
+bin/
+obj/
+*.user
+*.suo
+.vs/
+node_modules/
+
+# Publicación generada (pesada)
+publish/
+publish-autocontenido/
+publish-colonia*.zip
+
+# Secretos y datos locales
+appsettings.Production.json
+App_Data/
+logs/
+.tmp/
+
+# Artefactos de herramientas
+.acl-out/
+.dsh-write-test
+*.log

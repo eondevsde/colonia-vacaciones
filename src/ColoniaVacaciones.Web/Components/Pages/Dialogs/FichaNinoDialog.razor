@@ -1,0 +1,161 @@
+@inject ApplicationDbContext Db
+@using ColoniaVacaciones.Web.Services
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">Ficha de inscripción</MudText>
+    </TitleContent>
+    <DialogContent>
+        @if (_nino is null)
+        {
+            <MudText>Cargando ficha…</MudText>
+        }
+        else
+        {
+            <div class="ficha-ver-head">
+                <img src="@FotoUrl" alt="" class="ficha-ver-foto" onerror="this.style.visibility='hidden'" />
+                <div>
+                    <div class="ficha-ver-nombre">@_nino.Apellido?.Trim(), @_nino.Nombre?.Trim()</div>
+                    <div class="ficha-ver-sub">
+                        DNI @_nino.NumDoc
+                        @if (_nino.FechaNacimiento is not null)
+                        {
+                            <span> · @_nino.FechaNacimiento.Value.ToString("dd/MM/yyyy") (@Edad años)</span>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(_nino.Sexo))
+                        {
+                            <span> · @(_nino.Sexo == "M" || _nino.Sexo == "1" ? "Masculino" : "Femenino")</span>
+                        }
+                    </div>
+                    <div class="ficha-ver-chips">
+                        <span class="chip-estado @(Pago == EstadoPago.Pagado ? "pagado" : "pendiente")">@Contingente · @(Pago == EstadoPago.Pagado ? "Pagado" : "Pendiente de pago")</span>
+                        <span class="chip-estado sin">@Monto</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="ficha-ver-bloque">
+                <div class="ficha-ver-titulo">Domicilio</div>
+                <div>@Domicilio</div>
+                @if (!string.IsNullOrWhiteSpace(_nino.Barrio) || !string.IsNullOrWhiteSpace(_nino.Localidad))
+                {
+                    <div class="ficha-ver-sub">@_nino.Barrio @(_nino.Localidad is null ? "" : $"· {_nino.Localidad}")</div>
+                }
+                @if (_nino.Latitud is not null && _nino.Longitud is not null)
+                {
+                    <div class="ficha-ver-sub">Ubicación: @_nino.Latitud.Value.ToString("0.#####"), @_nino.Longitud.Value.ToString("0.#####")</div>
+                }
+            </div>
+
+            <div class="ficha-ver-bloque">
+                <div class="ficha-ver-titulo">Teléfonos</div>
+                <div>Papá: @(string.IsNullOrWhiteSpace(_nino.TelefonoPadre) ? "—" : _nino.TelefonoPadre)</div>
+                <div>Mamá: @(string.IsNullOrWhiteSpace(_nino.TelefonoMadre) ? "—" : _nino.TelefonoMadre)</div>
+            </div>
+
+            <div class="ficha-ver-bloque">
+                <div class="ficha-ver-titulo">Salud</div>
+                <div>Grupo sanguíneo: @(string.IsNullOrWhiteSpace(_nino.GrupoSanguineo) ? "—" : _nino.GrupoSanguineo)</div>
+                <div>Obra social: @(string.IsNullOrWhiteSpace(_nino.ObraSocial) ? "—" : _nino.ObraSocial)</div>
+                <div>Talla de remera: @(string.IsNullOrWhiteSpace(_nino.TallaRemera) ? "—" : _nino.TallaRemera)</div>
+                <div>¿Sabe nadar?: @(_nino.NoSabeNadar ? "No" : "Sí")</div>
+                <div class="ficha-ver-chips mt-1">
+                    @if (_nino.EsDiabetico) { <span class="chip-estado pendiente">Diabético</span> }
+                    @if (_nino.EsAsmatico) { <span class="chip-estado pendiente">Asmático</span> }
+                    @if (_nino.EsAlergico) { <span class="chip-estado pendiente">Alérgico</span> }
+                    @if (_nino.TieneOtraEnfermedad) { <span class="chip-estado pendiente">Otra enfermedad</span> }
+                    @if (_nino.EstaMedicado) { <span class="chip-estado pendiente">Medicado</span> }
+                    @if (_nino.TieneDiscapacidad) { <span class="chip-estado pendiente">Capacidad diferente</span> }
+                    @if (_nino.UsaAnteojos) { <span class="chip-estado pendiente">Usa anteojos</span> }
+                    @if (!_nino.EsDiabetico && !_nino.EsAsmatico && !_nino.EsAlergico && !_nino.TieneOtraEnfermedad && !_nino.EstaMedicado && !_nino.TieneDiscapacidad && !_nino.UsaAnteojos)
+                    {
+                        <span class="chip-estado pagado">Sin condiciones declaradas</span>
+                    }
+                </div>
+                @if (_nino.EsAlergico && !string.IsNullOrWhiteSpace(_nino.Alergias))
+                {
+                    <div class="ficha-ver-sub mt-1">Alergias: @_nino.Alergias</div>
+                }
+                @if (_nino.TieneOtraEnfermedad && !string.IsNullOrWhiteSpace(_nino.OtraEnfermedadDetalle))
+                {
+                    <div class="ficha-ver-sub">Otra enfermedad: @_nino.OtraEnfermedadDetalle</div>
+                }
+                @if (_nino.EstaMedicado)
+                {
+                    <div class="ficha-ver-sub">
+                        Medicación: @(_nino.MedicacionDetalle ?? "—")
+                        @if (!string.IsNullOrWhiteSpace(_nino.MedicacionHorario))
+                        {
+                            <span> · Horario: @_nino.MedicacionHorario</span>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(_nino.MedicacionDosis))
+                        {
+                            <span> · Dosis: @_nino.MedicacionDosis</span>
+                        }
+                    </div>
+                }
+                @if (_nino.TieneDiscapacidad && !string.IsNullOrWhiteSpace(_nino.DiscapacidadDetalle))
+                {
+                    <div class="ficha-ver-sub">Discapacidad: @_nino.DiscapacidadDetalle @(_nino.CertificadoDiscapacidad ? "(con certificado)" : "")</div>
+                }
+                @if (!string.IsNullOrWhiteSpace(_nino.ObservacionesMedicas))
+                {
+                    <div class="ficha-ver-sub">Observaciones: @_nino.ObservacionesMedicas</div>
+                }
+            </div>
+
+            <div class="ficha-ver-bloque">
+                <div class="ficha-ver-titulo">Firma del padre / madre / tutor</div>
+                @if (_nino.Firma is { Length: > 0 })
+                {
+                    <img class="ficha-ver-firma" src="data:image/png;base64,@Convert.ToBase64String(_nino.Firma)" alt="Firma" />
+                    <div class="ficha-ver-sub">Firmada el @_nino.FirmadoEn?.ToString("dd/MM/yyyy HH:mm") por @_nino.FirmadoPor</div>
+                }
+                else
+                {
+                    <div class="ficha-ver-sub">Sin firma registrada.</div>
+                }
+            </div>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cerrar" Variant="Variant.Filled" Color="Color.Primary">Cerrar</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public int NinoId { get; set; }
+    [Parameter] public string Contingente { get; set; } = "";
+    [Parameter] public EstadoPago Pago { get; set; }
+    [Parameter] public string Monto { get; set; } = "";
+
+    private Nino? _nino;
+
+    private string FotoUrl => _nino is null
+        ? ""
+        : _nino.Origen == OrigenNino.Socio && _nino.SocioCodFamiliar is > 0
+            ? $"/api/fotos/beneficiario/{_nino.SocioCodFamiliar}"
+            : $"/api/ninos/{_nino.Id}/foto";
+
+    private int Edad => _nino?.FechaNacimiento is null ? 0 : EdadHelper.Calcular(_nino.FechaNacimiento.Value, DateTime.Today);
+
+    private string Domicilio
+    {
+        get
+        {
+            if (_nino is null) return "";
+            var partes = new[] { _nino.Calle, _nino.Numero, _nino.Piso, _nino.Dpto, _nino.Edificio, _nino.Manzana, _nino.Lote }
+                .Where(x => !string.IsNullOrWhiteSpace(x));
+            var dir = string.Join(" ", partes);
+            return string.IsNullOrWhiteSpace(dir) ? "—" : dir;
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _nino = await Db.Ninos.AsNoTracking().FirstOrDefaultAsync(n => n.Id == NinoId);
+    }
+
+    private void Cerrar() => MudDialog.Close();
+}

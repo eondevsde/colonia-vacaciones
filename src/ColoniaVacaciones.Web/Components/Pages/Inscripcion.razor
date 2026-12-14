@@ -1,0 +1,909 @@
+@page "/inscripcion"
+@attribute [Authorize(Roles = "Admin,Cargador")]
+@using ColoniaVacaciones.Web.Components.Pages.Dialogs
+@using ColoniaVacaciones.Web.Data.Sindicato
+@using ColoniaVacaciones.Web.Models
+@using ColoniaVacaciones.Web.Services
+@using System.Security.Claims
+@inject ApplicationDbContext Db
+@inject SindicatoService Sindicato
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject CajaService Cajas
+@inject AuthenticationStateProvider AuthState
+
+<MudText Typo="Typo.h5" Class="mb-2">Inscripción de niños</MudText>
+
+@if (_evento is null)
+{
+    <MudAlert Severity="Severity.Warning" Class="mb-3">No hay un evento abierto. Configurá el evento (año) antes de inscribir.</MudAlert>
+}
+else
+{
+    <MudText Typo="Typo.body2" Class="mb-3">Evento: <b>@_evento.Anio</b> · Acepta particulares: <b>@(_evento.AceptaParticulares ? "Sí" : "No")</b></MudText>
+
+    <MudTabs Elevation="1" Rounded="true" Outlined="true">
+        <MudTabPanel Text="Todos los inscriptos">
+            <MudContainer MaxWidth="MaxWidth.Large" Class="pa-4">
+                <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">
+                    Padrón completo de inscriptos del evento: podés ver todos, solo los pagados o solo los pendientes.
+                </MudText>
+
+                <div class="d-flex flex-column gap-2 mb-3">
+                    <MudTextField @bind-Value="_filtroTodos" Label="Buscar por niño o DNI" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
+                    <MudSelect T="int" @bind-Value="_filtroContingenteId" Label="Contingente" Variant="Variant.Outlined" Margin="Margin.Dense"
+                               >
+                        <MudSelectItem T="int" Value="0">Todos</MudSelectItem>
+                        @foreach (var c in _contingentes)
+                        {
+                            <MudSelectItem T="int" Value="@c.Id">@c.Nombre</MudSelectItem>
+                        }
+                    </MudSelect>
+                    <MudSelect T="string" @bind-Value="_filtroEstado" Label="Estado" Variant="Variant.Outlined" Margin="Margin.Dense"
+                               >
+                        <MudSelectItem T="string" Value="@("Todos")">Todos</MudSelectItem>
+                        <MudSelectItem T="string" Value="@("Pagados")">Pagados</MudSelectItem>
+                        <MudSelectItem T="string" Value="@("Pendientes")">Pendientes</MudSelectItem>
+                    </MudSelect>
+                </div>
+
+                <MudChip T="string" Color="Color.Primary" Variant="Variant.Outlined" Class="mb-2">
+                    @_listadoFiltrado.Count inscripto(s)
+                </MudChip>
+
+                @if (_listadoFiltrado.Count == 0)
+                {
+                    <MudAlert Severity="Severity.Info" Dense="true">No hay inscriptos con ese filtro.</MudAlert>
+                }
+                else
+                {
+                    <MudTable Items="_listadoFiltrado" Hover="true" Striped="true" Elevation="0" Dense="true">
+                        <HeaderContent>
+                            <MudTh></MudTh>
+                            <MudTh>Niño</MudTh>
+                            <MudTh>DNI</MudTh>
+                            <MudTh>Tipo</MudTh>
+                            <MudTh>Contingente</MudTh>
+                            <MudTh>Estado</MudTh>
+                            <MudTh>Monto</MudTh>
+                            <MudTh></MudTh>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <MudTd Style="width:52px;">
+                                <img src="@context.FotoUrl" alt="" class="foto-mini" onerror="this.style.visibility='hidden'" />
+                            </MudTd>
+                            <MudTd DataLabel="Niño">@context.Nino</MudTd>
+                            <MudTd DataLabel="DNI">@context.Dni</MudTd>
+                            <MudTd DataLabel="Tipo">
+                                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                         Color="@(context.EsSocio ? Color.Primary : Color.Secondary)">
+                                    @(context.EsSocio ? "Socio" : "Particular")
+                                </MudChip>
+                            </MudTd>
+                            <MudTd DataLabel="Contingente">@context.Contingente</MudTd>
+                            <MudTd DataLabel="Estado">
+                                <MudChip T="string" Size="Size.Small" Variant="Variant.Filled"
+                                         Color="@(context.Pago == EstadoPago.Pagado ? Color.Success : Color.Warning)">
+                                    @(context.Pago == EstadoPago.Pagado ? "Pagado" : "Pendiente")
+                                </MudChip>
+                            </MudTd>
+                            <MudTd DataLabel="Monto">@Monto(context.Monto)</MudTd>
+                            <MudTd Style="text-align:right">
+                                <MudTooltip Text="Ver la ficha que completó el padre/madre">
+                                    <MudIconButton Icon="@Icons.Material.Filled.Badge" Color="Color.Info" Size="Size.Small"
+                                                   OnClick="@(() => VerFichaAsync(context))" />
+                                </MudTooltip>
+                                @if (context.Pago == EstadoPago.Pendiente)
+                                {
+                                    <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary"
+                                               StartIcon="@Icons.Material.Filled.PointOfSale"
+                                               OnClick="@(() => CobrarPendienteAsync(context.Pendiente))">Cobrar</MudButton>
+                                }
+                            </MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                }
+            </MudContainer>
+        </MudTabPanel>
+        <MudTabPanel Text="Socios (DNI del niño)">
+            <MudContainer MaxWidth="MaxWidth.Large" Class="pa-4">
+                <div class="d-flex gap-2 mb-3">
+                    <MudTextField @bind-Value="_termino" Label="DNI del niño" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:320px" OnKeyDown="OnDniKeyDown" />
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="BuscarDniAsync" Disabled="_buscando">Buscar</MudButton>
+                </div>
+
+                @if (_buscado && _resultados.Count == 0)
+                {
+                    <MudAlert Severity="Severity.Warning">
+                        No se encontró ese DNI en la base de socios. Si es un niño no socio, inscribilo como <b>particular</b>.
+                    </MudAlert>
+                }
+
+                @foreach (var s in _resultados)
+                {
+                    <MudPaper Elevation="1" Class="pa-0 mb-3" Rounded="true">
+                        <!-- Titular -->
+                        <div class="pa-3">
+                            <div class="d-flex gap-3 align-center">
+                                <img src="/api/fotos/titular/@(s.Socio.CuilStr ?? s.Socio.Cuil.ToString("0"))" alt="Titular" style="width:72px;height:72px;object-fit:cover;border-radius:50%" onerror="this.style.visibility='hidden'" />
+                                <div class="flex-grow-1">
+                                    <MudText Typo="Typo.h6">@s.Socio.Apellido, @s.Socio.Nombre</MudText>
+                                    <MudText Typo="Typo.body2">CUIL: @s.Socio.CuilStr · DNI: @s.Socio.NroDoc</MudText>
+                                    <MudText Typo="Typo.body2">@s.Socio.Calle @s.Socio.NroCalle · Barrio: @s.Socio.Barrio</MudText>
+                                </div>
+                                @if (s.SocioActivo)
+                                {
+                                    <MudChip T="string" Color="Color.Success" Variant="Variant.Outlined" Size="Size.Small">Socio activo</MudChip>
+                                }
+                                else if (s.EsSocio)
+                                {
+                                    <MudChip T="string" Color="Color.Warning" Variant="Variant.Outlined" Size="Size.Small">Socio pasivo</MudChip>
+                                }
+                                else
+                                {
+                                    <MudChip T="string" Color="Color.Error" Variant="Variant.Outlined" Size="Size.Small">No es socio</MudChip>
+                                }
+                            </div>
+                        </div>
+
+                        <MudDivider />
+
+                        <!-- Hijos (árbol) -->
+                        <div class="pa-3" style="margin-left: 24px; border-left: 3px solid var(--mud-palette-primary);">
+                            <MudText Typo="Typo.subtitle1" Class="mb-2">Hijos (colonia: @EdadMinima a @EdadMaxima años)</MudText>
+
+                            @if (s.Hijos.Count == 0)
+                            {
+                                <MudText Typo="Typo.body2">No tiene hijos registrados.</MudText>
+                            }
+                            else
+                            {
+                                @foreach (var h in s.Hijos)
+                                {
+                                    <div class="d-flex gap-2 align-center mb-2">
+                                        <MudIcon Icon="@Icons.Material.Filled.SubdirectoryArrowRight" Color="Color.Default" />
+                                        <img src="/api/fotos/beneficiario/@h.CodFamiliar" alt="Niño" style="width:44px;height:44px;object-fit:cover;border-radius:6px" onerror="this.style.visibility='hidden'" />
+                                        <div class="flex-grow-1">
+                                            <MudText Typo="Typo.body1">@h.NombreCompleto</MudText>
+                                            <MudText Typo="Typo.body2">DNI: @h.NumDoc · Edad: @EdadDeColonia(h) · Sexo: @h.Sexo</MudText>
+                                        </div>
+                                        @if (EnEdad(h))
+                                        {
+                                            <MudChip T="string" Color="Color.Success" Variant="Variant.Outlined" Size="Size.Small">En edad</MudChip>
+                                        }
+                                        else
+                                        {
+                                            <MudChip T="string" Color="Color.Default" Variant="Variant.Outlined" Size="Size.Small">Fuera de edad</MudChip>
+                                        }
+                                        @if (_inscritosSocio.TryGetValue(h.CodFamiliar, out var inscSocio) && inscSocio.Count > 0)
+                                        {
+                                            @foreach (var ins in inscSocio)
+                                            {
+                                                var sinCosto = ins.Precio is null or <= 0;
+                                                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                                         Color="@(sinCosto || ins.Pago == EstadoPago.Pagado ? Color.Success : Color.Warning)">
+                                                    @ins.Contingente: @(sinCosto ? "Sin costo" : ins.Pago == EstadoPago.Pagado ? "Pagado" : "Sin pagar")
+                                                </MudChip>
+                                                @if (ins.EsExcepcion)
+                                                {
+                                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Tertiary">
+                                                        Excepción@(string.IsNullOrWhiteSpace(ins.MotivoExcepcion) ? "" : $": {ins.MotivoExcepcion}")
+                                                    </MudChip>
+                                                }
+                                                @if (!sinCosto && ins.Pago == EstadoPago.Pendiente)
+                                                {
+                                                    <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning"
+                                                               OnClick="@(() => CobrarAsync(ins, $"{s.Socio.Apellido}, {s.Socio.Nombre}", $"{h.NombreCompleto} ({EtiquetaContingente(ins.ContingenteId)} conting.)"))">Cobrar</MudButton>
+                                                }
+                                            }
+                                        }
+                                        @if (EnEdad(h) && s.SocioActivo)
+                                        {
+                                            <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => InscribirHijoSocioAsync(s, h))">Inscribir</MudButton>
+                                        }
+                                    </div>
+                                }
+
+                                @if (!s.SocioActivo)
+                                {
+                                    <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-2">
+                                        El titular no es <b>socio activo</b>. Inscribí a los niños como <b>particular</b>.
+                                    </MudAlert>
+                                }
+                            }
+                        </div>
+                    </MudPaper>
+                }
+            </MudContainer>
+        </MudTabPanel>
+
+        <MudTabPanel Text="Particulares">
+            <MudContainer MaxWidth="MaxWidth.Large" Class="pa-4">
+                @if (!_evento.AceptaParticulares)
+                {
+                    <MudAlert Severity="Severity.Warning">El evento no acepta particulares (habilitalo en Configuración).</MudAlert>
+                }
+                else
+                {
+                    <div class="d-flex gap-2 mb-3">
+                        <MudSelect T="int" Value="_particularSelId" ValueChanged="@OnParticularChanged" Label="Particular" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:360px">
+                            <MudSelectItem T="int" Value="0">Seleccionar...</MudSelectItem>
+                            @foreach (var p in _particulares)
+                            {
+                                <MudSelectItem T="int" Value="@p.Id">@p.Apellido, @p.Nombre</MudSelectItem>
+                            }
+                        </MudSelect>
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="AgregarNinoParticularAsync" Disabled="@(_particularSelId == 0)">Agregar niño</MudButton>
+                    </div>
+
+                    @if (_ninosParticular.Count == 0)
+                    {
+                        <MudAlert Severity="Severity.Info">Seleccioná un particular para ver sus niños o agregá uno nuevo.</MudAlert>
+                    }
+                    else
+                    {
+                        <MudTable Items="_ninosParticular" Hover="true" Striped="true" Elevation="0">
+                            <HeaderContent>
+                                <MudTh>Foto</MudTh>
+                                <MudTh>Nombre</MudTh>
+                                <MudTh>Edad</MudTh>
+                                <MudTh>Doc.</MudTh>
+                                <MudTh></MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd><img src="/api/ninos/@context.Id/foto" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:4px" onerror="this.style.visibility='hidden'" /></MudTd>
+                                <MudTd DataLabel="Nombre">@context.Apellido, @context.Nombre</MudTd>
+                                <MudTd DataLabel="Edad">@EdadDe(context.FechaNacimiento)</MudTd>
+                                <MudTd DataLabel="Doc.">@context.NumDoc</MudTd>
+                                <MudTd Style="text-align:right">
+                                    @if (_inscritosParticular.TryGetValue(context.Id, out var inscPart) && inscPart.Count > 0)
+                                    {
+                                        @foreach (var ins in inscPart)
+                                        {
+                                            var sinCosto = ins.Precio is null or <= 0;
+                                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                                     Color="@(sinCosto || ins.Pago == EstadoPago.Pagado ? Color.Success : Color.Warning)">
+                                                @ins.Contingente: @(sinCosto ? "Sin costo" : ins.Pago == EstadoPago.Pagado ? "Pagado" : "Sin pagar")
+                                            </MudChip>
+                                            @if (ins.EsExcepcion)
+                                            {
+                                                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Tertiary">
+                                                    Excepción@(string.IsNullOrWhiteSpace(ins.MotivoExcepcion) ? "" : $": {ins.MotivoExcepcion}")
+                                                </MudChip>
+                                            }
+                                            @if (!sinCosto && ins.Pago == EstadoPago.Pendiente)
+                                            {
+                                                <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning"
+                                                           OnClick="@(() => CobrarAsync(ins, NombreParticular, $"{context.Apellido}, {context.Nombre} ({EtiquetaContingente(ins.ContingenteId)} conting.)"))">Cobrar</MudButton>
+                                            }
+                                        }
+                                    }
+                                    <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => InscribirNinoParticularAsync(context))">Inscribir</MudButton>
+                                </MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                    }
+                }
+            </MudContainer>
+        </MudTabPanel>
+        <MudTabPanel Text="Cobros pendientes">
+            <MudContainer MaxWidth="MaxWidth.Large" Class="pa-4">
+                <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">
+                    Inscripciones que hizo el socio por la web y todavía no están pagadas. Elegí una y cobrala con tu caja.
+                </MudText>
+
+                <MudTextField @bind-Value="_filtroPendientes" Label="Buscar por niño, DNI o titular" Variant="Variant.Outlined" Margin="Margin.Dense"
+                              Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" Class="mb-3" Style="max-width:420px" />
+
+                @if (_pendientesFiltrados.Count == 0)
+                {
+                    <MudAlert Severity="Severity.Success" Dense="true">No hay inscripciones pendientes de pago.</MudAlert>
+                }
+                else
+                {
+                    <MudTable Items="_pendientesFiltrados" Hover="true" Striped="true" Elevation="0" Dense="true">
+                        <HeaderContent>
+                            <MudTh>Niño</MudTh>
+                            <MudTh>DNI</MudTh>
+                            <MudTh>Titular</MudTh>
+                            <MudTh>Contingente</MudTh>
+                            <MudTh>Monto</MudTh>
+                            <MudTh></MudTh>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <MudTd DataLabel="Niño">@context.Nino</MudTd>
+                            <MudTd DataLabel="DNI">@context.Dni</MudTd>
+                            <MudTd DataLabel="Titular">@context.Titular</MudTd>
+                            <MudTd DataLabel="Contingente">@context.Contingente</MudTd>
+                            <MudTd DataLabel="Monto">@Monto(context.Monto)</MudTd>
+                            <MudTd Style="text-align:right">
+                                @if (context.ComprobanteId is int compId)
+                                {
+                                    <MudTooltip Text="Ver comprobante de transferencia">
+                                        <MudIconButton Icon="@Icons.Material.Filled.ReceiptLong" Color="Color.Info" Size="Size.Small"
+                                                       OnClick="@(() => AbrirComprobanteAsync(compId))" />
+                                    </MudTooltip>
+                                }
+                                <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary"
+                                           StartIcon="@Icons.Material.Filled.PointOfSale"
+                                           OnClick="@(() => CobrarPendienteAsync(context))">Cobrar</MudButton>
+                            </MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                }
+            </MudContainer>
+        </MudTabPanel>
+    </MudTabs>
+}
+
+@code {
+    private Evento? _evento;
+    private List<Contingente> _contingentes = new();
+    private List<Enfermedad> _enfermedades = new();
+    private List<GrupoEdad> _gruposEdad = new();
+
+    private string _termino = "";
+    private bool _buscando;
+    private bool _buscado;
+    private List<SocioConHijos> _resultados = new();
+
+    private string _filtroPendientes = "";
+    private List<PendienteItem> _pendientes = new();
+
+    // Listado completo de inscriptos
+    private string _filtroTodos = "";
+    private int _filtroContingenteId;
+    private string _filtroEstado = "Todos";
+    private List<ListadoItem> _listado = new();
+
+    private sealed record ListadoItem(int InscripcionId, int ContingenteId, string Contingente, string Nino, string Dni,
+        bool EsSocio, EstadoPago Pago, decimal Monto, PendienteItem Pendiente, int NinoId, long? CodFamiliar)
+    {
+        public string FotoUrl => EsSocio && CodFamiliar is > 0
+            ? $"/api/fotos/beneficiario/{CodFamiliar}"
+            : $"/api/ninos/{NinoId}/foto";
+    }
+
+    private List<ListadoItem> _listadoFiltrado
+    {
+        get
+        {
+            IEnumerable<ListadoItem> q = _listado;
+
+            if (_filtroContingenteId != 0)
+                q = q.Where(x => x.ContingenteId == _filtroContingenteId);
+
+            if (_filtroEstado == "Pagados")
+                q = q.Where(x => x.Pago == EstadoPago.Pagado);
+            else if (_filtroEstado == "Pendientes")
+                q = q.Where(x => x.Pago == EstadoPago.Pendiente);
+
+            if (!string.IsNullOrWhiteSpace(_filtroTodos))
+            {
+                var t = _filtroTodos.Trim().ToUpperInvariant();
+                q = q.Where(x => x.Nino.ToUpperInvariant().Contains(t) || x.Dni.Contains(t));
+            }
+
+            return q.ToList();
+        }
+    }
+    private sealed record PendienteItem(int InscripcionId, int ContingenteId, string Contingente, string Nino, string Dni, decimal? Precio, decimal Monto, string Titular, int? ComprobanteId);
+
+    private List<PendienteItem> _pendientesFiltrados
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(_filtroPendientes)) return _pendientes;
+            var t = _filtroPendientes.Trim().ToUpperInvariant();
+            return _pendientes
+                .Where(p => p.Nino.ToUpperInvariant().Contains(t)
+                         || p.Dni.Contains(t)
+                         || p.Titular.ToUpperInvariant().Contains(t))
+                .ToList();
+        }
+    }
+
+    private List<Particular> _particulares = new();
+    private int _particularSelId;
+    private List<Nino> _ninosParticular = new();
+
+    private Dictionary<long, List<InscResumen>> _inscritosSocio = new();
+    private Dictionary<int, List<InscResumen>> _inscritosParticular = new();
+
+    private sealed record InscResumen(int Id, int ContingenteId, string Contingente, EstadoPago Pago, decimal? Precio, bool EsExcepcion, string? MotivoExcepcion, int? ComprobanteId = null);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarContextoAsync();
+    }
+
+    private async Task CargarContextoAsync()
+    {
+        _evento = await Db.Eventos.AsNoTracking()
+            .Where(e => e.Estado != EstadoEvento.Cerrado)
+            .OrderByDescending(e => e.Anio)
+            .FirstOrDefaultAsync();
+
+        _contingentes = _evento is null
+            ? new()
+            : await Db.Contingentes.AsNoTracking()
+                .Where(c => c.EventoId == _evento.Id && c.Estado == EstadoContingente.Activo)
+                .OrderBy(c => c.FechaInicio)
+                .ToListAsync();
+
+        _enfermedades = await Db.Enfermedades.AsNoTracking().Where(e => e.Activo).OrderBy(e => e.Nombre).ToListAsync();
+        _gruposEdad = await Db.GruposEdad.AsNoTracking().Where(g => g.Activo).OrderBy(g => g.Orden).ToListAsync();
+        _particulares = await Db.Particulares.AsNoTracking().Where(p => p.Activo).OrderBy(p => p.Apellido).ThenBy(p => p.Nombre).ToListAsync();
+
+        await CargarInscripcionesExistentesAsync();
+        await CargarPendientesAsync();
+        await CargarListadoAsync();
+    }
+
+    /// <summary>Padrón completo de inscriptos del evento (pagos y pendientes).</summary>
+    private async Task CargarListadoAsync()
+    {
+        _listado = new();
+        if (_evento is null) return;
+
+        var inscripciones = await Db.Inscripciones.AsNoTracking()
+            .Include(i => i.Nino)
+            .Include(i => i.Contingente)
+            .Where(i => i.Contingente.EventoId == _evento.Id
+                     && i.Estado != EstadoInscripcion.Cancelada)
+            .OrderBy(i => i.Contingente.FechaInicio).ThenBy(i => i.Nino.Apellido).ThenBy(i => i.Nino.Nombre)
+            .ToListAsync();
+
+        foreach (var i in inscripciones)
+        {
+            var esperado = i.EsExcepcion
+                ? (i.PrecioFinal ?? 0)
+                : (i.PrecioFinal is > 0
+                    ? i.PrecioFinal.Value
+                    : (i.EsSocio
+                        ? i.Contingente.Precio
+                        : (i.Contingente.PrecioParticular is > 0 ? i.Contingente.PrecioParticular.Value : i.Contingente.Precio)));
+
+            var pago = esperado <= 0 ? EstadoPago.Pagado : i.EstadoPago;
+            var nombre = $"{i.Nino.Apellido?.Trim()}, {i.Nino.Nombre?.Trim()}";
+            var dni = i.Nino.NumDoc?.Trim() ?? "";
+
+            _listado.Add(new ListadoItem(
+                i.Id,
+                i.ContingenteId,
+                i.Contingente.Nombre,
+                nombre,
+                dni,
+                i.EsSocio,
+                pago,
+                esperado,
+                new PendienteItem(i.Id, i.ContingenteId, i.Contingente.Nombre, nombre, dni,
+                    i.PrecioFinal, esperado, "", i.ComprobantePagoId),
+                i.NinoId,
+                i.Nino.SocioCodFamiliar));
+        }
+    }
+    private async Task VerFichaAsync(ListadoItem item)
+    {
+        var parametros = new DialogParameters
+        {
+            ["NinoId"] = item.NinoId,
+            ["Contingente"] = item.Contingente,
+            ["Pago"] = item.Pago,
+            ["Monto"] = Monto(item.Monto)
+        };
+
+        await DialogService.ShowAsync<FichaNinoDialog>("Ficha del niño", parametros,
+            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
+    }
+    private async Task CargarPendientesAsync()
+    {
+        _pendientes = new();
+        if (_evento is null) return;
+
+        var pend = await Db.Inscripciones.AsNoTracking()
+            .Include(i => i.Nino).ThenInclude(n => n.Particular)
+            .Include(i => i.Contingente)
+            .Where(i => i.Contingente.EventoId == _evento.Id
+                     && i.Estado != EstadoInscripcion.Cancelada
+                     && i.EstadoPago == EstadoPago.Pendiente)
+            .OrderBy(i => i.Contingente.FechaInicio).ThenBy(i => i.Nino.Apellido).ThenBy(i => i.Nino.Nombre)
+            .ToListAsync();
+
+        foreach (var i in pend)
+        {
+            var esperado = i.EsExcepcion
+                ? (i.PrecioFinal ?? 0)
+                : (i.PrecioFinal is > 0
+                    ? i.PrecioFinal.Value
+                    : (i.EsSocio
+                        ? i.Contingente.Precio
+                        : (i.Contingente.PrecioParticular is > 0 ? i.Contingente.PrecioParticular.Value : i.Contingente.Precio)));
+
+            if (esperado <= 0) continue;
+
+            var titular = "";
+            if (!string.IsNullOrWhiteSpace(i.Nino.SocioCuil))
+            {
+                var socio = await Sindicato.BuscarSocioAsync(i.Nino.SocioCuil!);
+                if (socio is not null)
+                    titular = $"{socio.Apellido?.Trim()}, {socio.Nombre?.Trim()}";
+            }
+
+            // Sin datos del titular: si es particular, su nombre; si no, el del niño con aviso.
+            if (string.IsNullOrWhiteSpace(titular))
+            {
+                if (i.Nino.Particular is not null)
+                    titular = $"{i.Nino.Particular.Apellido?.Trim()}, {i.Nino.Particular.Nombre?.Trim()}";
+                else
+                    titular = $"{i.Nino.Apellido?.Trim()}, {i.Nino.Nombre?.Trim()} (sin titular)";
+            }
+
+            _pendientes.Add(new PendienteItem(
+                i.Id, i.ContingenteId, i.Contingente.Nombre,
+                $"{i.Nino.Apellido}, {i.Nino.Nombre}", i.Nino.NumDoc ?? "",
+                i.PrecioFinal, esperado, titular, i.ComprobantePagoId));
+        }
+    }
+
+    private async Task CobrarPendienteAsync(PendienteItem p)
+    {
+        var ins = new InscResumen(p.InscripcionId, p.ContingenteId, p.Contingente, EstadoPago.Pendiente, p.Precio, false, null, p.ComprobanteId);
+        var titularCobro = string.IsNullOrWhiteSpace(p.Titular) ? p.Nino : p.Titular;
+        await CobrarAsync(ins, titularCobro, $"{p.Nino} ({EtiquetaContingente(p.ContingenteId)} conting.)");
+    }
+
+    private async Task AbrirComprobanteAsync(int comprobanteId)
+    {
+        var parametros = new DialogParameters { ["ComprobanteId"] = comprobanteId };
+        var dialog = await DialogService.ShowAsync<ComprobanteViewerDialog>("Comprobante de pago", parametros,
+            new DialogOptions { MaxWidth = MaxWidth.ExtraLarge, FullWidth = true, CloseButton = true });
+
+        var result = await dialog.Result;
+        if (result is { Canceled: false })
+        {
+            await CargarInscripcionesExistentesAsync();
+            await CargarPendientesAsync();
+        }
+    }
+
+    private async Task CargarInscripcionesExistentesAsync()
+    {
+        _inscritosSocio = new();
+        _inscritosParticular = new();
+        if (_evento is null) return;
+
+        var lista = await Db.Inscripciones.AsNoTracking()
+            .Include(i => i.Nino)
+            .Include(i => i.Contingente)
+            .Where(i => i.Contingente.EventoId == _evento.Id && i.Estado != EstadoInscripcion.Cancelada)
+            .OrderBy(i => i.Contingente.FechaInicio)
+            .ToListAsync();
+
+        foreach (var i in lista)
+        {
+            var resumen = new InscResumen(i.Id, i.ContingenteId, i.Contingente.Nombre, i.EstadoPago, i.PrecioFinal, i.EsExcepcion, i.MotivoExcepcion, i.ComprobantePagoId);
+
+            if (i.Nino.Origen == OrigenNino.Socio && i.Nino.SocioCodFamiliar is not null)
+            {
+                var key = i.Nino.SocioCodFamiliar.Value;
+                if (!_inscritosSocio.TryGetValue(key, out var listaSocio))
+                {
+                    listaSocio = new List<InscResumen>();
+                    _inscritosSocio[key] = listaSocio;
+                }
+                listaSocio.Add(resumen);
+            }
+            else
+            {
+                if (!_inscritosParticular.TryGetValue(i.NinoId, out var listaPart))
+                {
+                    listaPart = new List<InscResumen>();
+                    _inscritosParticular[i.NinoId] = listaPart;
+                }
+                listaPart.Add(resumen);
+            }
+        }
+    }
+
+    private static string Monto(decimal v) => Formatos.Monto(v);
+
+    private string NombreParticular =>
+        _particulares.FirstOrDefault(p => p.Id == _particularSelId) is { } p
+            ? $"{p.Apellido}, {p.Nombre}"
+            : "";
+
+    private string EtiquetaContingente(int id)
+        => ContingenteEtiquetas.Lista(_contingentes.Select(c => c.Id).ToList(), new[] { id });
+
+    private async Task CobrarAsync(InscResumen ins, string titular, string nino)
+    {
+        var auth = await AuthState.GetAuthenticationStateAsync();
+        var usuarioId = auth.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "";
+        var caja = await Cajas.ObtenerAbiertaAsync(usuarioId);
+        if (caja is null)
+        {
+            Snackbar.Add("Abrí una caja (menú Caja) antes de registrar un cobro.", Severity.Warning);
+            return;
+        }
+
+        var contingente = _contingentes.FirstOrDefault(c => c.Id == ins.ContingenteId);
+        var sugerido = ins.Precio ?? contingente?.Precio ?? 0;
+
+        var parametros = new DialogParameters
+        {
+            ["Monto"] = sugerido,
+            ["TitularNombre"] = titular,
+            ["Inscriptos"] = new List<CobrarInscripcionDialog.InscriptoItem>
+            {
+                new(nino, $"{EtiquetaContingente(ins.ContingenteId)} contingente")
+            }
+        };
+
+        var dialog = await DialogService.ShowAsync<CobrarInscripcionDialog>("Registrar cobro", parametros);
+        var result = await dialog.Result;
+        if (result is not { Canceled: false, Data: CobrarInscripcionDialog.CobroDato cobro })
+            return;
+
+        var ordenIds = _contingentes.Select(c => c.Id).ToList();
+        var etiqueta = ContingenteEtiquetas.Lista(ordenIds, new[] { ins.ContingenteId });
+
+        var mov = await Cajas.RegistrarAsync(caja, $"Inscripción a {etiqueta} contingente.",
+            cobro.Monto, titular, nino, ins.Id, cobro.FormaPago, ins.ContingenteId, _evento?.Id,
+            null, null, ins.ComprobanteId);
+
+        var insc = await Db.Inscripciones.FindAsync(ins.Id);
+        if (insc is not null)
+        {
+            insc.EstadoPago = EstadoPago.Pagado;
+            insc.FechaPago = DateTime.Now;
+            insc.PrecioFinal = cobro.Monto;
+            await Db.SaveChangesAsync();
+        }
+
+        Snackbar.Add($"Cobro registrado. Recibo {mov.NumeroRecibo}.", Severity.Success);
+        await CargarInscripcionesExistentesAsync();
+        await CargarPendientesAsync();
+        await CargarListadoAsync();
+    }
+
+    private async Task BuscarDniAsync()
+    {
+        _buscando = true;
+        _resultados = new();
+        _buscado = false;
+        try
+        {
+            _resultados = await Sindicato.BuscarSocioPorDniHijoAsync(_termino);
+        }
+        finally
+        {
+            _buscando = false;
+            _buscado = true;
+        }
+    }
+
+    private async Task OnDniKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+            await BuscarDniAsync();
+    }
+
+    private async Task OnParticularChanged(int id)
+    {
+        _particularSelId = id;
+        await CargarNinosParticularAsync();
+    }
+
+    private async Task CargarNinosParticularAsync()
+    {
+        _ninosParticular = _particularSelId == 0
+            ? new()
+            : await Db.Ninos.AsNoTracking()
+                .Where(n => n.ParticularId == _particularSelId && n.Activo)
+                .OrderBy(n => n.Apellido).ThenBy(n => n.Nombre)
+                .ToListAsync();
+    }
+
+    private async Task AgregarNinoParticularAsync()
+    {
+        var model = new Nino { Origen = OrigenNino.Particular, ParticularId = _particularSelId, Activo = true };
+        var dialog = await DialogService.ShowAsync<NinoDialog>("Nuevo niño", new DialogParameters { ["Model"] = model });
+        var result = await dialog.Result;
+        if (result is { Canceled: false, Data: Nino n })
+        {
+            n.Barrio = await ObtenerBarrioParticularAsync();
+            Db.Ninos.Add(n);
+            await Db.SaveChangesAsync();
+            Snackbar.Add("Niño agregado.", Severity.Success);
+            await CargarNinosParticularAsync();
+        }
+    }
+
+    private async Task<string?> ObtenerBarrioParticularAsync()
+    {
+        return await Db.Particulares.AsNoTracking()
+            .Where(p => p.Id == _particularSelId)
+            .Select(p => p.Domicilio == null ? null : p.Domicilio.Barrio.Nombre)
+            .FirstOrDefaultAsync();
+    }
+
+    private async Task InscribirHijoSocioAsync(SocioConHijos s, HijoDto hijo)
+    {
+        var socio = s.Socio;
+
+        var inscritos = _inscritosSocio.TryGetValue(hijo.CodFamiliar, out var listaIns)
+            ? listaIns.Select(x => x.ContingenteId).ToHashSet()
+            : new HashSet<int>();
+        var d = await PedirDatosInscripcionAsync(hijo.FechaNacimiento, inscritos);
+        if (d is null) return;
+
+        // Buscar o crear el Nino del socio.
+        var nino = await Db.Ninos.FirstOrDefaultAsync(n => n.Origen == OrigenNino.Socio && n.SocioCodFamiliar == hijo.CodFamiliar);
+        if (nino is null)
+        {
+            nino = new Nino
+            {
+                Origen = OrigenNino.Socio,
+                SocioCuil = socio.CuilStr ?? socio.Cuil.ToString("0"),
+                SocioCodFamiliar = hijo.CodFamiliar,
+                Apellido = hijo.Apellido,
+                Nombre = hijo.Nombre,
+                NumDoc = hijo.NumDoc,
+                FechaNacimiento = hijo.FechaNacimiento,
+                Sexo = hijo.Sexo,
+                Barrio = socio.Barrio
+            };
+            Db.Ninos.Add(nino);
+            await Db.SaveChangesAsync();
+        }
+
+        if (await PersistirInscripcionAsync(nino.Id, d, esSocio: true))
+        {
+            await CargarInscripcionesExistentesAsync();
+            Snackbar.Add($"{hijo.NombreCompleto} inscripto.", Severity.Success);
+        }
+    }
+
+    private async Task InscribirNinoParticularAsync(Nino nino)
+    {
+        var inscritos = _inscritosParticular.TryGetValue(nino.Id, out var listaInsPart)
+            ? listaInsPart.Select(x => x.ContingenteId).ToHashSet()
+            : new HashSet<int>();
+        var d = await PedirDatosInscripcionAsync(nino.FechaNacimiento, inscritos);
+        if (d is null) return;
+
+        if (await PersistirInscripcionAsync(nino.Id, d, esSocio: false))
+        {
+            await CargarInscripcionesExistentesAsync();
+            Snackbar.Add($"{nino.Apellido}, {nino.Nombre} inscripto.", Severity.Success);
+        }
+    }
+
+    private async Task<InscripcionDatos?> PedirDatosInscripcionAsync(DateTime? fechaNacimiento, HashSet<int> contingentesInscriptos)
+    {
+        if (_contingentes.Count == 0)
+        {
+            Snackbar.Add("No hay contingentes activos. Cargalos en Configuración.", Severity.Warning);
+            return null;
+        }
+
+        var disponibles = _contingentes.Where(c => !contingentesInscriptos.Contains(c.Id)).ToList();
+        if (disponibles.Count == 0)
+        {
+            Snackbar.Add("El niño ya está inscripto en todos los contingentes.", Severity.Warning);
+            return null;
+        }
+
+        var parametros = new DialogParameters
+        {
+            ["Contingentes"] = disponibles,
+            ["Enfermedades"] = _enfermedades,
+            ["GruposEdad"] = _gruposEdad,
+            ["FechaNacimiento"] = fechaNacimiento
+        };
+        var dialog = await DialogService.ShowAsync<InscripcionDialog>("Inscripción", parametros);
+        var result = await dialog.Result;
+        return result is { Canceled: false, Data: InscripcionDatos d } ? d : null;
+    }
+
+    private async Task<bool> PersistirInscripcionAsync(int ninoId, InscripcionDatos d, bool esSocio)
+    {
+        var nino = await Db.Ninos.FindAsync(ninoId);
+        if (nino is null)
+        {
+            Snackbar.Add("Niño no encontrado.", Severity.Error);
+            return false;
+        }
+
+        var contingente = await Db.Contingentes.FindAsync(d.ContingenteId);
+        if (contingente is null)
+        {
+            Snackbar.Add("Contingente inválido.", Severity.Error);
+            return false;
+        }
+
+        var ocupado = await Db.Inscripciones.CountAsync(i => i.ContingenteId == d.ContingenteId && i.Estado != EstadoInscripcion.Cancelada);
+        if (ocupado >= contingente.CupoMaximo)
+        {
+            Snackbar.Add("El contingente ya está completo (cupo máximo alcanzado).", Severity.Error);
+            return false;
+        }
+
+        var yaEnContingente = await Db.Inscripciones.AnyAsync(i => i.NinoId == ninoId && i.ContingenteId == d.ContingenteId && i.Estado != EstadoInscripcion.Cancelada);
+        if (yaEnContingente)
+        {
+            Snackbar.Add("El niño ya está inscripto en este contingente.", Severity.Warning);
+            return false;
+        }
+
+        int? grupoId = null;
+        if (nino.FechaNacimiento is not null)
+        {
+            var edad = EdadHelper.Calcular(nino.FechaNacimiento.Value, contingente.FechaInicio);
+            var grupo = await Db.GruposEdad.AsNoTracking().FirstOrDefaultAsync(g => g.Activo && edad >= g.EdadMin && edad <= g.EdadMax);
+            grupoId = grupo?.Id;
+        }
+
+        nino.NoSabeNadar = d.NoSabeNadar;
+        nino.Alergias = d.Alergias;
+        nino.ObservacionesMedicas = d.ObservacionesMedicas;
+
+        var precio = esSocio
+            ? contingente.Precio
+            : (contingente.PrecioParticular is > 0 ? contingente.PrecioParticular.Value : contingente.Precio);
+
+        Db.Inscripciones.Add(new ColoniaVacaciones.Web.Domain.Inscripcion
+        {
+            ContingenteId = d.ContingenteId,
+            NinoId = ninoId,
+            EsSocio = esSocio,
+            Estado = d.Estado,
+            EstadoPago = precio <= 0 ? EstadoPago.Pagado : EstadoPago.Pendiente,
+            GrupoEdadId = grupoId,
+            PrecioFinal = precio,
+            EstaMedicado = d.EstaMedicado,
+            MedicacionIndicaciones = d.MedicacionIndicaciones,
+            EstaLastimado = d.EstaLastimado,
+            LastimadoDetalle = d.LastimadoDetalle,
+            Observaciones = d.Observaciones
+        });
+
+        if (d.EnfermedadIds.Any())
+        {
+            var existentes = await Db.NinoEnfermedades.Where(ne => ne.NinoId == ninoId).Select(ne => ne.EnfermedadId).ToListAsync();
+            foreach (var enfId in d.EnfermedadIds)
+            {
+                if (!existentes.Contains(enfId))
+                    Db.NinoEnfermedades.Add(new NinoEnfermedad { NinoId = ninoId, EnfermedadId = enfId });
+            }
+        }
+
+        await Db.SaveChangesAsync();
+        return true;
+    }
+
+    private int EdadMinima => _gruposEdad.Count > 0 ? _gruposEdad.Min(g => g.EdadMin) : 4;
+    private int EdadMaxima => _gruposEdad.Count > 0 ? _gruposEdad.Max(g => g.EdadMax) : 12;
+
+    private int EdadDeColonia(HijoDto h)
+    {
+        if (h.FechaNacimiento is null) return -1;
+        var referencia = _evento is not null ? new DateTime(_evento.Anio, 1, 1) : DateTime.Today;
+        return EdadHelper.Calcular(h.FechaNacimiento.Value, referencia);
+    }
+
+    private bool EnEdad(HijoDto h)
+    {
+        var e = EdadDeColonia(h);
+        return e >= EdadMinima && e <= EdadMaxima;
+    }
+
+    private static int EdadDe(DateTime? fecha)
+    {
+        if (fecha is null) return -1;
+        var hoy = DateTime.Today;
+        return hoy.Year - fecha.Value.Year - (hoy.DayOfYear < fecha.Value.DayOfYear ? 1 : 0);
+    }
+}

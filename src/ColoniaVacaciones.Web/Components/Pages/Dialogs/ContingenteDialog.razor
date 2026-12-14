@@ -1,0 +1,76 @@
+@using ColoniaVacaciones.Web.Domain
+
+<MudDialog>
+    <DialogContent>
+        <MudGrid>
+            <MudItem xs="12">
+                <MudTextField @bind-Value="_model.Nombre" Label="Nombre" Variant="Variant.Outlined" Margin="Margin.Dense" Required="true" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudDatePicker @bind-Date="_fechaInicio" Label="Fecha de inicio" Variant="Variant.Outlined" Margin="Margin.Dense" Editable="true" DateFormat="dd/MM/yyyy" Placeholder="dd/mm/aaaa" Mask="@(new DateMask("dd/MM/yyyy"))" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudDatePicker @bind-Date="_fechaFin" Label="Fecha de fin" Variant="Variant.Outlined" Margin="Margin.Dense" Editable="true" DateFormat="dd/MM/yyyy" Placeholder="dd/mm/aaaa" Mask="@(new DateMask("dd/MM/yyyy"))" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudNumericField @bind-Value="_model.CupoMaximo" Label="Cupo máximo" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudNumericField @bind-Value="_model.Precio" Label="Precio para socios" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentText="$" Min="0" Format="N0" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudNumericField @bind-Value="_model.PrecioParticular" Label="Precio para particulares" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                 Adornment="Adornment.Start" AdornmentText="$" Min="0" Format="N0" Clearable="true"
+                                 HelperText="Vacío = usa el precio para socios" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudSelect @bind-Value="_model.Estado" Label="Estado" Variant="Variant.Outlined" Margin="Margin.Dense">
+                    <MudSelectItem Value="@(EstadoContingente.Activo)">Activo</MudSelectItem>
+                    <MudSelectItem Value="@(EstadoContingente.Inactivo)">Inactivo</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+        </MudGrid>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancelar">Cancelar</MudButton>
+        <MudButton Color="Color.Primary" OnClick="Guardar" Disabled="@(!EsValido())">Guardar</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public Contingente Model { get; set; } = new();
+
+    private Contingente _model = new();
+    private DateTime? _fechaInicio;
+    private DateTime? _fechaFin;
+
+    protected override void OnInitialized()
+    {
+        _model = new Contingente
+        {
+            Id = Model.Id,
+            EventoId = Model.EventoId,
+            Nombre = Model.Nombre,
+            FechaInicio = Model.FechaInicio,
+            FechaFin = Model.FechaFin,
+            CupoMaximo = Model.CupoMaximo,
+            Precio = Model.Precio,
+            PrecioParticular = Model.PrecioParticular,
+            Estado = Model.Estado
+        };
+        _fechaInicio = Model.FechaInicio;
+        _fechaFin = Model.FechaFin;
+    }
+
+    private bool EsValido() => !string.IsNullOrWhiteSpace(_model.Nombre) && _fechaInicio.HasValue && _fechaFin.HasValue;
+
+    private void Cancelar() => MudDialog.Cancel();
+
+    private void Guardar()
+    {
+        _model.FechaInicio = _fechaInicio!.Value;
+        _model.FechaFin = _fechaFin!.Value;
+        MudDialog.Close(DialogResult.Ok(_model));
+    }
+}

@@ -2,10 +2,11 @@
 @attribute [AllowAnonymous]
 @using ColoniaVacaciones.Web.Domain
 @using ColoniaVacaciones.Web.Services
+@using ColoniaVacaciones.Web.Components.Pages.Dialogs
 @inject ApplicationDbContext Db
 @inject SindicatoService Sindicato
 @inject ISnackbar Snackbar
-@inject NavigationManager Nav
+@inject IDialogService DialogService
 
 <PageTitle>Inscripción Colonia de Vacaciones 2027 - Subir comprobante</PageTitle>
 <div class="pagina-comprobante"></div>
@@ -34,19 +35,6 @@
         </MudButton>
     </div>
 </div>
-
-<div class="d-flex justify-center mb-3 mt-2">
-    <MudButton Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Filled.ArrowBack" OnClick="Volver">
-        Volver
-    </MudButton>
-</div>
-
-@if (_buscado && _items.Count == 0)
-{
-    <MudAlert Severity="Severity.Info" Class="mb-3">
-        No encontramos inscripciones pendientes de pago para ese DNI. Si ya pagaste, acercate a la sede con el comprobante.
-    </MudAlert>
-}
 
 @if (_items.Count > 0)
 {
@@ -116,7 +104,6 @@
 
     private string _dni = "";
     private bool _buscando;
-    private bool _buscado;
     private bool _subido;
     private string? _error;
     private string Titular = "";
@@ -126,6 +113,7 @@
     private readonly HashSet<int> _seleccion = new();
     private bool _autoBuscado;
     private bool _okPendiente;
+    private bool _mostrarSinPendientes;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -162,6 +150,21 @@
         }
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_mostrarSinPendientes)
+        {
+            _mostrarSinPendientes = false;
+            await MostrarSinPendientesAsync();
+        }
+    }
+
+    private async Task MostrarSinPendientesAsync()
+    {
+        await DialogService.ShowAsync<SinPendientesDialog>("Sin pagos pendientes", new DialogParameters(),
+            new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, CloseOnEscapeKey = true });
+    }
+
     private sealed record Item(int InscripcionId, string Nino, string Contingente, decimal Monto, bool YaTieneComprobante);
 
     private async Task OnKeyDown(KeyboardEventArgs e)
@@ -183,7 +186,6 @@
             var socio = await Sindicato.BuscarSocioAsync(_dni.Trim());
             if (socio is null)
             {
-                _buscado = true;
                 return;
             }
 
@@ -194,7 +196,7 @@
                 .Where(e => e.Estado != EstadoEvento.Cerrado)
                 .OrderByDescending(e => e.Anio)
                 .FirstOrDefaultAsync();
-            if (evento is null) { _buscado = true; return; }
+            if (evento is null) return;
             _eventoId = evento.Id;
 
             await CargarItemsAsync();
@@ -202,7 +204,8 @@
         finally
         {
             _buscando = false;
-            _buscado = true;
+            if (!string.IsNullOrWhiteSpace(_dni) && _items.Count == 0)
+                _mostrarSinPendientes = true;
         }
     }
 
@@ -239,6 +242,4 @@
     }
 
     private static string Monto(decimal v) => Formatos.Monto(v);
-
-    private void Volver() => Nav.NavigateTo("inscripcion-colonia");
 }

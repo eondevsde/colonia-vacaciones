@@ -3,16 +3,14 @@
 window.coloniaComprobante = {
     _ref: null,
     _bound: false,
-    _inputId: "comprobanteFileInput",
 
     init: function (dotnetRef, inputId) {
         this._ref = dotnetRef;
-        if (inputId) this._inputId = inputId;
         if (this._bound) return;
 
         document.addEventListener("change", function (e) {
             var input = e.target;
-            if (!input || input.id !== window.coloniaComprobante._inputId) return;
+            if (!input || !input.classList || !input.classList.contains("comp-file-input")) return;
             window.coloniaComprobante._procesar(input);
         });
 
@@ -22,6 +20,10 @@ window.coloniaComprobante = {
     _procesar: async function (input) {
         var file = input.files && input.files[0];
         if (!file) return;
+
+        document.querySelectorAll("input.comp-file-input").forEach(function (el) {
+            if (el !== input) el.value = "";
+        });
 
         var ref = window.coloniaComprobante._ref;
         if (!ref) return;
@@ -78,8 +80,9 @@ window.coloniaComprobante = {
     },
 
     limpiar: function () {
-        var input = document.getElementById(this._inputId);
-        if (input) input.value = "";
+        document.querySelectorAll("input.comp-file-input").forEach(function (el) {
+            el.value = "";
+        });
     },
 
     enviarFormulario: function () {

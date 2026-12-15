@@ -150,7 +150,7 @@ app.MapPost("/api/comprobantes/subir-form", async (HttpRequest request, Applicat
     var dni = form["dni"].ToString();
     var volver = $"/inscripcion-colonia/comprobante?dni={Uri.EscapeDataString(dni)}";
 
-    var file = form.Files.GetFile("archivo");
+    var file = form.Files.GetFiles("archivo").FirstOrDefault(f => f.Length > 0);
     if (file is null || file.Length == 0)
         return Results.Redirect($"{volver}&error=archivo");
 

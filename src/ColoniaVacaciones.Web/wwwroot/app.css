@@ -2553,6 +2553,19 @@ h1:focus,
     pointer-events: none;
 }
 
+.comp-upload-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.comp-upload-btn-alt {
+    background: #FFFFFF;
+    color: #0077A3;
+    border: 2px solid #BDE3F3;
+    box-shadow: none;
+}
+
 .comp-file-hidden {
     position: absolute;
     width: 1px;
@@ -2568,6 +2581,17 @@ h1:focus,
     display: inline-block;
     cursor: pointer;
     text-decoration: underline;
+}
+
+.comp-file-links {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.comp-file-links-sep {
+    color: #5B7889;
 }
 
 .comp-file-meta {

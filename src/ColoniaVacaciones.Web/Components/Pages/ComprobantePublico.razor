@@ -19,7 +19,8 @@
     <input type="hidden" name="titular" value="@Titular" />
     <input type="hidden" name="eventoId" value="@_eventoId" />
     <input type="hidden" name="inscripciones" value="@string.Join(",", _seleccion)" />
-    <input type="file" id="comprobanteFileInput" name="archivo" accept="application/pdf,image/*" class="comp-file-hidden" required />
+    <input type="file" id="comprobanteCamaraInput" name="archivo" accept="image/*" capture="environment" class="comp-file-hidden comp-file-input" />
+    <input type="file" id="comprobanteFileInput" name="archivo" accept="application/pdf,image/*" class="comp-file-hidden comp-file-input" />
 </form>
 
 <div class="comp-hero">
@@ -115,10 +116,16 @@ else if (_paso == 2)
         }
 
         <div class="comp-paso comp-paso-separado">PASO 3: Subí el comprobante</div>
-        <label for="comprobanteFileInput" class="comp-upload-btn @(_seleccion.Count == 0 ? "disabled" : "")">
-            <MudIcon Icon="@Icons.Material.Filled.PhotoCamera" />
-            <span>SACAR FOTO O ELEGIR PDF</span>
-        </label>
+        <div class="comp-upload-actions">
+            <label for="comprobanteCamaraInput" class="comp-upload-btn @(_seleccion.Count == 0 ? "disabled" : "")">
+                <MudIcon Icon="@Icons.Material.Filled.PhotoCamera" />
+                <span>SACAR FOTO</span>
+            </label>
+            <label for="comprobanteFileInput" class="comp-upload-btn comp-upload-btn-alt @(_seleccion.Count == 0 ? "disabled" : "")">
+                <MudIcon Icon="@Icons.Material.Filled.AttachFile" />
+                <span>ELEGIR PDF O FOTO</span>
+            </label>
+        </div>
         <div class="comp-file-meta">Ningún archivo seleccionado todavía</div>
         <MudButton Variant="Variant.Filled" Color="Color.Success" FullWidth="true" Size="Size.Large" Class="comp-btn-send" Disabled="true">
             <MudIcon Icon="@Icons.Material.Filled.CloudUpload" />
@@ -165,7 +172,11 @@ else if (_paso == 3)
                     <span>Comprobante cargado con éxito</span>
                 </div>
                 <div class="comp-file-nombre">@_archivoNombre</div>
-                <label for="comprobanteFileInput" class="comp-link comp-link-label">Cambiar archivo / Sacar otra foto</label>
+                <div class="comp-file-links">
+                    <label for="comprobanteFileInput" class="comp-link comp-link-label">Cambiar archivo</label>
+                    <span class="comp-file-links-sep">/</span>
+                    <label for="comprobanteCamaraInput" class="comp-link comp-link-label">Sacar otra foto</label>
+                </div>
             </div>
         </div>
 

@@ -2071,11 +2071,12 @@ body:has(.pagina-comprobante) .mud-input-label {
 
 .comp-titulo {
     font-family: 'Baloo 2', 'Nunito', sans-serif;
-    font-size: 1.8rem;
+    font-size: clamp(1.05rem, 6.2vw, 1.8rem);
     font-weight: 800;
     color: #0F2A3D;
     margin: 6px 0 4px;
     line-height: 1.15;
+    white-space: nowrap;
 }
 
 .comp-sub {

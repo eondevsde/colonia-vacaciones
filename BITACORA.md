@@ -150,6 +150,7 @@ Registro de tareas y cambios. Estados: ✅ Hecha · 🟡 En curso · ⏳ Pendien
 | 140 | Sacar foto desde el celular | ✅ | Input de cámara dedicado (`accept="image/*" capture="environment"`) con botón "SACAR FOTO" separado de "ELEGIR PDF O FOTO"; el endpoint toma el archivo no vacío. Probado cámara y archivo |
 | 141 | Subida: botones siempre activos y JS más compatible | ✅ | Sin `forEach`/`classList` en el JS (se usan IDs); se puede elegir archivo antes de marcar la inscripción y al marcarla avanza al paso 3. Probado foto y PDF |
 | 142 | Foto de cámara: avanzar sin esperar la miniatura | ✅ | `ArchivoListo` se invoca primero y la miniatura se genera después (con timeout); listeners directos en los inputs; error visible junto a los botones. Probado cámara y archivo |
+| 143 | Título del comprobante en una línea | ✅ | `.comp-titulo` con `white-space: nowrap` y tamaño responsivo (`clamp`) para que entre en una línea desde 320px |
 | 57 | Título de la app: "SEC Santiago" | ✅ | barra superior con logo |
 
 ---

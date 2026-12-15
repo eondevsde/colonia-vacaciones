@@ -146,6 +146,7 @@ Registro de tareas y cambios. Estados: ✅ Hecha · 🟡 En curso · ⏳ Pendien
 | 136 | Comprobante rediseñado en 3 pasos (rama rediseno) | ✅ | Buscar socio → seleccionar y subir archivo → listo para enviar; vista previa del archivo, envío sin recargar y SALIR en la barra. No se publicó: solo rama rediseno |
 | 137 | Comprobante: título y pantalla final | ✅ | Se restauró el título grande "Subir comprobante de pago"; al enviar muestra "Inscripción finalizada · Solicitá los comprobantes digitales en la sede" |
 | 138 | Subida de archivos en el comprobante (vista nueva) | ✅ | Input de archivo accionado por etiquetas (mejor en celular) y reintento de inicialización JS; probado con fotos y PDF, con cambio de archivo y envío |
+| 139 | Subida del comprobante por formulario nativo | ✅ | El envío volvió al POST nativo `/api/comprobantes/subir-form` (como la versión anterior); JS solo para vista previa y abrir el envío. Probado foto y PDF |
 | 57 | Título de la app: "SEC Santiago" | ✅ | barra superior con logo |
 
 ---

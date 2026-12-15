@@ -13,6 +13,15 @@
 <PageTitle>Inscripción Colonia de Vacaciones 2027 - Subir comprobante</PageTitle>
 <div class="pagina-comprobante"></div>
 
+<form id="formComprobante" method="post" action="/api/comprobantes/subir-form" enctype="multipart/form-data" style="margin:0;">
+    <input type="hidden" name="dni" value="@_dni" />
+    <input type="hidden" name="cuil" value="@_cuil" />
+    <input type="hidden" name="titular" value="@Titular" />
+    <input type="hidden" name="eventoId" value="@_eventoId" />
+    <input type="hidden" name="inscripciones" value="@string.Join(",", _seleccion)" />
+    <input type="file" id="comprobanteFileInput" name="archivo" accept="application/pdf,image/*" class="comp-file-hidden" required />
+</form>
+
 <div class="comp-hero">
     <div class="comp-eyebrow">
         <MudIcon Icon="@Icons.Material.Rounded.WbSunny" Color="Color.Secondary" Size="Size.Small" />
@@ -47,8 +56,6 @@
 {
     <MudAlert Severity="Severity.Error" Class="mb-3">@_archivoError</MudAlert>
 }
-
-<input type="file" id="comprobanteFileInput" accept="application/pdf,image/*" class="comp-file-hidden" />
 
 @if (_paso == 1)
 {
@@ -172,9 +179,9 @@ else if (_paso == 3)
         </div>
 
         <MudButton Variant="Variant.Filled" Color="Color.Success" FullWidth="true" Size="Size.Large" Class="comp-btn-send"
-                   OnClick="EnviarAsync" Disabled="@(_enviando || _seleccion.Count == 0)">
+                   OnClick="EnviarFormularioAsync" Disabled="@(_seleccion.Count == 0)">
             <MudIcon Icon="@Icons.Material.Filled.CloudUpload" />
-            @(_enviando ? "Enviando..." : "Enviar comprobante")
+            Enviar comprobante
         </MudButton>
         <div class="comp-helper">¡Listo para enviar!</div>
 
@@ -211,13 +218,9 @@ else if (_paso == 3)
     private int _paso = 1;
     private DotNetObjectReference<ComprobantePublico>? _objRef;
     private bool _jsInit;
-    private bool _archivoListo;
     private string? _archivoNombre;
-    private string? _archivoTipo;
-    private long _archivoTamano;
     private string? _archivoPreview;
     private string? _archivoError;
-    private bool _enviando;
 
     private string DniBonito => long.TryParse(_dni, out var n)
         ? n.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("es-AR"))
@@ -395,10 +398,7 @@ else if (_paso == 3)
 
     private async Task LimpiarArchivoAsync()
     {
-        _archivoListo = false;
         _archivoNombre = null;
-        _archivoTipo = null;
-        _archivoTamano = 0;
         _archivoPreview = null;
         _archivoError = null;
         if (_jsInit)
@@ -412,10 +412,7 @@ else if (_paso == 3)
     public void ArchivoListo(string nombre, long tamano, string tipo, string? preview)
     {
         _archivoNombre = nombre;
-        _archivoTamano = tamano;
-        _archivoTipo = tipo;
         _archivoPreview = preview;
-        _archivoListo = true;
         _archivoError = null;
         if (_seleccion.Count > 0)
             _paso = 3;
@@ -429,45 +426,19 @@ else if (_paso == 3)
         InvokeAsync(StateHasChanged);
     }
 
-    private async Task EnviarAsync()
+    private async Task EnviarFormularioAsync()
     {
-        if (_enviando || !_archivoListo || _seleccion.Count == 0) return;
+        if (_seleccion.Count == 0 || string.IsNullOrWhiteSpace(_archivoNombre)) return;
 
-        _enviando = true;
         _error = null;
         try
         {
-            await Js.InvokeVoidAsync("coloniaComprobante.enviar", new
-            {
-                cuil = _cuil,
-                titular = Titular,
-                eventoId = _eventoId ?? 0,
-                inscripciones = string.Join(",", _seleccion)
-            });
+            await Js.InvokeVoidAsync("coloniaComprobante.enviarFormulario");
         }
         catch (Exception ex)
         {
-            _enviando = false;
             _error = "No se pudo enviar el comprobante. " + ex.Message;
         }
-    }
-
-    [JSInvokable]
-    public async Task SubidaCompletada(bool exito, string? error)
-    {
-        _enviando = false;
-        if (!exito)
-        {
-            _error = string.IsNullOrWhiteSpace(error) ? "No se pudo enviar el comprobante." : error;
-            await InvokeAsync(StateHasChanged);
-            return;
-        }
-
-        await LimpiarArchivoAsync();
-        _finalizado = true;
-        _paso = 0;
-        _error = null;
-        await InvokeAsync(StateHasChanged);
     }
 
     public ValueTask DisposeAsync()

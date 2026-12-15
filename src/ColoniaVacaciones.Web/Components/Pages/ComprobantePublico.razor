@@ -53,11 +53,6 @@
     <MudAlert Severity="Severity.Error" Class="mb-3">@_error</MudAlert>
 }
 
-@if (_archivoError is not null)
-{
-    <MudAlert Severity="Severity.Error" Class="mb-3">@_archivoError</MudAlert>
-}
-
 @if (_paso == 1)
 {
     <div class="comp-card">
@@ -126,6 +121,10 @@ else if (_paso == 2)
                 <span>ELEGIR PDF O FOTO</span>
             </label>
         </div>
+        @if (_archivoError is not null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2">@_archivoError</MudAlert>
+        }
         <div class="comp-file-meta">Ningún archivo seleccionado todavía</div>
         <MudButton Variant="Variant.Filled" Color="Color.Success" FullWidth="true" Size="Size.Large" Class="comp-btn-send" Disabled="true">
             <MudIcon Icon="@Icons.Material.Filled.CloudUpload" />
@@ -179,6 +178,10 @@ else if (_paso == 3)
                 </div>
             </div>
         </div>
+        @if (_archivoError is not null)
+        {
+            <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2">@_archivoError</MudAlert>
+        }
 
         <div class="comp-total">
             <div class="comp-total-titulo">Resumen antes de enviar:</div>
@@ -443,6 +446,13 @@ else if (_paso == 3)
     public void ErrorArchivo(string mensaje)
     {
         _archivoError = string.IsNullOrWhiteSpace(mensaje) ? "No se pudo preparar el archivo." : mensaje;
+        InvokeAsync(StateHasChanged);
+    }
+
+    [JSInvokable]
+    public void ActualizarPreview(string? preview)
+    {
+        _archivoPreview = preview;
         InvokeAsync(StateHasChanged);
     }
 

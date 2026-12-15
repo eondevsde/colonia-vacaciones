@@ -1,21 +1,23 @@
-// Comprobante público: solo vista previa del archivo seleccionado.
+// Comprobante público: vista previa del archivo seleccionado.
 // El envío se hace con el formulario HTML nativo (POST /api/comprobantes/subir-form).
 window.coloniaComprobante = {
     _ref: null,
-    _bound: false,
 
     init: function (dotnetRef, inputId) {
         this._ref = dotnetRef;
-        if (this._bound) return;
 
-        document.addEventListener("change", function (e) {
-            var input = e.target;
-            if (!input) return;
-            if (input.id !== "comprobanteFileInput" && input.id !== "comprobanteCamaraInput") return;
-            window.coloniaComprobante._procesar(input);
-        });
-
-        this._bound = true;
+        var ids = ["comprobanteFileInput", "comprobanteCamaraInput"];
+        for (var i = 0; i < ids.length; i++) {
+            var el = document.getElementById(ids[i]);
+            if (el && !el._coloniaComprobanteBound) {
+                el._coloniaComprobanteBound = true;
+                el.addEventListener("change", function (e) {
+                    var input = e.target;
+                    if (!input) return;
+                    window.coloniaComprobante._procesar(input);
+                });
+            }
+        }
     },
 
     _procesar: async function (input) {
@@ -31,16 +33,28 @@ window.coloniaComprobante = {
             var ref = window.coloniaComprobante._ref;
             if (!ref) return;
 
-            var preview = null;
+            // Primero se avanza el paso (sin esperar la miniatura). Así una foto
+            // grande o un formato que el celular no pueda dibujar no frena el flujo.
+            await ref.invokeMethodAsync("ArchivoListo", file.name, file.size, file.type || "", null);
+
             var esImagen = /^image\//i.test(file.type || "") ||
                            /\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(file.name || "");
 
             if (esImagen) {
-                try { preview = await window.coloniaComprobante._crearMiniatura(file); }
-                catch (e) { preview = null; }
-            }
+                var preview = null;
+                try {
+                    var espera = new Promise(function (resolve) {
+                        setTimeout(function () { resolve(null); }, 4000);
+                    });
+                    preview = await Promise.race([window.coloniaComprobante._crearMiniatura(file), espera]);
+                } catch (e) {
+                    preview = null;
+                }
 
-            await ref.invokeMethodAsync("ArchivoListo", file.name, file.size, file.type || "", preview);
+                if (preview) {
+                    try { await ref.invokeMethodAsync("ActualizarPreview", preview); } catch (e) { }
+                }
+            }
         } catch (e) {
             try {
                 await window.coloniaComprobante._ref.invokeMethodAsync("ErrorArchivo",

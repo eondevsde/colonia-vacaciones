@@ -2546,6 +2546,30 @@ h1:focus,
     box-shadow: none;
 }
 
+.comp-upload-btn.disabled {
+    opacity: .5;
+    cursor: not-allowed;
+    box-shadow: none;
+    pointer-events: none;
+}
+
+.comp-file-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+.comp-link-label {
+    display: inline-block;
+    cursor: pointer;
+    text-decoration: underline;
+}
+
 .comp-file-meta {
     margin: 8px 0 14px;
     color: #4B6B7F;

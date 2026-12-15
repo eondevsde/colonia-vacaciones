@@ -117,11 +117,11 @@ else if (_paso == 2)
 
         <div class="comp-paso comp-paso-separado">PASO 3: Subí el comprobante</div>
         <div class="comp-upload-actions">
-            <label for="comprobanteCamaraInput" class="comp-upload-btn @(_seleccion.Count == 0 ? "disabled" : "")">
+            <label for="comprobanteCamaraInput" class="comp-upload-btn">
                 <MudIcon Icon="@Icons.Material.Filled.PhotoCamera" />
                 <span>SACAR FOTO</span>
             </label>
-            <label for="comprobanteFileInput" class="comp-upload-btn comp-upload-btn-alt @(_seleccion.Count == 0 ? "disabled" : "")">
+            <label for="comprobanteFileInput" class="comp-upload-btn comp-upload-btn-alt">
                 <MudIcon Icon="@Icons.Material.Filled.AttachFile" />
                 <span>ELEGIR PDF O FOTO</span>
             </label>
@@ -389,6 +389,13 @@ else if (_paso == 3)
     {
         if (on) _seleccion.Add(id);
         else _seleccion.Remove(id);
+
+        if (_seleccion.Count > 0)
+        {
+            _archivoError = null;
+            if (_archivoNombre is not null)
+                _paso = 3;
+        }
     }
 
     private async Task VolverPaso1()
@@ -427,6 +434,8 @@ else if (_paso == 3)
         _archivoError = null;
         if (_seleccion.Count > 0)
             _paso = 3;
+        else
+            _archivoError = "Marcá al menos una inscripción para poder enviar.";
         InvokeAsync(StateHasChanged);
     }
 

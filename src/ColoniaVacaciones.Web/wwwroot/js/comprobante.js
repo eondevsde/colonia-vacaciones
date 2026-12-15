@@ -10,7 +10,8 @@ window.coloniaComprobante = {
 
         document.addEventListener("change", function (e) {
             var input = e.target;
-            if (!input || !input.classList || !input.classList.contains("comp-file-input")) return;
+            if (!input) return;
+            if (input.id !== "comprobanteFileInput" && input.id !== "comprobanteCamaraInput") return;
             window.coloniaComprobante._procesar(input);
         });
 
@@ -18,30 +19,31 @@ window.coloniaComprobante = {
     },
 
     _procesar: async function (input) {
-        var file = input.files && input.files[0];
-        if (!file) return;
-
-        document.querySelectorAll("input.comp-file-input").forEach(function (el) {
-            if (el !== input) el.value = "";
-        });
-
-        var ref = window.coloniaComprobante._ref;
-        if (!ref) return;
-
-        var preview = null;
-        var esImagen = /^image\//i.test(file.type || "") ||
-                       /\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(file.name || "");
-
-        if (esImagen) {
-            try { preview = await window.coloniaComprobante._crearMiniatura(file); }
-            catch (e) { preview = null; }
-        }
-
         try {
+            var file = input.files && input.files[0];
+            if (!file) return;
+
+            var otro = document.getElementById(input.id === "comprobanteCamaraInput"
+                ? "comprobanteFileInput"
+                : "comprobanteCamaraInput");
+            if (otro) otro.value = "";
+
+            var ref = window.coloniaComprobante._ref;
+            if (!ref) return;
+
+            var preview = null;
+            var esImagen = /^image\//i.test(file.type || "") ||
+                           /\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(file.name || "");
+
+            if (esImagen) {
+                try { preview = await window.coloniaComprobante._crearMiniatura(file); }
+                catch (e) { preview = null; }
+            }
+
             await ref.invokeMethodAsync("ArchivoListo", file.name, file.size, file.type || "", preview);
         } catch (e) {
             try {
-                await ref.invokeMethodAsync("ErrorArchivo",
+                await window.coloniaComprobante._ref.invokeMethodAsync("ErrorArchivo",
                     "No se pudo preparar el archivo. " + (e && e.message ? e.message : e));
             } catch (ignored) { }
         }
@@ -80,9 +82,10 @@ window.coloniaComprobante = {
     },
 
     limpiar: function () {
-        document.querySelectorAll("input.comp-file-input").forEach(function (el) {
-            el.value = "";
-        });
+        var archivo = document.getElementById("comprobanteFileInput");
+        if (archivo) archivo.value = "";
+        var camara = document.getElementById("comprobanteCamaraInput");
+        if (camara) camara.value = "";
     },
 
     enviarFormulario: function () {

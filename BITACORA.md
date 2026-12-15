@@ -148,6 +148,7 @@ Registro de tareas y cambios. Estados: ✅ Hecha · 🟡 En curso · ⏳ Pendien
 | 138 | Subida de archivos en el comprobante (vista nueva) | ✅ | Input de archivo accionado por etiquetas (mejor en celular) y reintento de inicialización JS; probado con fotos y PDF, con cambio de archivo y envío |
 | 139 | Subida del comprobante por formulario nativo | ✅ | El envío volvió al POST nativo `/api/comprobantes/subir-form` (como la versión anterior); JS solo para vista previa y abrir el envío. Probado foto y PDF |
 | 140 | Sacar foto desde el celular | ✅ | Input de cámara dedicado (`accept="image/*" capture="environment"`) con botón "SACAR FOTO" separado de "ELEGIR PDF O FOTO"; el endpoint toma el archivo no vacío. Probado cámara y archivo |
+| 141 | Subida: botones siempre activos y JS más compatible | ✅ | Sin `forEach`/`classList` en el JS (se usan IDs); se puede elegir archivo antes de marcar la inscripción y al marcarla avanza al paso 3. Probado foto y PDF |
 | 57 | Título de la app: "SEC Santiago" | ✅ | barra superior con logo |
 
 ---

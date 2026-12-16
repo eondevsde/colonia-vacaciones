@@ -112,6 +112,16 @@
                             }
                             <MudIcon Icon="@Icons.Material.Rounded.BeachAccess" Color="Color.Secondary" Style="opacity:0.45;" />
                         </div>
+
+                        @if (_socio.SocioActivo)
+                        {
+                            <div class="d-flex justify-content-end mt-3">
+                                <MudButton Variant="Variant.Outlined" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.FamilyRestroom"
+                                           OnClick="IrInscripcionParticularTutor">
+                                    Inscribir un particular (nietos, otros)
+                                </MudButton>
+                            </div>
+                        }
                     </div>
 
                     @if (!_socio.SocioActivo)
@@ -745,6 +755,15 @@
     private string TitularNombre => _socio is null
         ? ""
         : $"{_socio.Socio.Apellido.Trim()}, {_socio.Socio.Nombre.Trim()}";
+
+    private void IrInscripcionParticularTutor()
+    {
+        if (_socio is null) return;
+        var dni = _socio.Socio.NroDoc?.Trim();
+        if (string.IsNullOrWhiteSpace(dni))
+            dni = _socio.Socio.CuilStr?.Trim();
+        Nav.NavigateTo($"inscripcion-colonia/particular?dni={Uri.EscapeDataString(dni ?? "")}");
+    }
 
     protected override async Task OnInitializedAsync()
     {

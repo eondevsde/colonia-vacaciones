@@ -29,7 +29,7 @@ else
         requieren autorización de un Admin.
     </MudAlert>
 
-    <MudTabs Elevation="1" Rounded="true" Outlined="true">
+    <MudTabs @bind-ActivePanelIndex="_tabIndex" Elevation="1" Rounded="true" Outlined="true">
         <MudTabPanel Text="Todos los inscriptos">
             <MudContainer MaxWidth="MaxWidth.Large" Class="pa-4">
                 <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">
@@ -83,7 +83,7 @@ else
                             <MudTd DataLabel="Niño">@context.Nino</MudTd>
                             <MudTd DataLabel="DNI">@context.Dni</MudTd>
                             <MudTd DataLabel="Condición">
-                                <CondicionFamiliar EsSocio="context.EsSocio" />
+                                <CondicionFamiliar EsSocio="context.EsSocio" EsSocioTitular="context.EsSocioTitular" />
                             </MudTd>
                             <MudTd DataLabel="Contingente">@context.Contingente</MudTd>
                             <MudTd DataLabel="Estado">
@@ -152,6 +152,16 @@ else
                                     }
                                 </div>
                             </div>
+                            @if (s.SocioActivo)
+                            {
+                                <div class="d-flex justify-content-end mt-2">
+                                    <MudButton Variant="Variant.Outlined" Color="Color.Secondary" Size="Size.Small"
+                                               StartIcon="@Icons.Material.Filled.Add"
+                                               OnClick="@(() => InscribirParticularComoTutorAsync(s))">
+                                        Inscribir un particular (nietos, otros)
+                                    </MudButton>
+                                </div>
+                            }
                         </div>
 
                         <MudDivider />
@@ -234,15 +244,35 @@ else
                             <MudSelectItem T="int" Value="0">Seleccionar...</MudSelectItem>
                             @foreach (var p in _particulares)
                             {
-                                <MudSelectItem T="int" Value="@p.Id">@p.Apellido, @p.Nombre</MudSelectItem>
+                                <MudSelectItem T="int" Value="@p.Id">@p.Apellido, @p.Nombre@(p.TutorEsSocio ? " · tutor socio" : "")</MudSelectItem>
                             }
                         </MudSelect>
                         <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="AgregarNinoParticularAsync" Disabled="@(_particularSelId == 0)">Agregar niño</MudButton>
                         @if (_particularSelId != 0)
                         {
-                            <CondicionFamiliar EsSocio="false" MostrarNino="false" />
+                            <CondicionFamiliar EsSocio="false" EsSocioTitular="@_particularSelTutorEsSocio" MostrarNino="false" />
                         }
                     </div>
+
+                    @if (_particularSelId != 0)
+                    {
+                        <div class="d-flex gap-2 align-start flex-wrap mb-2">
+                            <MudTextField @bind-Value="_dniNinoParticular" Label="DNI del niño" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                          Style="max-width:260px" />
+                            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Search"
+                                       OnClick="BuscarAgregarNinoParticularAsync" Disabled="_buscandoNinoParticular">
+                                @(_buscandoNinoParticular ? "Buscando..." : "Buscar y agregar")
+                            </MudButton>
+                        </div>
+                        @if (_mensajeNinoParticular is not null)
+                        {
+                            <MudAlert Severity="Severity.Success" Dense="true" Class="mb-2">@_mensajeNinoParticular</MudAlert>
+                        }
+                        @if (_errorNinoParticular is not null)
+                        {
+                            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2">@_errorNinoParticular</MudAlert>
+                        }
+                    }
 
                     @if (_ninosParticular.Count == 0)
                     {
@@ -325,7 +355,7 @@ else
                             <MudTd DataLabel="Niño">@context.Nino</MudTd>
                             <MudTd DataLabel="DNI">@context.Dni</MudTd>
                             <MudTd DataLabel="Titular">@context.Titular</MudTd>
-                            <MudTd DataLabel="Condición"><CondicionFamiliar EsSocio="context.EsSocio" /></MudTd>
+                            <MudTd DataLabel="Condición"><CondicionFamiliar EsSocio="context.EsSocio" EsSocioTitular="context.EsSocioTitular" /></MudTd>
                             <MudTd DataLabel="Contingente">@context.Contingente</MudTd>
                             <MudTd DataLabel="Monto">@Monto(context.Monto)</MudTd>
                             <MudTd Style="text-align:right">
@@ -381,7 +411,7 @@ else
                             <MudTd DataLabel="DNI">@context.NinoDni</MudTd>
                             <MudTd DataLabel="Fecha nac.">@context.FechaNacimiento?.ToString("dd/MM/yyyy")</MudTd>
                             <MudTd DataLabel="Edad inicio">@context.EdadAlInicio años</MudTd>
-                            <MudTd DataLabel="Condición"><CondicionFamiliar EsSocio="context.EsSocio" /></MudTd>
+                            <MudTd DataLabel="Condición"><CondicionFamiliar EsSocio="context.EsSocio" EsSocioTitular="context.EsSocioTitular" /></MudTd>
                             <MudTd DataLabel="Caso">@TextoExcepcionEdad(context.Tipo)</MudTd>
                             <MudTd DataLabel="Contingente">@context.Contingente?.Nombre</MudTd>
                             <MudTd DataLabel="Solicitó">
@@ -422,6 +452,7 @@ else
 }
 
 @code {
+    private int _tabIndex;
     private Evento? _evento;
     private List<Contingente> _contingentes = new();
     private List<Enfermedad> _enfermedades = new();
@@ -446,7 +477,7 @@ else
     private List<ListadoItem> _listado = new();
 
     private sealed record ListadoItem(int InscripcionId, int ContingenteId, string Contingente, string Nino, string Dni,
-        bool EsSocio, EstadoPago Pago, decimal Monto, PendienteItem Pendiente, int NinoId, long? CodFamiliar)
+        bool EsSocio, bool EsSocioTitular, EstadoPago Pago, decimal Monto, PendienteItem Pendiente, int NinoId, long? CodFamiliar)
     {
         public string FotoUrl => EsSocio && CodFamiliar is > 0
             ? $"/api/fotos/beneficiario/{CodFamiliar}"
@@ -476,7 +507,7 @@ else
             return q.ToList();
         }
     }
-    private sealed record PendienteItem(int InscripcionId, int ContingenteId, string Contingente, string Nino, string Dni, decimal? Precio, decimal Monto, string Titular, int? ComprobanteId, bool EsSocio);
+    private sealed record PendienteItem(int InscripcionId, int ContingenteId, string Contingente, string Nino, string Dni, decimal? Precio, decimal Monto, string Titular, int? ComprobanteId, bool EsSocio, bool EsSocioTitular);
 
     private List<PendienteItem> _pendientesFiltrados
     {
@@ -494,7 +525,12 @@ else
 
     private List<Particular> _particulares = new();
     private int _particularSelId;
+    private bool _particularSelTutorEsSocio;
     private List<Nino> _ninosParticular = new();
+    private string _dniNinoParticular = "";
+    private bool _buscandoNinoParticular;
+    private string? _mensajeNinoParticular;
+    private string? _errorNinoParticular;
 
     private Dictionary<long, List<InscResumen>> _inscritosSocio = new();
     private Dictionary<int, List<InscResumen>> _inscritosParticular = new();
@@ -525,7 +561,7 @@ else
 
         _enfermedades = await Db.Enfermedades.AsNoTracking().Where(e => e.Activo).OrderBy(e => e.Nombre).ToListAsync();
         _gruposEdad = await Db.GruposEdad.AsNoTracking().Where(g => g.Activo).OrderBy(g => g.Orden).ToListAsync();
-        _particulares = await Db.Particulares.AsNoTracking().Where(p => p.Activo).OrderBy(p => p.Apellido).ThenBy(p => p.Nombre).ToListAsync();
+        await CargarParticularesAsync();
 
         var auth = await AuthState.GetAuthenticationStateAsync();
         _esAdmin = auth.User.IsInRole("Admin");
@@ -605,7 +641,7 @@ else
         if (_evento is null) return;
 
         var inscripciones = await Db.Inscripciones.AsNoTracking()
-            .Include(i => i.Nino)
+            .Include(i => i.Nino).ThenInclude(n => n.Particular)
             .Include(i => i.Contingente)
             .Where(i => i.Contingente.EventoId == _evento.Id
                      && i.Estado != EstadoInscripcion.Cancelada)
@@ -625,6 +661,7 @@ else
             var pago = esperado <= 0 ? EstadoPago.Pagado : i.EstadoPago;
             var nombre = $"{i.Nino.Apellido?.Trim()}, {i.Nino.Nombre?.Trim()}";
             var dni = i.Nino.NumDoc?.Trim() ?? "";
+            var esSocioTitular = i.EsSocio || i.Nino.Particular?.TutorEsSocio == true;
 
             _listado.Add(new ListadoItem(
                 i.Id,
@@ -633,10 +670,11 @@ else
                 nombre,
                 dni,
                 i.EsSocio,
+                esSocioTitular,
                 pago,
                 esperado,
                 new PendienteItem(i.Id, i.ContingenteId, i.Contingente.Nombre, nombre, dni,
-                    i.PrecioFinal, esperado, "", i.ComprobantePagoId, i.EsSocio),
+                    i.PrecioFinal, esperado, "", i.ComprobantePagoId, i.EsSocio, esSocioTitular),
                 i.NinoId,
                 i.Nino.SocioCodFamiliar));
         }
@@ -649,7 +687,8 @@ else
             ["Contingente"] = item.Contingente,
             ["Pago"] = item.Pago,
             ["Monto"] = Monto(item.Monto),
-            ["EsSocio"] = item.EsSocio
+            ["EsSocio"] = item.EsSocio,
+            ["EsSocioTitular"] = item.EsSocioTitular
         };
 
         await DialogService.ShowAsync<FichaNinoDialog>("Ficha del niño", parametros,
@@ -682,7 +721,11 @@ else
             if (esperado <= 0) continue;
 
             var titular = "";
-            if (!string.IsNullOrWhiteSpace(i.Nino.SocioCuil))
+            if (!i.EsSocio && i.Nino.Particular is not null)
+            {
+                titular = $"{i.Nino.Particular.Apellido?.Trim()}, {i.Nino.Particular.Nombre?.Trim()}";
+            }
+            else if (!string.IsNullOrWhiteSpace(i.Nino.SocioCuil))
             {
                 var socio = await Sindicato.BuscarSocioAsync(i.Nino.SocioCuil!);
                 if (socio is not null)
@@ -701,7 +744,8 @@ else
             _pendientes.Add(new PendienteItem(
                 i.Id, i.ContingenteId, i.Contingente.Nombre,
                 $"{i.Nino.Apellido}, {i.Nino.Nombre}", i.Nino.NumDoc ?? "",
-                i.PrecioFinal, esperado, titular, i.ComprobantePagoId, i.EsSocio));
+                i.PrecioFinal, esperado, titular, i.ComprobantePagoId, i.EsSocio,
+                i.EsSocio || i.Nino.Particular?.TutorEsSocio == true));
         }
     }
 
@@ -743,7 +787,7 @@ else
         {
             var resumen = new InscResumen(i.Id, i.ContingenteId, i.Contingente.Nombre, i.EstadoPago, i.PrecioFinal, i.EsExcepcion, i.MotivoExcepcion, i.ComprobantePagoId);
 
-            if (i.Nino.Origen == OrigenNino.Socio && i.Nino.SocioCodFamiliar is not null)
+            if (i.EsSocio && i.Nino.SocioCodFamiliar is not null)
             {
                 var key = i.Nino.SocioCodFamiliar.Value;
                 if (!_inscritosSocio.TryGetValue(key, out var listaSocio))
@@ -851,6 +895,10 @@ else
     private async Task OnParticularChanged(int id)
     {
         _particularSelId = id;
+        _particularSelTutorEsSocio = _particulares.FirstOrDefault(p => p.Id == id)?.TutorEsSocio ?? false;
+        _dniNinoParticular = "";
+        _mensajeNinoParticular = null;
+        _errorNinoParticular = null;
         await CargarNinosParticularAsync();
     }
 
@@ -864,17 +912,257 @@ else
                 .ToListAsync();
     }
 
+    private async Task CargarParticularesAsync()
+    {
+        _particulares = await Db.Particulares.AsNoTracking()
+            .Where(p => p.Activo)
+            .OrderBy(p => p.Apellido).ThenBy(p => p.Nombre)
+            .ToListAsync();
+    }
+
+    private async Task InscribirParticularComoTutorAsync(SocioConHijos s)
+    {
+        if (!s.SocioActivo)
+        {
+            Snackbar.Add("El titular no es socio activo; no se puede usar como tutor socio.", Severity.Warning);
+            return;
+        }
+
+        try
+        {
+            var particular = await ObtenerOCrearParticularTutorAsync(s);
+            await CargarParticularesAsync();
+            _particularSelId = particular.Id;
+            _particularSelTutorEsSocio = particular.TutorEsSocio;
+            _dniNinoParticular = "";
+            _mensajeNinoParticular = null;
+            _errorNinoParticular = null;
+            _tabIndex = 2;
+            await CargarNinosParticularAsync();
+            Snackbar.Add("Tutor particular listo. Agregá a los niños con “Buscar y agregar”.", Severity.Info);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add("No se pudo preparar el tutor particular: " + ex.Message, Severity.Error);
+        }
+    }
+
+    private async Task<Particular> ObtenerOCrearParticularTutorAsync(SocioConHijos s)
+    {
+        var socio = s.Socio;
+        var dni = socio.NroDoc?.Trim();
+        var cuil = string.IsNullOrWhiteSpace(socio.CuilStr) ? socio.Cuil.ToString("0") : socio.CuilStr!.Trim();
+
+        var particular = await Db.Particulares.Include(p => p.Domicilio)
+            .Where(p => (dni != null && p.NumDoc != null && p.NumDoc.Trim() == dni)
+                     || (p.Cuil != null && p.Cuil.Trim() == cuil))
+            .OrderByDescending(p => p.Activo)
+            .ThenByDescending(p => p.Id)
+            .FirstOrDefaultAsync();
+
+        if (particular is null)
+        {
+            particular = new Particular
+            {
+                Apellido = socio.Apellido?.Trim() ?? "",
+                Nombre = socio.Nombre?.Trim() ?? "",
+                TipoDoc = "DNI",
+                NumDoc = dni,
+                Cuil = cuil,
+                FechaNacimiento = socio.FechaNac,
+                Sexo = socio.Sexo,
+                Email = string.IsNullOrWhiteSpace(socio.Email) || !socio.Email.Contains('@') ? null : socio.Email.Trim(),
+                Activo = true,
+                TutorEsSocio = true
+            };
+
+            var telefono = !string.IsNullOrWhiteSpace(socio.TelCel) ? socio.TelCel?.Trim() : socio.Tel?.Trim();
+            if (!string.IsNullOrWhiteSpace(telefono))
+                particular.TelefonoOtro = telefono;
+
+            if (!string.IsNullOrWhiteSpace(socio.Barrio))
+            {
+                var nombreBarrio = socio.Barrio!.Trim();
+                var barrio = await Db.Barrios.FirstOrDefaultAsync(b => b.Nombre.Trim() == nombreBarrio);
+                if (barrio is not null)
+                {
+                    particular.Domicilio = new Domicilio
+                    {
+                        BarrioId = barrio.Id,
+                        Calle = socio.Calle?.Trim() ?? "",
+                        Numero = socio.NroCalle?.Trim(),
+                        Piso = socio.Piso?.Trim(),
+                        Dpto = socio.Dto?.Trim()
+                    };
+                }
+            }
+
+            Db.Particulares.Add(particular);
+        }
+        else
+        {
+            particular.Activo = true;
+            particular.TutorEsSocio = true;
+        }
+
+        await Db.SaveChangesAsync();
+        return particular;
+    }
+
+    private async Task CompletarNinoDesdeParticularAsync(Nino nino, int particularId)
+    {
+        var tutor = await Db.Particulares.AsNoTracking()
+            .Include(p => p.Domicilio).ThenInclude(d => d.Barrio)
+            .FirstOrDefaultAsync(p => p.Id == particularId);
+        if (tutor is null) return;
+
+        if (string.IsNullOrWhiteSpace(nino.Localidad))
+            nino.Localidad = "Santiago del Estero";
+
+        if (string.IsNullOrWhiteSpace(nino.Calle) && tutor.Domicilio is not null)
+        {
+            nino.Calle = tutor.Domicilio.Calle;
+            nino.Numero = string.IsNullOrWhiteSpace(nino.Numero) ? tutor.Domicilio.Numero : nino.Numero;
+            nino.Manzana = string.IsNullOrWhiteSpace(nino.Manzana) ? tutor.Domicilio.Manzana : nino.Manzana;
+            nino.Lote = string.IsNullOrWhiteSpace(nino.Lote) ? tutor.Domicilio.Lote : nino.Lote;
+            nino.Piso = string.IsNullOrWhiteSpace(nino.Piso) ? tutor.Domicilio.Piso : nino.Piso;
+            nino.Dpto = string.IsNullOrWhiteSpace(nino.Dpto) ? tutor.Domicilio.Dpto : nino.Dpto;
+            nino.Edificio = string.IsNullOrWhiteSpace(nino.Edificio) ? tutor.Domicilio.Edificio : nino.Edificio;
+        }
+
+        if (nino.BarrioId is null && nino.Barrio is null && tutor.Domicilio?.Barrio is not null)
+        {
+            nino.BarrioId = tutor.Domicilio.BarrioId;
+            nino.Barrio = tutor.Domicilio.Barrio.Nombre;
+        }
+
+        var tel1 = tutor.TelefonoPadre?.Trim();
+        var tel2 = tutor.TelefonoMadre?.Trim();
+        if (string.IsNullOrWhiteSpace(tel1)) tel1 = tutor.TelefonoOtro?.Trim();
+        if (string.IsNullOrWhiteSpace(tel2)) tel2 = tel1;
+        if (string.IsNullOrWhiteSpace(nino.TelefonoPadre)) nino.TelefonoPadre = tel1;
+        if (string.IsNullOrWhiteSpace(nino.TelefonoMadre)) nino.TelefonoMadre = tel2;
+    }
+
+    private async Task BuscarAgregarNinoParticularAsync()
+    {
+        var term = (_dniNinoParticular ?? "").Trim();
+        if (term.Length == 0)
+        {
+            _mensajeNinoParticular = null;
+            _errorNinoParticular = "Ingresá el DNI del niño.";
+            return;
+        }
+
+        if (_particularSelId == 0)
+        {
+            _mensajeNinoParticular = null;
+            _errorNinoParticular = "Primero elegí un tutor particular.";
+            return;
+        }
+
+        _buscandoNinoParticular = true;
+        _mensajeNinoParticular = null;
+        _errorNinoParticular = null;
+        try
+        {
+            var existente = await Db.Ninos
+                .FirstOrDefaultAsync(n => n.NumDoc != null && n.NumDoc.Trim() == term);
+
+            if (existente is not null)
+            {
+                if (existente.ParticularId == _particularSelId)
+                {
+                    _mensajeNinoParticular = $"{existente.Apellido}, {existente.Nombre} ya está asociado a este tutor.";
+                    _dniNinoParticular = "";
+                    return;
+                }
+
+                existente.ParticularId = _particularSelId;
+                existente.Activo = true;
+                await CompletarNinoDesdeParticularAsync(existente, _particularSelId);
+                await Db.SaveChangesAsync();
+                _mensajeNinoParticular = $"{existente.Apellido}, {existente.Nombre} ya estaba en el sistema y se asoció al tutor.";
+                _dniNinoParticular = "";
+                await CargarNinosParticularAsync();
+                return;
+            }
+
+            var familias = await Sindicato.BuscarSocioPorDniHijoAsync(term);
+            var coincidencias = familias
+                .SelectMany(f => f.Hijos
+                    .Where(h => string.Equals(h.NumDoc?.Trim(), term, StringComparison.OrdinalIgnoreCase))
+                    .Select(h => new { Familia = f, Hijo = h }))
+                .ToList();
+
+            if (coincidencias.Count > 1)
+            {
+                _errorNinoParticular = "Hay más de un titular en el sistema para ese DNI de niño. Cargalo manualmente.";
+                return;
+            }
+
+            if (coincidencias.Count == 0)
+            {
+                _errorNinoParticular = "No se encontró ese DNI en el sistema. Si es un niño nuevo, tocá “Agregar niño”: se abre con ese DNI.";
+                return;
+            }
+
+            var match = coincidencias[0];
+            var nino = new Nino
+            {
+                Origen = OrigenNino.Socio,
+                SocioCuil = string.IsNullOrWhiteSpace(match.Familia.Socio.CuilStr)
+                    ? match.Familia.Socio.Cuil.ToString("0")
+                    : match.Familia.Socio.CuilStr!.Trim(),
+                SocioCodFamiliar = match.Hijo.CodFamiliar,
+                ParticularId = _particularSelId,
+                Apellido = match.Hijo.Apellido?.Trim() ?? "",
+                Nombre = match.Hijo.Nombre?.Trim() ?? "",
+                TipoDoc = "DNI",
+                NumDoc = match.Hijo.NumDoc?.Trim() ?? term,
+                FechaNacimiento = match.Hijo.FechaNacimiento,
+                Sexo = match.Hijo.Sexo,
+                Activo = true,
+                NoSabeNadar = true
+            };
+            await CompletarNinoDesdeParticularAsync(nino, _particularSelId);
+            Db.Ninos.Add(nino);
+            await Db.SaveChangesAsync();
+            _mensajeNinoParticular = $"Se agregó a {nino.Apellido}, {nino.Nombre}.";
+            _dniNinoParticular = "";
+            await CargarNinosParticularAsync();
+        }
+        catch (Exception ex)
+        {
+            _errorNinoParticular = "No se pudo buscar el niño: " + ex.Message;
+        }
+        finally
+        {
+            _buscandoNinoParticular = false;
+        }
+    }
+
     private async Task AgregarNinoParticularAsync()
     {
-        var model = new Nino { Origen = OrigenNino.Particular, ParticularId = _particularSelId, Activo = true };
+        var model = new Nino
+        {
+            Origen = OrigenNino.Particular,
+            ParticularId = _particularSelId,
+            Activo = true,
+            NumDoc = string.IsNullOrWhiteSpace(_dniNinoParticular) ? null : _dniNinoParticular.Trim()
+        };
         var dialog = await DialogService.ShowAsync<NinoDialog>("Nuevo niño", new DialogParameters { ["Model"] = model });
         var result = await dialog.Result;
         if (result is { Canceled: false, Data: Nino n })
         {
             n.Barrio = await ObtenerBarrioParticularAsync();
+            await CompletarNinoDesdeParticularAsync(n, _particularSelId);
             Db.Ninos.Add(n);
             await Db.SaveChangesAsync();
             Snackbar.Add("Niño agregado.", Severity.Success);
+            _dniNinoParticular = "";
+            _mensajeNinoParticular = "Niño agregado.";
+            _errorNinoParticular = null;
             await CargarNinosParticularAsync();
         }
     }
@@ -904,7 +1192,8 @@ else
             Nombre = nino?.Nombre ?? hijo.Nombre,
             Dni = nino?.NumDoc ?? hijo.NumDoc,
             FechaNacimiento = nino?.FechaNacimiento ?? hijo.FechaNacimiento,
-            EsSocio = true
+            EsSocio = true,
+            EsSocioTitular = true
         };
         var d = await PedirDatosInscripcionAsync(ninoDatos, inscritos);
         if (d is null) return;
@@ -930,7 +1219,7 @@ else
         if (d.AutorizacionEdadId is int autorizacionId)
             await Autorizaciones.VincularNinoAsync(autorizacionId, nino.Id);
 
-        if (await PersistirInscripcionAsync(nino.Id, d, esSocio: true))
+        if (await PersistirInscripcionAsync(nino.Id, d, esSocio: true, tutorEsSocio: true))
         {
             await CargarInscripcionesExistentesAsync();
             Snackbar.Add($"{hijo.NombreCompleto} inscripto.", Severity.Success);
@@ -949,7 +1238,8 @@ else
             Nombre = nino.Nombre,
             Dni = nino.NumDoc,
             FechaNacimiento = nino.FechaNacimiento,
-            EsSocio = false
+            EsSocio = false,
+            EsSocioTitular = _particularSelTutorEsSocio
         };
         var d = await PedirDatosInscripcionAsync(ninoDatos, inscritos);
         if (d is null) return;
@@ -957,7 +1247,7 @@ else
         if (d.AutorizacionEdadId is int autorizacionId)
             await Autorizaciones.VincularNinoAsync(autorizacionId, nino.Id);
 
-        if (await PersistirInscripcionAsync(nino.Id, d, esSocio: false))
+        if (await PersistirInscripcionAsync(nino.Id, d, esSocio: false, tutorEsSocio: _particularSelTutorEsSocio))
         {
             await CargarInscripcionesExistentesAsync();
             Snackbar.Add($"{nino.Apellido}, {nino.Nombre} inscripto.", Severity.Success);
@@ -993,7 +1283,7 @@ else
         return result is { Canceled: false, Data: InscripcionDatos d } ? d : null;
     }
 
-    private async Task<bool> PersistirInscripcionAsync(int ninoId, InscripcionDatos d, bool esSocio)
+    private async Task<bool> PersistirInscripcionAsync(int ninoId, InscripcionDatos d, bool esSocio, bool tutorEsSocio)
     {
         var nino = await Db.Ninos.FindAsync(ninoId);
         if (nino is null)
@@ -1050,7 +1340,8 @@ else
                 Nombre = nino.Nombre,
                 Dni = nino.NumDoc,
                 FechaNacimiento = nino.FechaNacimiento,
-                EsSocio = esSocio
+                EsSocio = esSocio,
+                EsSocioTitular = tutorEsSocio
             };
             autorizacion = await Autorizaciones.ValidarAutorizadaAsync(
                 d.AutorizacionEdadId,

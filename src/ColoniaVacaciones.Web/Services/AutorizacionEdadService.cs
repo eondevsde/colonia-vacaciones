@@ -213,6 +213,7 @@ public class AutorizacionEdadService
             FechaNacimiento = nino.FechaNacimiento,
             EdadAlInicio = edadAlInicio,
             EsSocio = nino.EsSocio,
+            EsSocioTitular = nino.EsSocioTitular,
             Tipo = tipo,
             SolicitadoPorUserId = usuarioId,
             SolicitadoPorNombre = usuarioNombre,

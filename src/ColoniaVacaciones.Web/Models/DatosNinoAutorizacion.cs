@@ -16,6 +16,9 @@ public class DatosNinoAutorizacion
     /// <summary>Condición de la inscripción: true = Socio, false = Particular.</summary>
     public bool EsSocio { get; set; }
 
+    /// <summary>Condición del padre/tutor: true = Socio, false = Particular.</summary>
+    public bool EsSocioTitular { get; set; }
+
     public string NombreCompleto => string.IsNullOrWhiteSpace(Apellido) && string.IsNullOrWhiteSpace(Nombre)
         ? ""
         : $"{Apellido.Trim()}, {Nombre.Trim()}";

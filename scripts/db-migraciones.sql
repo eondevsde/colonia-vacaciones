@@ -1814,3 +1814,41 @@ GO
 
 COMMIT;
 GO
+
+
+/* 20261216134226_AddTutorSocioParticular */
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216134226_AddTutorSocioParticular'
+)
+AND COL_LENGTH('Particulares', 'TutorEsSocio') IS NULL
+BEGIN
+    ALTER TABLE [Particulares] ADD [TutorEsSocio] bit NOT NULL DEFAULT CAST(0 AS bit);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216134226_AddTutorSocioParticular'
+)
+AND COL_LENGTH('AutorizacionesEdad', 'EsSocioTitular') IS NULL
+BEGIN
+    ALTER TABLE [AutorizacionesEdad] ADD [EsSocioTitular] bit NOT NULL DEFAULT CAST(0 AS bit);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216134226_AddTutorSocioParticular'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261216134226_AddTutorSocioParticular', N'8.0.31');
+END;
+GO
+
+COMMIT;
+GO

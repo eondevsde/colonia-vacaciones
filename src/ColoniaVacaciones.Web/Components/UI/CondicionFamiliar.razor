@@ -5,16 +5,21 @@
     }
     @if (MostrarTitular)
     {
-        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="@Color" Class="ma-0">Padre/tutor: @Condicion</MudChip>
+        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="@ColorTitular" Class="ma-0">Padre/tutor: @CondicionTitular</MudChip>
     }
 </div>
 
 @code {
     /// <summary>Condición de la inscripción: true = Socio, false = Particular.</summary>
     [Parameter] public bool EsSocio { get; set; }
+    /// <summary>Condición del padre/tutor. Si no se indica, usa la del niño.</summary>
+    [Parameter] public bool? EsSocioTitular { get; set; }
     [Parameter] public bool MostrarNino { get; set; } = true;
     [Parameter] public bool MostrarTitular { get; set; } = true;
 
     private string Condicion => EsSocio ? "Socio" : "Particular";
     private Color Color => EsSocio ? Color.Primary : Color.Secondary;
+    private bool TitularEsSocio => EsSocioTitular ?? EsSocio;
+    private string CondicionTitular => TitularEsSocio ? "Socio" : "Particular";
+    private Color ColorTitular => TitularEsSocio ? Color.Primary : Color.Secondary;
 }

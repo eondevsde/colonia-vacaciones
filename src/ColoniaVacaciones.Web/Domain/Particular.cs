@@ -43,6 +43,12 @@ public class Particular
 
     public bool Activo { get; set; } = true;
 
+    /// <summary>
+    /// true cuando este Particular se usa como tutor de niños particulares
+    /// pertenecientes a un socio activo (por ejemplo, nietos).
+    /// </summary>
+    public bool TutorEsSocio { get; set; }
+
     public DateTime CreadoEn { get; set; } = DateTime.UtcNow;
 
     public List<Nino> Ninos { get; set; } = new();

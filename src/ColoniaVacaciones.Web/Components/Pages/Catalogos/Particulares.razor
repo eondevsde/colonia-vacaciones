@@ -5,8 +5,8 @@
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
 
-<MudText Typo="Typo.h5" Class="mb-2">Particulares (no socios)</MudText>
-<MudText Typo="Typo.body2" Class="mb-4">Base reutilizable entre contingentes. Con domicilio y teléfonos para el retiro.</MudText>
+<MudText Typo="Typo.h5" Class="mb-2">Particulares y tutores</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">Base reutilizable entre contingentes. Incluye socios activos que inscriben a un particular como tutores.</MudText>
 
 <div class="d-flex gap-2 mb-2">
     <MudTextField @bind-Value="_filtro" Placeholder="Buscar por apellido o DNI..." Variant="Variant.Outlined" Margin="Margin.Dense" Immediate="true" Style="max-width:360px" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search" />
@@ -18,6 +18,7 @@
     <HeaderContent>
         <MudTh>Apellido y nombre</MudTh>
         <MudTh>Documento</MudTh>
+        <MudTh>Condición</MudTh>
         <MudTh>Barrio</MudTh>
         <MudTh>Teléfonos</MudTh>
         <MudTh></MudTh>
@@ -25,6 +26,7 @@
     <RowTemplate>
         <MudTd DataLabel="Nombre">@context.Apellido, @context.Nombre</MudTd>
         <MudTd DataLabel="Documento">@context.NumDoc</MudTd>
+        <MudTd DataLabel="Condición"><CondicionFamiliar EsSocio="false" EsSocioTitular="context.TutorEsSocio" MostrarNino="false" /></MudTd>
         <MudTd DataLabel="Barrio">@(context.Domicilio?.Barrio?.Nombre ?? "-")</MudTd>
         <MudTd DataLabel="Teléfonos">@(string.Join(" · ", new[] { context.TelefonoPadre, context.TelefonoMadre, context.TelefonoOtro }.Where(t => !string.IsNullOrWhiteSpace(t))))</MudTd>
         <MudTd Style="text-align:right">

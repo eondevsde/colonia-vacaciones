@@ -173,7 +173,8 @@ PUBLICACION.md                       # guía de publicación IIS
 - [x] **Comprobante de transferencia**: el socio puede adjuntarlo al terminar la inscripción **o después** desde `/inscripcion-colonia/comprobante` (busca por DNI, lista las inscripciones pendientes y sube un PDF/imagen de hasta 8 MB que cubre las seleccionadas). Se guarda en `ComprobantesPago` y el cajero lo ve con **"Ver comprobante"** en "Cobros pendientes" (`/api/comprobantes/{id}`, con autorización).
 - [x] **Excepciones de edad (solo Admin/Cargador)** en `/inscripcion`: la edad se mide al inicio del contingente. Se puede autorizar a un niño de 3 años que cumple 4 dentro del período del contingente (se asigna al grupo de 4) y a uno de 13 años (grupo de 12). El Cargador solicita y cualquier Admin autoriza; hay pestaña **Autorizaciones de edad** con estado y auditoría. Los formularios públicos no muestran estas opciones.
 - [x] **Condición Socio/Particular en la inscripción interna**: la búsqueda de socios, el listado, los cobros pendientes, la ficha del niño, el diálogo de inscripción y las autorizaciones de edad indican si el niño y el padre/tutor son **Socios o Particulares**. Se deriva de la inscripción: socio activo → Socio; particular o ex socio → Particular.
-- [x] Migraciones aplicadas (27) — ver §9.
+- [x] **Socio activo inscribe particulares como tutor**: un socio activo puede inscribir a un nieto u otro particular desde el formulario público (enlace "Inscribir un particular" en el formulario de socios) y desde la inscripción interna (botón "Inscribir un particular (nietos, otros)" en la búsqueda de socios). El tutor queda como **Socio**, los niños como **Particular** con precio particular. Se busca cada niño por DNI (se reutiliza el registro o los datos del sindicato) o se carga manualmente. Ambos formularios y el flujo interno muestran **Niño: Particular / Padre/tutor: Socio**.
+- [x] Migraciones aplicadas (28) — ver §9.
 
 ### ⏳ Pendiente / conocido
 - [ ] **Regla de firewall** TCP 5032 para acceso desde la LAN (requiere admin).
@@ -181,7 +182,7 @@ PUBLICACION.md                       # guía de publicación IIS
 - [ ] Typo pendiente en barrio `573 SAN FERNADO`.
 - [ ] Ruta: la hoja de ruta usa nombre de minibús/chofer en `-` (no toma el minibús asignado por zona todavía).
 - [ ] Las distancias OSRM son del servidor público demo (rate-limit); si falla, cae a distancia recta.
-- [ ] Aplicar `AddParticularCuilNroSocioAnterior`, `AddAutorizacionEdad` y `AddAutorizacionEdadEsSocio` en producción y publicar el flujo de particulares, las excepciones de edad y los indicadores Socio/Particular.
+- [ ] Aplicar `AddParticularCuilNroSocioAnterior`, `AddAutorizacionEdad`, `AddAutorizacionEdadEsSocio` y `AddTutorSocioParticular` en producción y publicar el flujo de particulares, las excepciones de edad, los indicadores Socio/Particular y el tutor socio.
 
 ---
 
@@ -196,13 +197,13 @@ PUBLICACION.md                       # guía de publicación IIS
 7. **Duplicados**: un niño no se inscribe dos veces en el mismo contingente; si ya está, se avisa y no se cobra. El control es **por niño + contingente** (puede inscribirse a otro hermano otro día, o el mismo niño a otro contingente).
 8. **Estados de pago**: `Inscripcion.EstadoPago` = Pendiente / Pagado (+ `FechaPago`). Se puede inscribir sin pagar; luego se cobra desde `Inscripción de niños` (`/inscripcion`) con el botón **Cobrar**.
 9. **Edad en inscripción interna**: se evalúa al inicio del contingente. Los casos excepcionales son (a) 3 años al inicio que cumple 4 dentro del período del contingente y (b) 13 años al inicio en el grupo de 12. Solo Admin/Cargador; el Cargador solicita autorización y cualquier Admin puede autorizarla. Los formularios públicos no muestran estas opciones.
-10. **Condición Socio/Particular**: en la inscripción interna se muestra la condición del niño y del padre/tutor. Se deriva de la inscripción: socio activo → Socio; particular o ex socio → Particular. No se usa `Nino.Origen` para mostrarla.
+10. **Condición Socio/Particular**: se muestra la condición del niño y del padre/tutor. El niño surge de la inscripción (`EsSocio`); el tutor se marca como Socio si es socio activo (incluso cuando inscribe particulares como tutor) y Particular si es particular o ex socio. No se usa `Nino.Origen` para mostrarla. Un socio activo puede inscribir a un nieto/particular como tutor: el niño es Particular y el tutor Socio.
 
 ---
 
 ## 9. Migraciones (en orden)
 
-`InitialCreate`, `AddBarrioNino`, `AddGrupoEdad`, `AddFichaMedicaNino`, `AddPrecioContingente`, `AddDomicilioTelefonosNino`, `AddFichaMedicaSiNoNino`, `AddFirmaNino`, `AddBarrioIdNino`, `AddCoordenadasNino`, `AddLocalidadNino`, `AddCaja`, `AddFotoParticularTalla`, `AddPrecioParticularContingente`, `AddFormaPagoMovimiento`, `AddEstadoPagoInscripcion`, `AddExcepcionInscripcion`, `AddTiposExcepcionYDiscapacidad`, `AddEventoContingenteMovimiento`, `AddDniNroSocioMovimiento`, `AddComprobantePago`, `MedicacionHorarioDosis`, `UsaAnteojos`, `MovimientoComprobantePago`, `AddParticularCuilNroSocioAnterior`, `AddAutorizacionEdad`, `AddAutorizacionEdadEsSocio`.
+`InitialCreate`, `AddBarrioNino`, `AddGrupoEdad`, `AddFichaMedicaNino`, `AddPrecioContingente`, `AddDomicilioTelefonosNino`, `AddFichaMedicaSiNoNino`, `AddFirmaNino`, `AddBarrioIdNino`, `AddCoordenadasNino`, `AddLocalidadNino`, `AddCaja`, `AddFotoParticularTalla`, `AddPrecioParticularContingente`, `AddFormaPagoMovimiento`, `AddEstadoPagoInscripcion`, `AddExcepcionInscripcion`, `AddTiposExcepcionYDiscapacidad`, `AddEventoContingenteMovimiento`, `AddDniNroSocioMovimiento`, `AddComprobantePago`, `MedicacionHorarioDosis`, `UsaAnteojos`, `MovimientoComprobantePago`, `AddParticularCuilNroSocioAnterior`, `AddAutorizacionEdad`, `AddAutorizacionEdadEsSocio`, `AddTutorSocioParticular`.
 
 ---
 
@@ -268,6 +269,7 @@ PUBLICACION.md                       # guía de publicación IIS
 31. Migración `AddParticularCuilNroSocioAnterior`, índices por DNI y `scripts/db-migraciones.sql` actualizado a 25 migraciones con `QUOTED_IDENTIFIER ON`, probado en una base temporal.
 32. Excepciones de edad para inscripciones internas: edad al inicio del contingente, casos 3→4 dentro del período y 13→grupo 12, solicitud del Cargador, autorización de cualquier Admin, pestaña de autorizaciones, entidad `AutorizacionEdad`, vínculo con la inscripción y migración `AddAutorizacionEdad`.
 33. Indicadores Socio/Particular para niño y padre/tutor en búsqueda, listado, cobros pendientes, ficha, diálogo de inscripción y autorizaciones de edad; condición derivada de la inscripción y guardada en las autorizaciones (`AddAutorizacionEdadEsSocio`).
+34. Socio activo como tutor de particulares: acceso desde el formulario público particular y la inscripción interna, búsqueda de niños por DNI, alta manual, niños con precio particular y tutor Socio, condición mixta visualizada; `Particular.TutorEsSocio` y `AutorizacionEdad.EsSocioTitular` (`AddTutorSocioParticular`).
 
 ---
 
@@ -287,7 +289,7 @@ PUBLICACION.md                       # guía de publicación IIS
 ```
 scripts/
   publicar.ps1                # publish Release + ZIP normal y autocontenido (-Autocontenido)
-db-migraciones.sql          # crea ColoniaVacaciones si no existe + 27 migraciones (idempotente)
+db-migraciones.sql          # crea ColoniaVacaciones si no existe + 28 migraciones (idempotente)
   evento-2027.sql             # crea Evento 2027 + 2 contingencias (idempotente)
   blanquear-inscripciones.sql # borra solo inscripciones/cajas/comprobantes/niños (@Confirmar=0)
   README-PUBLICACION.md       # guía IIS + SQL + certificado + blanqueo

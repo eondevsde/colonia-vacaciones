@@ -69,7 +69,7 @@ else
                 <MudStack Spacing="3" Class="pt-4">
                     <div class="hint-banner hint-grande mb-2">
                         <MudIcon Icon="@Icons.Material.Filled.Badge" Size="Size.Medium" />
-                        <span>Si sos socio activo, seguí por el formulario de socios. Si no, acá podés inscribir a tus hijos como particular.</span>
+                        <span>Si sos socio activo, tus hijos del legajo se inscriben en el formulario de socios. Si querés inscribir a un particular (por ejemplo, un nieto) como tutor, podés hacerlo acá.</span>
                     </div>
 
                     <MudTextField @bind-Value="_dni" @bind-Value:after="OnDniChanged"
@@ -82,17 +82,18 @@ else
 
                     @if (_buscado)
                     {
-                        @if (_esSocioActivo)
+                        @if (_tutorSocio)
                         {
-                            <MudAlert Severity="Severity.Warning" Icon="@Icons.Material.Filled.Verified">
-                                <b>@NombreAdulto</b> figura como <b>socio activo</b>.
-                                Para inscribir como socio usá el formulario de socios.
+                            <MudAlert Severity="Severity.Info" Icon="@Icons.Material.Filled.Verified">
+                                <b>@NombreAdulto</b> es <b>socio activo</b>. Estás en el formulario de particulares como tutor:
+                                el tutor queda como <b>Socio</b> y los niños se inscriben como <b>Particular</b> (precio particular).
+                                Si querés inscribir a tus hijos socios, usá el formulario de socios.
                             </MudAlert>
                             <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="IrFormularioSocio">
-                                Ir al formulario de socios
+                                Ir al formulario de socios (hijos socios)
                             </MudButton>
                         }
-                        else
+                        @if (_buscado)
                         {
                             @if (_errorBusqueda is not null)
                             {
@@ -129,7 +130,7 @@ else
                                                 {
                                                     <span class="socio-pill">CUIL @_adulto.Cuil</span>
                                                 }
-                                                @if (!string.IsNullOrWhiteSpace(_adulto.NroSocioAnterior))
+                                                @if (!_tutorSocio && !string.IsNullOrWhiteSpace(_adulto.NroSocioAnterior))
                                                 {
                                                     <span class="socio-pill">N° socio anterior @_adulto.NroSocioAnterior</span>
                                                 }
@@ -137,11 +138,18 @@ else
                                         </div>
                                     </div>
                                     <div class="d-flex flex-wrap gap-2 mt-3">
+                                        <CondicionFamiliar EsSocio="false" EsSocioTitular="@_tutorSocio" MostrarNino="false" />
                                         @if (_particularExistente)
                                         {
-                                            <MudChip T="string" Size="Size.Small" Color="Color.Info" Variant="Variant.Filled">Particular registrado</MudChip>
+                                            <MudChip T="string" Size="Size.Small" Color="Color.Info" Variant="Variant.Filled">
+                                                @(_tutorSocio ? "Tutor particular registrado" : "Particular registrado")
+                                            </MudChip>
                                         }
-                                        @if (_legacySocio is not null && _legacySocio.EsSocio)
+                                        @if (_tutorSocio)
+                                        {
+                                            <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Filled">Tutor socio activo</MudChip>
+                                        }
+                                        else if (_legacySocio is not null && _legacySocio.EsSocio)
                                         {
                                             <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Filled">Ex socio / sin cuota activa</MudChip>
                                         }
@@ -248,7 +256,7 @@ else
 
             <MudStep Title="Contingentes">
                 <MudStack Spacing="3" Class="pt-4">
-                    @if (!_buscado || _esSocioActivo)
+                    @if (!_buscado)
                     {
                         <MudAlert Severity="Severity.Info">Primero buscá y validá al titular en el paso anterior.</MudAlert>
                     }
@@ -319,7 +327,7 @@ else
 
             <MudStep Title="Hijos">
                 <MudStack Spacing="3" Class="pt-4">
-                    @if (!_buscado || _esSocioActivo)
+                    @if (!_buscado)
                     {
                         <MudAlert Severity="Severity.Info">Primero buscá y validá al titular en el paso anterior.</MudAlert>
                     }
@@ -329,6 +337,30 @@ else
                             <MudIcon Icon="@Icons.Material.Filled.TouchApp" Size="Size.Medium" />
                             <span>Marcá los hijos que querés inscribir. Si no están, agregalos uno por uno.</span>
                         </div>
+
+                        @if (_tutorSocio)
+                        {
+                            <MudPaper Elevation="0" Class="pa-3" Style="border:1px solid #D9EBF5; border-radius:12px;">
+                                <MudText Typo="Typo.body2" Class="mb-2">
+                                    Buscá al niño particular por DNI. Si ya está en el sistema, se reutiliza; si no, cargalo con <b>Agregar hijo</b>.
+                                </MudText>
+                                <div class="d-flex gap-2 flex-wrap align-start">
+                                    <MudTextField @bind-Value="_dniNinoAgregar" Label="DNI del niño" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:280px" />
+                                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Search"
+                                               OnClick="BuscarAgregarHijoParticularAsync" Disabled="_buscandoNinoAgregar">
+                                        @(_buscandoNinoAgregar ? "Buscando..." : "Buscar y agregar")
+                                    </MudButton>
+                                </div>
+                                @if (_mensajeNinoAgregar is not null)
+                                {
+                                    <MudAlert Severity="Severity.Success" Dense="true" Class="mt-2">@_mensajeNinoAgregar</MudAlert>
+                                }
+                                @if (_errorNinoAgregar is not null)
+                                {
+                                    <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-2">@_errorNinoAgregar</MudAlert>
+                                }
+                            </MudPaper>
+                        }
 
                         @if (_hijos.Count == 0)
                         {
@@ -366,6 +398,7 @@ else
                                             {
                                                 <span class="hijo-pill">Datos del sistema</span>
                                             }
+                                            <span class="hijo-pill" style="background:#E8F1FB;color:#0B5CAD;font-weight:700;">Niño: Particular</span>
                                             @if (h.Nino.FechaNacimiento.HasValue)
                                             {
                                                 <span class="hijo-pill" style="@(FechaFueraDeRango(h.Nino) ? "background:#FDE8E8;color:#B91C1C;font-weight:700;" : "")">@EdadDe(h.Nino.FechaNacimiento) años</span>
@@ -649,7 +682,7 @@ else
 
             <MudStep Title="Confirmar">
                 <MudStack Spacing="3" Class="pt-4">
-                    @if (!_buscado || _esSocioActivo || !_contingentesSel.Any() || !_hijos.Any(h => h.Seleccionado))
+                    @if (!_buscado || !_contingentesSel.Any() || !_hijos.Any(h => h.Seleccionado))
                     {
                         <MudAlert Severity="Severity.Warning">Faltan datos: titular validado, contingente y al menos un hijo seleccionado.</MudAlert>
                     }
@@ -674,7 +707,7 @@ else
                                     </div>
                                     <div class="flex-grow-1" style="min-width:0;">
                                         <MudText Typo="Typo.subtitle2" Class="socio-name" Style="overflow-wrap:anywhere;">@NombreAdulto</MudText>
-                                        <MudText Typo="Typo.caption" Color="Color.Secondary">Titular particular · DNI @_adulto.NumDoc</MudText>
+                                        <MudText Typo="Typo.caption" Color="Color.Secondary">@(_tutorSocio ? "Tutor socio" : "Titular particular") · DNI @_adulto.NumDoc</MudText>
                                     </div>
                                 </div>
 
@@ -736,7 +769,7 @@ else
             </MudStep>
         </MudStepper>
 
-        @if (!_esSocioActivo)
+        @if (_buscado)
         {
             <div class="d-flex justify-space-between align-center mt-4">
                 <MudButton Variant="Variant.Outlined" Color="Color.Default" OnClick="Anterior" Disabled="@(_activeStep == 0)">Anterior</MudButton>
@@ -771,7 +804,7 @@ else
     private bool _buscandoHijo;
     private bool _guardando;
     private bool _buscado;
-    private bool _esSocioActivo;
+    private bool _tutorSocio;
     private bool _adultoEncontrado;
     private bool _particularExistente;
     private bool _mostrarBuscarHijo;
@@ -779,6 +812,10 @@ else
     private string _dni = "";
     private string? _dniBuscado;
     private string _dniHijo = "";
+    private string _dniNinoAgregar = "";
+    private bool _buscandoNinoAgregar;
+    private string? _mensajeNinoAgregar;
+    private string? _errorNinoAgregar;
     private string? _mensajeBusqueda;
     private string? _errorBusqueda;
     private int? _particularId;
@@ -804,7 +841,7 @@ else
         : (!string.IsNullOrWhiteSpace(_cuilLegacy) ? $"/api/fotos/titular/{Uri.EscapeDataString(_cuilLegacy)}" : null);
     private bool PuedeAvanzar => _activeStep switch
     {
-        0 => _buscado && !_esSocioActivo && AdultoValido(),
+        0 => _buscado && AdultoValido(),
         1 => _contingentesSel.Any(),
         2 => _hijos.Any(h => h.Seleccionado && !YaEnTodosSeleccionados(h) && DatosBasicosOk(h.Nino)),
         3 => _hijos.Where(h => h.Seleccionado).All(FichaCompleta),
@@ -868,7 +905,7 @@ else
         _errorBusqueda = null;
         _mensajeBusqueda = null;
         _mostrarBuscarHijo = false;
-        _esSocioActivo = false;
+        _tutorSocio = false;
         _adultoEncontrado = false;
         _particularExistente = false;
         _particularId = null;
@@ -876,6 +913,10 @@ else
         _legacyHijos = new();
         _legacyHijosEnEdad = new();
         _cuilLegacy = null;
+        _dniNinoAgregar = "";
+        _buscandoNinoAgregar = false;
+        _mensajeNinoAgregar = null;
+        _errorNinoAgregar = null;
         _hijos = new();
         _contingentesSel = new();
         _excepcionParticular = null;
@@ -885,13 +926,7 @@ else
         try
         {
             _legacySocio = await Sindicato.BuscarSocioConEstadoAsync(term);
-            if (_legacySocio is not null && _legacySocio.SocioActivo)
-            {
-                _esSocioActivo = true;
-                _buscado = true;
-                _dniBuscado = term;
-                return;
-            }
+            _tutorSocio = _legacySocio is not null && _legacySocio.SocioActivo;
 
             var particular = await BuscarParticularAsync(term, _legacySocio);
             if (particular is not null)
@@ -917,7 +952,8 @@ else
             if (_legacySocio is not null)
             {
                 _cuilLegacy = _legacySocio.Socio.CuilStr?.Trim() ?? _legacySocio.Socio.Cuil.ToString("0");
-                _legacyHijos = await Sindicato.BuscarHijosTodosAsync(_legacySocio.Socio.Cuil);
+                if (!_tutorSocio)
+                    _legacyHijos = await Sindicato.BuscarHijosTodosAsync(_legacySocio.Socio.Cuil);
             }
 
             _adultoEncontrado = _particularExistente || _legacySocio is not null;
@@ -1153,7 +1189,7 @@ else
             await BuscarAsync();
             if (_adultoEncontrado)
                 _mensajeBusqueda = "Encontramos la familia a través del DNI del hijo. Verificá los datos.";
-            else if (!_esSocioActivo)
+            else
                 _errorBusqueda = "No se encontró la familia de ese hijo.";
         }
         catch (Exception ex)
@@ -1163,6 +1199,84 @@ else
         finally
         {
             _buscandoHijo = false;
+        }
+    }
+
+    private async Task BuscarAgregarHijoParticularAsync()
+    {
+        var term = (_dniNinoAgregar ?? "").Trim();
+        if (term.Length == 0)
+        {
+            _mensajeNinoAgregar = null;
+            _errorNinoAgregar = "Ingresá el DNI del niño.";
+            return;
+        }
+
+        _buscandoNinoAgregar = true;
+        _mensajeNinoAgregar = null;
+        _errorNinoAgregar = null;
+        try
+        {
+            var existente = await Db.Ninos.AsNoTracking()
+                .FirstOrDefaultAsync(n => n.NumDoc != null && n.NumDoc.Trim() == term);
+
+            if (existente is not null)
+            {
+                if (_hijos.Any(h => h.Nino.Id == existente.Id || string.Equals(h.Nino.NumDoc?.Trim(), term, StringComparison.OrdinalIgnoreCase)))
+                {
+                    _errorNinoAgregar = "Ese niño ya está en la lista.";
+                    return;
+                }
+
+                var item = CrearItem(existente);
+                CompletarItemHijo(item);
+                item.Seleccionado = !FechaFueraDeRango(item.Nino);
+                _hijos.Add(item);
+                _mensajeNinoAgregar = $"Se agregó a {item.Nino.Apellido}, {item.Nino.Nombre}.";
+                _dniNinoAgregar = "";
+                await CargarInscripcionesExistentesAsync();
+                return;
+            }
+
+            var familias = await Sindicato.BuscarSocioPorDniHijoAsync(term);
+            var coincidencias = familias
+                .SelectMany(f => f.Hijos
+                    .Where(h => string.Equals(h.NumDoc?.Trim(), term, StringComparison.OrdinalIgnoreCase))
+                    .Select(h => new { Familia = f, Hijo = h }))
+                .ToList();
+
+            if (coincidencias.Count > 1)
+            {
+                _errorNinoAgregar = "Hay más de un titular en el sistema para ese DNI de niño. Cargalo manualmente.";
+                return;
+            }
+
+            if (coincidencias.Count == 0)
+            {
+                _errorNinoAgregar = "No se encontró ese DNI en el sistema. Si es un niño nuevo, usá “Agregar hijo”.";
+                return;
+            }
+
+            var match = coincidencias[0];
+            var cuilSocio = string.IsNullOrWhiteSpace(match.Familia.Socio.CuilStr)
+                ? match.Familia.Socio.Cuil.ToString("0")
+                : match.Familia.Socio.CuilStr!.Trim();
+            var nino = NuevoNinoDesdeLegado(match.Hijo, cuilSocio);
+            var itemNuevo = CrearItem(nino);
+            CompletarItemHijo(itemNuevo);
+            itemNuevo.Seleccionado = !FechaFueraDeRango(itemNuevo.Nino);
+            _hijos.Add(itemNuevo);
+            _mensajeNinoAgregar = $"Se agregó a {nino.Apellido}, {nino.Nombre}.";
+            _dniNinoAgregar = "";
+            await CargarInscripcionesExistentesAsync();
+        }
+        catch (Exception ex)
+        {
+            _errorNinoAgregar = "No se pudo buscar el niño: " + ex.Message;
+        }
+        finally
+        {
+            _buscandoNinoAgregar = false;
         }
     }
 
@@ -1188,9 +1302,9 @@ else
             }
         }
 
-        _legacyHijosEnEdad = _legacyHijos
-            .Where(h => FechaNacimientoPermitida(h.FechaNacimiento))
-            .ToList();
+        _legacyHijosEnEdad = _tutorSocio
+            ? new()
+            : _legacyHijos.Where(h => FechaNacimientoPermitida(h.FechaNacimiento)).ToList();
 
         if (_legacyHijosEnEdad.Count > 0)
         {
@@ -1297,12 +1411,12 @@ else
         };
     }
 
-    private Nino NuevoNinoDesdeLegado(HijoDto h)
+    private Nino NuevoNinoDesdeLegado(HijoDto h, string? cuilSocio = null)
     {
         return new Nino
         {
             Origen = OrigenNino.Socio,
-            SocioCuil = _cuilLegacy,
+            SocioCuil = cuilSocio ?? _cuilLegacy,
             SocioCodFamiliar = h.CodFamiliar,
             Apellido = h.Apellido?.Trim() ?? "",
             Nombre = h.Nombre?.Trim() ?? "",
@@ -1458,6 +1572,7 @@ else
             Origen = OrigenNino.Particular,
             ParticularId = _particularId,
             TipoDoc = "DNI",
+            NumDoc = string.IsNullOrWhiteSpace(_dniNinoAgregar) ? null : _dniNinoAgregar.Trim(),
             Apellido = _adulto.Apellido?.Trim() ?? "",
             Calle = _adulto.Calle?.Trim(),
             Numero = _adulto.Numero?.Trim(),
@@ -1477,6 +1592,9 @@ else
         };
 
         _hijos.Add(new HijoItem { Nino = nino, Seleccionado = true, BarrioSel = _adulto.BarrioSel });
+        _dniNinoAgregar = "";
+        _errorNinoAgregar = null;
+        _mensajeNinoAgregar = null;
     }
 
     private void QuitarHijo(HijoItem h) => _hijos.Remove(h);
@@ -1627,7 +1745,6 @@ else
         {
             case 0:
                 if (!_buscado) faltantes.Add("• Buscar y validar el DNI del titular.");
-                else if (_esSocioActivo) faltantes.Add("• Este DNI es de un socio activo. Usá el formulario de socios.");
                 else
                 {
                     if (!AdultoValido())
@@ -1702,11 +1819,6 @@ else
 
     private async Task ConfirmarAsync()
     {
-        if (_esSocioActivo)
-        {
-            Snackbar.Add("Este DNI es de un socio activo. Usá el formulario de socios.", Severity.Warning);
-            return;
-        }
         if (!AdultoValido())
         {
             await MostrarAvisoAsync("Faltan datos del titular", "Completá los datos del adulto responsable.");
@@ -1932,8 +2044,10 @@ else
         particular.Email = _adulto.Email?.Trim();
         particular.Observaciones = _adulto.Observaciones;
         particular.NroSocioAnterior = string.IsNullOrWhiteSpace(_adulto.NroSocioAnterior) ? null : _adulto.NroSocioAnterior!.Trim();
+        if (_tutorSocio) particular.NroSocioAnterior = null;
         particular.Foto = _adulto.Foto;
         particular.Activo = true;
+        particular.TutorEsSocio = _tutorSocio;
 
         if (particular.Id == 0) Db.Particulares.Add(particular);
         await Db.SaveChangesAsync();

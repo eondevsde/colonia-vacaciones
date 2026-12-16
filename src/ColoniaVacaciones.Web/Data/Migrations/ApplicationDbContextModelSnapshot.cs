@@ -104,6 +104,9 @@ namespace ColoniaVacaciones.Web.Data.Migrations
                     b.Property<bool>("EsSocio")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("EsSocioTitular")
+                        .HasColumnType("bit");
+
                     b.Property<int>("Estado")
                         .HasColumnType("int");
 
@@ -945,6 +948,9 @@ namespace ColoniaVacaciones.Web.Data.Migrations
 
                     b.Property<string>("TipoDoc")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("TutorEsSocio")
+                        .HasColumnType("bit");
 
                     b.HasKey("Id");
 

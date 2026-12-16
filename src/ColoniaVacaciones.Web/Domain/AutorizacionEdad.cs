@@ -34,6 +34,9 @@ public class AutorizacionEdad
     /// <summary>Condición al solicitar la excepción: true = Socio, false = Particular.</summary>
     public bool EsSocio { get; set; }
 
+    /// <summary>Condición del padre/tutor al solicitar: true = Socio, false = Particular.</summary>
+    public bool EsSocioTitular { get; set; }
+
     public TipoExcepcionEdad Tipo { get; set; }
 
     public EstadoAutorizacionEdad Estado { get; set; } = EstadoAutorizacionEdad.Pendiente;

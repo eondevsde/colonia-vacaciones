@@ -90,7 +90,9 @@ public class CierreCajaPdfService
 
                         // Importe a la derecha y número de recibo a la izquierda.
                         col.Item().PaddingTop(2)
-                            .Background(Colors.Grey.Lighten3)
+                            // Un gris apenas más intenso para que la térmica lo reproduzca
+                            // (Lighten3 era tan claro que salía blanco al imprimir).
+                            .Background(Colors.Grey.Lighten1)
                             .PaddingVertical(1.5f).PaddingHorizontal(2)
                             .Row(r =>
                             {

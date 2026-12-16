@@ -275,6 +275,7 @@ PUBLICACION.md                       # guía de publicación IIS
 35. Menú Admin **Habilitar particulares** con interruptor para abrir/cerrar la inscripción a particulares (`Evento.AceptaParticulares`), aplicado en la app pública, el enlace de tutor socio y la inscripción interna, con validación al confirmar/persistir.
 36. Recibo térmico: ancho útil 72 mm con margen lateral 0,5 mm, letras más grandes y logo SEC +30 %; verificado sin desborde lateral en el PDF de muestra.
 37. Cierre de caja térmico: mismo ancho útil y márgenes que el recibo, logo +33 %, letras más grandes y cálculo de alto ajustado para evitar cortes/paginación.
+38. Cierre de caja térmico: bandas de movimientos con un gris más intenso (`Grey.Lighten1`) para que se impriman y diferencien cada recibo.
 
 ---
 

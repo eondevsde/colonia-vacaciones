@@ -1,0 +1,101 @@
+@page "/inscripcion-particulares"
+@attribute [Authorize(Roles = "Admin")]
+@inject ApplicationDbContext Db
+@inject ISnackbar Snackbar
+
+<MudText Typo="Typo.h5" Class="mb-2">Habilitar inscripción a particulares</MudText>
+<MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-4">
+    La comisión decide cuándo se abre la inscripción para particulares. Mientras esté cerrada, no se pueden inscribir particulares
+    desde la app pública ni desde la inscripción interna. El cambio se aplica inmediatamente.
+</MudText>
+
+@if (_evento is null)
+{
+    <MudAlert Severity="Severity.Warning">
+        No hay un evento abierto para configurar. Creá o abrí el evento en Configuración.
+    </MudAlert>
+}
+else
+{
+    <MudPaper Elevation="2" Rounded="true" Class="pa-6" Style="max-width:720px;">
+        <div class="d-flex align-center justify-space-between flex-wrap gap-2 mb-3">
+            <div>
+                <MudText Typo="Typo.subtitle1">Evento @_evento.Anio</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">
+                    Incluye particulares, ex socios y socios activos que inscriben a un particular como tutor.
+                </MudText>
+            </div>
+            <MudChip T="string" Size="Size.Medium" Variant="Variant.Filled"
+                     Color="@(_habilitada ? Color.Success : Color.Error)">
+                @(_habilitada ? "HABILITADA" : "CERRADA")
+            </MudChip>
+        </div>
+
+        <MudDivider Class="my-3" />
+
+        <MudSwitch T="bool" Value="_habilitada" ValueChanged="OnHabilitacionChangedAsync"
+                   Label="Inscripción a particulares habilitada" Color="Color.Success"
+                   Disabled="_guardando" />
+
+        <MudAlert Severity="@(_habilitada ? Severity.Success : Severity.Warning)" Dense="true" Class="mt-3">
+            @if (_habilitada)
+            {
+                <span>La app pública ya permite inscribirse como particular. El personal también puede inscribir particulares desde Inscripción.</span>
+            }
+            else
+            {
+                <span>La inscripción a particulares está cerrada. Los socios activos pueden seguir inscribiendo a sus hijos socios.</span>
+            }
+        </MudAlert>
+    </MudPaper>
+}
+
+@code {
+    private Evento? _evento;
+    private bool _habilitada;
+    private bool _guardando;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _evento = await Db.Eventos.AsNoTracking()
+            .Where(e => e.Estado != EstadoEvento.Cerrado)
+            .OrderByDescending(e => e.Anio)
+            .FirstOrDefaultAsync();
+        _habilitada = _evento?.AceptaParticulares ?? false;
+    }
+
+    private async Task OnHabilitacionChangedAsync(bool value)
+    {
+        if (_evento is null || _guardando) return;
+
+        _guardando = true;
+        var anterior = _habilitada;
+        _habilitada = value;
+        try
+        {
+            var evento = await Db.Eventos.FirstOrDefaultAsync(e => e.Id == _evento.Id);
+            if (evento is null)
+            {
+                _habilitada = anterior;
+                Snackbar.Add("No se encontró el evento.", Severity.Error);
+                return;
+            }
+
+            evento.AceptaParticulares = value;
+            await Db.SaveChangesAsync();
+            _evento.AceptaParticulares = value;
+            Snackbar.Add(value
+                ? "Inscripción a particulares habilitada."
+                : "Inscripción a particulares cerrada.", Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            _habilitada = anterior;
+            Snackbar.Add("No se pudo guardar la habilitación: " + ex.Message, Severity.Error);
+        }
+        finally
+        {
+            _guardando = false;
+        }
+    }
+}

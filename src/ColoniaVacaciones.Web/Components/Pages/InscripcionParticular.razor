@@ -47,6 +47,25 @@ else
     {
         <MudAlert Severity="Severity.Warning">No hay un evento de colonia abierto para inscribirse.</MudAlert>
     }
+    else if (!_evento.AceptaParticulares)
+    {
+        <MudPaper Elevation="0" Class="pa-5" Style="border:2px solid #F59E0B; border-radius:16px; background:#FFFBEB;">
+            <div class="d-flex align-center gap-2 mb-2">
+                <MudIcon Icon="@Icons.Material.Filled.Lock" Color="Color.Warning" Size="Size.Large" />
+                <MudText Typo="Typo.h6">Inscripción a particulares cerrada</MudText>
+            </div>
+            <MudText Typo="Typo.body1" Class="mb-2">
+                La comisión todavía no habilitó la inscripción a particulares. Cuando la habilite, vas a poder inscribirte desde acá.
+            </MudText>
+            <MudText Typo="Typo.body2" Color="Color.Secondary">
+                Si sos socio activo y querés inscribir a tus hijos socios, podés usar el formulario de socios.
+            </MudText>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-3"
+                       Href="inscripcion-colonia/formulario">
+                Ir al formulario de socios
+            </MudButton>
+        </MudPaper>
+    }
     else
     {
         <div class="stepper-indicator mb-3">
@@ -1819,6 +1838,23 @@ else
 
     private async Task ConfirmarAsync()
     {
+        if (_evento is null)
+        {
+            await MostrarAvisoAsync("Sin evento", "No hay un evento abierto para inscribirse.");
+            return;
+        }
+
+        var aceptaParticulares = await Db.Eventos.AsNoTracking()
+            .Where(e => e.Id == _evento.Id)
+            .Select(e => e.AceptaParticulares)
+            .FirstOrDefaultAsync();
+        if (!aceptaParticulares)
+        {
+            await MostrarAvisoAsync("Inscripción a particulares cerrada",
+                "La comisión todavía no habilitó la inscripción a particulares.");
+            return;
+        }
+
         if (!AdultoValido())
         {
             await MostrarAvisoAsync("Faltan datos del titular", "Completá los datos del adulto responsable.");

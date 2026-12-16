@@ -6,7 +6,7 @@
 @inject ISnackbar Snackbar
 
 <MudText Typo="Typo.h5" Class="mb-2">Configuración del Evento</MudText>
-<MudText Typo="Typo.body2" Class="mb-4">Parametrizá el año de la contingencia, los cupos, si se aceptan particulares y las excepciones de precio.</MudText>
+<MudText Typo="Typo.body2" Class="mb-4">Parametrizá el año de la contingencia, los cupos, si está habilitada la inscripción a particulares y las excepciones de precio.</MudText>
 
 <MudTabs Elevation="1" Rounded="true" Class="mb-4" Outlined="true">
     <MudTabPanel Text="Evento">
@@ -16,7 +16,7 @@
                     <MudNumericField @bind-Value="_evento.Anio" Label="Año" Variant="Variant.Outlined" Margin="Margin.Dense" />
                 </MudItem>
                 <MudItem xs="12" sm="6" md="4">
-                    <MudSwitch @bind-Value="_evento.AceptaParticulares" Label="Acepta particulares (no socios)" Class="mt-2" />
+                <MudSwitch @bind-Value="_evento.AceptaParticulares" Label="Inscripción a particulares habilitada" Class="mt-2" />
                 </MudItem>
                 <MudItem xs="12" sm="6" md="4">
                     <MudNumericField @bind-Value="_evento.CantidadContingentes" Label="Cantidad de contingencias" Variant="Variant.Outlined" Margin="Margin.Dense" />

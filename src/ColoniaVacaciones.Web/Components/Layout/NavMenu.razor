@@ -47,6 +47,12 @@
         </Authorized>
     </AuthorizeView>
 
+    <AuthorizeView Roles="Admin">
+        <Authorized>
+            <MudNavLink Href="inscripcion-particulares" Icon="@Icons.Material.Filled.EventAvailable">Habilitar particulares</MudNavLink>
+        </Authorized>
+    </AuthorizeView>
+
     <AuthorizeView Roles="Admin,Cargador">
         <Authorized>
             <MudNavLink Href="caja" Icon="@Icons.Material.Filled.PointOfSale">Caja</MudNavLink>

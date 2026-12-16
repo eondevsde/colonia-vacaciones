@@ -21,7 +21,7 @@
 }
 else
 {
-    <MudText Typo="Typo.body2" Class="mb-3">Evento: <b>@_evento.Anio</b> · Acepta particulares: <b>@(_evento.AceptaParticulares ? "Sí" : "No")</b></MudText>
+    <MudText Typo="Typo.body2" Class="mb-3">Evento: <b>@_evento.Anio</b> · Inscripción a particulares: <b>@(_evento.AceptaParticulares ? "HABILITADA" : "CERRADA")</b></MudText>
 
     <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3">
         La edad se valida al inicio del contingente elegido. Los casos excepcionales
@@ -152,7 +152,7 @@ else
                                     }
                                 </div>
                             </div>
-                            @if (s.SocioActivo)
+                            @if (s.SocioActivo && _evento?.AceptaParticulares == true)
                             {
                                 <div class="d-flex justify-content-end mt-2">
                                     <MudButton Variant="Variant.Outlined" Color="Color.Secondary" Size="Size.Small"
@@ -235,7 +235,7 @@ else
             <MudContainer MaxWidth="MaxWidth.Large" Class="pa-4">
                 @if (!_evento.AceptaParticulares)
                 {
-                    <MudAlert Severity="Severity.Warning">El evento no acepta particulares (habilitalo en Configuración).</MudAlert>
+                    <MudAlert Severity="Severity.Warning">La inscripción a particulares no está habilitada. Un Admin puede hacerlo desde el menú «Habilitar particulares».</MudAlert>
                 }
                 else
                 {
@@ -1285,6 +1285,25 @@ else
 
     private async Task<bool> PersistirInscripcionAsync(int ninoId, InscripcionDatos d, bool esSocio, bool tutorEsSocio)
     {
+        if (!esSocio)
+        {
+            if (_evento is null)
+            {
+                Snackbar.Add("No hay un evento abierto para inscribir particulares.", Severity.Error);
+                return false;
+            }
+
+            var aceptaParticulares = await Db.Eventos.AsNoTracking()
+                .Where(e => e.Id == _evento.Id)
+                .Select(e => e.AceptaParticulares)
+                .FirstOrDefaultAsync();
+            if (!aceptaParticulares)
+            {
+                Snackbar.Add("La inscripción a particulares no está habilitada por la comisión.", Severity.Warning);
+                return false;
+            }
+        }
+
         var nino = await Db.Ninos.FindAsync(ninoId);
         if (nino is null)
         {

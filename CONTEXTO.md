@@ -174,6 +174,7 @@ PUBLICACION.md                       # guía de publicación IIS
 - [x] **Excepciones de edad (solo Admin/Cargador)** en `/inscripcion`: la edad se mide al inicio del contingente. Se puede autorizar a un niño de 3 años que cumple 4 dentro del período del contingente (se asigna al grupo de 4) y a uno de 13 años (grupo de 12). El Cargador solicita y cualquier Admin autoriza; hay pestaña **Autorizaciones de edad** con estado y auditoría. Los formularios públicos no muestran estas opciones.
 - [x] **Condición Socio/Particular en la inscripción interna**: la búsqueda de socios, el listado, los cobros pendientes, la ficha del niño, el diálogo de inscripción y las autorizaciones de edad indican si el niño y el padre/tutor son **Socios o Particulares**. Se deriva de la inscripción: socio activo → Socio; particular o ex socio → Particular.
 - [x] **Socio activo inscribe particulares como tutor**: un socio activo puede inscribir a un nieto u otro particular desde el formulario público (enlace "Inscribir un particular" en el formulario de socios) y desde la inscripción interna (botón "Inscribir un particular (nietos, otros)" en la búsqueda de socios). El tutor queda como **Socio**, los niños como **Particular** con precio particular. Se busca cada niño por DNI (se reutiliza el registro o los datos del sindicato) o se carga manualmente. Ambos formularios y el flujo interno muestran **Niño: Particular / Padre/tutor: Socio**.
+- [x] **Habilitar/cerrar inscripción a particulares**: nuevo menú **Habilitar particulares** (solo Admin) con un interruptor que prende o apaga `Evento.AceptaParticulares` en el acto. Mientras está cerrada, la app pública particular no muestra el formulario, el enlace de tutor socio se oculta y la inscripción interna no permite inscribir particulares. Los socios activos pueden seguir inscribiendo a sus hijos socios.
 - [x] Migraciones aplicadas (28) — ver §9.
 
 ### ⏳ Pendiente / conocido
@@ -198,6 +199,7 @@ PUBLICACION.md                       # guía de publicación IIS
 8. **Estados de pago**: `Inscripcion.EstadoPago` = Pendiente / Pagado (+ `FechaPago`). Se puede inscribir sin pagar; luego se cobra desde `Inscripción de niños` (`/inscripcion`) con el botón **Cobrar**.
 9. **Edad en inscripción interna**: se evalúa al inicio del contingente. Los casos excepcionales son (a) 3 años al inicio que cumple 4 dentro del período del contingente y (b) 13 años al inicio en el grupo de 12. Solo Admin/Cargador; el Cargador solicita autorización y cualquier Admin puede autorizarla. Los formularios públicos no muestran estas opciones.
 10. **Condición Socio/Particular**: se muestra la condición del niño y del padre/tutor. El niño surge de la inscripción (`EsSocio`); el tutor se marca como Socio si es socio activo (incluso cuando inscribe particulares como tutor) y Particular si es particular o ex socio. No se usa `Nino.Origen` para mostrarla. Un socio activo puede inscribir a un nieto/particular como tutor: el niño es Particular y el tutor Socio.
+11. **Inscripción a particulares**: se controla con `Evento.AceptaParticulares` desde el menú **Habilitar particulares** (Admin). Si está cerrada no se inscriben particulares ni desde la app pública ni desde la interna; los socios activos pueden seguir inscribiendo a sus hijos socios.
 
 ---
 
@@ -270,6 +272,7 @@ PUBLICACION.md                       # guía de publicación IIS
 32. Excepciones de edad para inscripciones internas: edad al inicio del contingente, casos 3→4 dentro del período y 13→grupo 12, solicitud del Cargador, autorización de cualquier Admin, pestaña de autorizaciones, entidad `AutorizacionEdad`, vínculo con la inscripción y migración `AddAutorizacionEdad`.
 33. Indicadores Socio/Particular para niño y padre/tutor en búsqueda, listado, cobros pendientes, ficha, diálogo de inscripción y autorizaciones de edad; condición derivada de la inscripción y guardada en las autorizaciones (`AddAutorizacionEdadEsSocio`).
 34. Socio activo como tutor de particulares: acceso desde el formulario público particular y la inscripción interna, búsqueda de niños por DNI, alta manual, niños con precio particular y tutor Socio, condición mixta visualizada; `Particular.TutorEsSocio` y `AutorizacionEdad.EsSocioTitular` (`AddTutorSocioParticular`).
+35. Menú Admin **Habilitar particulares** con interruptor para abrir/cerrar la inscripción a particulares (`Evento.AceptaParticulares`), aplicado en la app pública, el enlace de tutor socio y la inscripción interna, con validación al confirmar/persistir.
 
 ---
 

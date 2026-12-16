@@ -113,7 +113,7 @@
                             <MudIcon Icon="@Icons.Material.Rounded.BeachAccess" Color="Color.Secondary" Style="opacity:0.45;" />
                         </div>
 
-                        @if (_socio.SocioActivo)
+                        @if (_socio.SocioActivo && _evento?.AceptaParticulares == true)
                         {
                             <div class="d-flex justify-content-end mt-3">
                                 <MudButton Variant="Variant.Outlined" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.FamilyRestroom"

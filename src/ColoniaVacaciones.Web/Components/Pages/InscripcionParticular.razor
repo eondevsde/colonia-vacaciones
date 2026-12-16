@@ -86,11 +86,6 @@ else
         <MudStepper @bind-ActiveIndex="_activeStep" NonLinear="true" ShowResetButton="false" ActionsClass="d-none" NavClass="d-none">
             <MudStep Title="Titular">
                 <MudStack Spacing="3" Class="pt-4">
-                    <div class="hint-banner hint-grande mb-2">
-                        <MudIcon Icon="@Icons.Material.Filled.Badge" Size="Size.Medium" />
-                        <span>Si sos socio activo, tus hijos del legajo se inscriben en el formulario de socios. Si querés inscribir a un particular (por ejemplo, un nieto) como tutor, podés hacerlo acá.</span>
-                    </div>
-
                     <MudTextField @bind-Value="_dni" @bind-Value:after="OnDniChanged"
                                   Label="DNI del titular" Variant="Variant.Outlined" Margin="Margin.Dense"
                                   Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Badge"

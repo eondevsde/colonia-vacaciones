@@ -132,26 +132,7 @@ else
 
     private async Task DescargarReciboAsync(MovimientoCaja m)
     {
-        // Los nombres vienen separados por " | " (un niño por línea). Los recibos viejos usaban ", ".
-        var ninos = string.IsNullOrWhiteSpace(m.NinoNombre)
-            ? new List<string>()
-            : m.NinoNombre.Contains(" | ")
-                ? m.NinoNombre.Split(" | ", StringSplitOptions.RemoveEmptyEntries).Select(n => n.Trim()).ToList()
-                : new List<string> { m.NinoNombre.Trim() };
-
-        var pdf = ReciboPdf.Generar(new ReciboPdfDatos
-        {
-            Numero = m.NumeroRecibo,
-            Fecha = m.FechaHora,
-            RecibidoPor = _usuarioNombre,
-            Titular = m.TitularNombre ?? "",
-            TitularDni = m.TitularDni,
-            TitularNroSocio = m.TitularNroSocio,
-            Ninos = ninos,
-            Concepto = m.Concepto,
-            Monto = m.Monto,
-            FormaPago = m.FormaPago
-        });
+        var pdf = ReciboPdf.GenerarDesdeMovimiento(m, _usuarioNombre);
 
         await Js.InvokeVoidAsync("descargarArchivo", $"recibo-{m.NumeroRecibo}.pdf", Convert.ToBase64String(pdf), "application/pdf");
     }

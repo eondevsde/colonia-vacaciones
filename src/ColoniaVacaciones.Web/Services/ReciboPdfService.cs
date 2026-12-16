@@ -106,4 +106,29 @@ public class ReciboPdfService
             });
         }).GeneratePdf();
     }
+
+    /// <summary>Genera el recibo de un movimiento de caja ya registrado (para reimprimirlo desde el historial).</summary>
+    public byte[] GenerarDesdeMovimiento(MovimientoCaja m, string recibidoPor)
+    {
+        // Los nombres vienen separados por " | " (un niño por línea). Los recibos viejos usaban ", ".
+        var ninos = string.IsNullOrWhiteSpace(m.NinoNombre)
+            ? new List<string>()
+            : m.NinoNombre.Contains(" | ")
+                ? m.NinoNombre.Split(" | ", StringSplitOptions.RemoveEmptyEntries).Select(n => n.Trim()).ToList()
+                : new List<string> { m.NinoNombre.Trim() };
+
+        return Generar(new ReciboPdfDatos
+        {
+            Numero = m.NumeroRecibo,
+            Fecha = m.FechaHora,
+            RecibidoPor = recibidoPor,
+            Titular = m.TitularNombre ?? "",
+            TitularDni = m.TitularDni,
+            TitularNroSocio = m.TitularNroSocio,
+            Ninos = ninos,
+            Concepto = m.Concepto,
+            Monto = m.Monto,
+            FormaPago = m.FormaPago
+        });
+    }
 }

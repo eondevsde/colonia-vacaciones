@@ -4,6 +4,7 @@
 @inject IDialogService DialogService
 @inject IJSRuntime Js
 @inject CierreCajaPdfService CierrePdf
+@inject ReciboPdfService ReciboPdf
 
 <MudDialog>
     <TitleContent>
@@ -68,16 +69,22 @@
                         <MudTd DataLabel="Pago">@(context.FormaPago == FormaPago.Transferencia ? "Transferencia" : "Efectivo")</MudTd>
                         <MudTd DataLabel="Monto">@Monto(context.Monto)</MudTd>
                         <MudTd Style="text-align:right">
-                            @if (ComprobanteDe(context) is int compId)
-                            {
-                                <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Info"
-                                           StartIcon="@Icons.Material.Filled.ReceiptLong"
-                                           OnClick="@(() => VerComprobanteAsync(compId))">Ver comprobante</MudButton>
-                            }
-                            else if (context.FormaPago == FormaPago.Transferencia)
-                            {
-                                <span class="chip-estado sin">Sin comprobante</span>
-                            }
+                            <div class="d-flex align-center justify-end gap-1">
+                                <MudTooltip Text="Ver recibo (PDF)">
+                                    <MudIconButton Icon="@Icons.Material.Filled.Receipt" Size="Size.Small" Color="Color.Primary"
+                                                   OnClick="@(() => DescargarReciboAsync(context))" />
+                                </MudTooltip>
+                                @if (ComprobanteDe(context) is int compId)
+                                {
+                                    <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Info"
+                                               StartIcon="@Icons.Material.Filled.ReceiptLong"
+                                               OnClick="@(() => VerComprobanteAsync(compId))">Ver comprobante</MudButton>
+                                }
+                                else if (context.FormaPago == FormaPago.Transferencia)
+                                {
+                                    <span class="chip-estado sin">Sin comprobante</span>
+                                }
+                            </div>
                         </MudTd>
                     </RowTemplate>
                 </MudTable>
@@ -150,6 +157,13 @@
         var parametros = new DialogParameters { ["ComprobanteId"] = comprobanteId };
         await DialogService.ShowAsync<ComprobanteViewerDialog>("Comprobante de pago", parametros,
             new DialogOptions { MaxWidth = MaxWidth.ExtraLarge, FullWidth = true, CloseButton = true });
+    }
+
+    private async Task DescargarReciboAsync(MovimientoCaja m)
+    {
+        var pdf = ReciboPdf.GenerarDesdeMovimiento(m, _caja?.UsuarioNombre ?? "");
+        await Js.InvokeVoidAsync("descargarArchivo", $"recibo-{m.NumeroRecibo}.pdf",
+            Convert.ToBase64String(pdf), "application/pdf");
     }
 
     private async Task DescargarCierreAsync()

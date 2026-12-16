@@ -153,7 +153,7 @@ PUBLICACION.md                       # guía de publicación IIS
 - [x] **PDF ficha A4** profesional: encabezado con logo, datos titular/niño, domicilio+barrio+localidad, "Verificado por Google: lat,lng" como **link**, **mapa** (centrado), teléfonos con ícono WhatsApp, ficha médica, contingente/costo, firma. **1 página**. Si el titular o el niño **no tienen foto**, el PDF muestra una **silueta gris** en su lugar (antes quedaba un hueco).
 - [x] **Caja por usuario** (`/caja`): apertura con monto inicial, movimientos, cierre + **rendición PDF**.
 - [x] **Recibo PDF térmico** (72 mm de ancho útil para papel de 80 mm) con margen lateral mínimo (0,5 mm), logo SEC ampliado, letras más grandes, N° recibo, contingentes, inscriptos (**uno por línea**, separados por `" | "`), **titular con DNI y "Socio N°"**, separadores después del bloque del titular y de los inscriptos, total y forma de pago.
-- [x] **Cierre de caja PDF 80 mm** (térmica).
+- [x] **Cierre de caja PDF térmico** (72 mm de ancho útil para papel de 80 mm) con márgenes laterales mínimos, letras más grandes y logo SEC ampliado; alto calculado para mantener el cierre en una sola página.
 - [x] Integración cobro: al confirmar inscripción con costo > 0 exige **caja abierta** y registra movimiento+recibo.
 - [x] **Listado por barrio** + **hoja de ruta** por barrio (vecino más cercano + **distancias reales OSRM**).
 - [x] ABMs: particulares, enfermedades, barrios, grupos de edad, minibuses, personal.
@@ -274,6 +274,7 @@ PUBLICACION.md                       # guía de publicación IIS
 34. Socio activo como tutor de particulares: acceso desde el formulario público particular y la inscripción interna, búsqueda de niños por DNI, alta manual, niños con precio particular y tutor Socio, condición mixta visualizada; `Particular.TutorEsSocio` y `AutorizacionEdad.EsSocioTitular` (`AddTutorSocioParticular`).
 35. Menú Admin **Habilitar particulares** con interruptor para abrir/cerrar la inscripción a particulares (`Evento.AceptaParticulares`), aplicado en la app pública, el enlace de tutor socio y la inscripción interna, con validación al confirmar/persistir.
 36. Recibo térmico: ancho útil 72 mm con margen lateral 0,5 mm, letras más grandes y logo SEC +30 %; verificado sin desborde lateral en el PDF de muestra.
+37. Cierre de caja térmico: mismo ancho útil y márgenes que el recibo, logo +33 %, letras más grandes y cálculo de alto ajustado para evitar cortes/paginación.
 
 ---
 

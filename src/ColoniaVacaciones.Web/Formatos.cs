@@ -23,7 +23,9 @@ public static class Formatos
     }
 
     /// <summary>Devuelve el monto con separador de miles espaciado: "$ 100 000".</summary>
-    public static string Monto(decimal valor) => "$ " + valor.ToString("N0", Cultura);
+    // El formato visible usa espacios duros: los importes no deben partirse en dos
+    // líneas en tablas ni en tarjetas angostas. La cultura para inputs no se altera.
+    public static string Monto(decimal valor) => ("$ " + valor.ToString("N0", Cultura)).Replace(" ", "\u00A0");
 
     public static string Monto(decimal? valor) => valor.HasValue ? Monto(valor.Value) : "";
 }

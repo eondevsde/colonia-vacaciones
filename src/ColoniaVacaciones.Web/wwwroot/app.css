@@ -2800,3 +2800,12 @@ h1:focus,
     text-decoration: none;
     box-shadow: 0 6px 14px rgba(0, 150, 199, .22);
 }
+
+/* En notebooks de 1024 px las tablas tienen que entrar sin scroll horizontal.
+   Se compacta el aire lateral de las celdas, manteniendo los montos en una sola línea. */
+@media (max-width: 1200px) {
+    .mud-table-root .mud-table-cell {
+        padding-left: 8px !important;
+        padding-right: 8px !important;
+    }
+}

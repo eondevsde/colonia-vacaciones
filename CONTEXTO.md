@@ -276,6 +276,7 @@ PUBLICACION.md                       # guía de publicación IIS
 36. Recibo térmico: ancho útil 72 mm con margen lateral 0,5 mm, letras más grandes y logo SEC +30 %; verificado sin desborde lateral en el PDF de muestra.
 37. Cierre de caja térmico: mismo ancho útil y márgenes que el recibo, logo +33 %, letras más grandes y cálculo de alto ajustado para evitar cortes/paginación.
 38. Cierre de caja térmico: bandas de movimientos con un gris más intenso (`Grey.Lighten1`) para que se impriman y diferencien cada recibo.
+39. Importes con espacios duros en `Formatos.Monto` (no se parten en dos líneas). Tablas con padding compacto por debajo de 1200 px y tabla de autorizaciones apilada por debajo de 1280 px; verificado sin scroll horizontal de 1008 a 1366 px.
 
 ---
 

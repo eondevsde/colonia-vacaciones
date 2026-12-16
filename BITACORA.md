@@ -164,6 +164,7 @@ Registro de tareas y cambios. Estados: ✅ Hecha · 🟡 En curso · ⏳ Pendien
 | 154 | Recibo térmico más legible | ✅ | El PDF del recibo pasó a 72 mm de ancho útil (papel térmico de 80 mm), con margen lateral de 0,5 mm. Se aumentaron las letras (cuerpo 8→10 pt, total 13→16 pt y jerarquía proporcional) y el logo SEC de 26 a 34 pt (+30,8 %). Verificado generando el PDF de muestra: todo el contenido queda dentro del ancho útil y sin recortes laterales |
 | 155 | Cierre de caja térmico más legible | ✅ | Mismo criterio que el recibo: ancho útil 72 mm, margen lateral 0,5 mm, logo SEC de 24 a 32 pt (+33 %) y letras más grandes en todo el cierre. Se ajustó el cálculo de alto para que un cierre con 12 movimientos y varios inscriptos entre en una sola página (antes podía partirse en dos). Verificado con PDF de muestra |
 | 156 | Sombreado del cierre en térmica | ✅ | La banda de cada movimiento pasó de `Grey.Lighten3` a `Grey.Lighten1`, porque el gris anterior salía blanco en la impresora. Ahora la franja se imprime y separa visualmente cada recibo |
+| 157 | Importes en una línea y sin scroll horizontal a 1024 | ✅ | `Formatos.Monto` usa espacios duros (NBSP) para que los importes nunca se partan en dos líneas. Las tablas compactan el padding lateral por debajo de 1200 px y la tabla de autorizaciones de edad pasa a vista apilada por debajo de 1280 px. Verificado a 1008, 1024, 1280 y 1366 px: sin scroll horizontal ni scroll interno en tablas |
 | 57 | Título de la app: "SEC Santiago" | ✅ | barra superior con logo |
 
 ---

@@ -342,7 +342,7 @@ else
                             <div class="part-hijo-card @(h.Seleccionado ? "sel" : "")">
                                 <div class="d-flex align-center gap-2 flex-wrap">
                                     <MudCheckBox @bind-Value="h.Seleccionado" Color="Color.Primary"
-                                                 Disabled="@(YaEnTodosSeleccionados(h) || (h.Nino.FechaNacimiento.HasValue && !EsEdadValida(h.Nino.FechaNacimiento.Value)))" />
+                                                 Disabled="@(YaEnTodosSeleccionados(h) || FechaFueraDeRango(h.Nino))" />
                                     <div class="hijo-avatar" style="display:flex;align-items:center;justify-content:center;color:#0096C7;">
                                         @if (!string.IsNullOrWhiteSpace(FotoHijoSrc(h)))
                                         {
@@ -368,7 +368,7 @@ else
                                             }
                                             @if (h.Nino.FechaNacimiento.HasValue)
                                             {
-                                                <span class="hijo-pill">@EdadDe(h.Nino.FechaNacimiento) años</span>
+                                                <span class="hijo-pill" style="@(FechaFueraDeRango(h.Nino) ? "background:#FDE8E8;color:#B91C1C;font-weight:700;" : "")">@EdadDe(h.Nino.FechaNacimiento) años</span>
                                             }
                                             @foreach (var ins in h.Inscripciones)
                                             {
@@ -388,7 +388,8 @@ else
                                     <MudItem xs="12" sm="6"><MudTextField @bind-Value="h.Nino.Nombre" Label="Nombre" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
                                     <MudItem xs="12" sm="4"><MudTextField @bind-Value="h.Nino.NumDoc" Label="DNI" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
                                     <MudItem xs="12" sm="4">
-                                        <MudDatePicker @bind-Date="h.Nino.FechaNacimiento" Label="Fecha de nacimiento" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                        <MudDatePicker Date="h.Nino.FechaNacimiento" DateChanged="@((DateTime? fecha) => OnFechaNacimientoChanged(h, fecha))"
+                                                       Label="Fecha de nacimiento" Variant="Variant.Outlined" Margin="Margin.Dense"
                                                        Editable="true" DateFormat="dd/MM/yyyy" Placeholder="dd/mm/aaaa" Mask="@(new DateMask("dd/MM/yyyy"))" />
                                     </MudItem>
                                     <MudItem xs="12" sm="4">
@@ -398,6 +399,14 @@ else
                                         </MudSelect>
                                     </MudItem>
                                 </MudGrid>
+
+                                @if (FechaFueraDeRango(h.Nino))
+                                {
+                                    <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2">
+                                        <b>No puede inscribirse:</b> la edad para la colonia @_anioEvento es de @EdadMinima a @EdadMaxima años.
+                                        Con la fecha de nacimiento ingresada, @h.Nino.Nombre tendría @EdadDe(h.Nino.FechaNacimiento) años.
+                                    </MudAlert>
+                                }
 
                                 <div class="d-flex align-center gap-2 flex-wrap mt-2">
                                     <span class="campo-label">Foto del hijo (opcional)</span>
@@ -1561,6 +1570,16 @@ else
     private bool FechaNacimientoPermitida(DateTime? fecha)
         => !fecha.HasValue || EsEdadValida(fecha.Value);
 
+    private bool FechaFueraDeRango(Nino nino)
+        => nino.FechaNacimiento.HasValue && !EsEdadValida(nino.FechaNacimiento.Value);
+
+    private void OnFechaNacimientoChanged(HijoItem h, DateTime? fecha)
+    {
+        h.Nino.FechaNacimiento = fecha;
+        if (fecha.HasValue && !EsEdadValida(fecha.Value))
+            h.Seleccionado = false;
+    }
+
     private bool EsEdadValida(DateTime fecha)
     {
         var edad = EdadHelper.Calcular(fecha, new DateTime(_anioEvento, 1, 1));
@@ -1621,15 +1640,18 @@ else
             case 2:
                 if (!_hijos.Any(h => h.Seleccionado))
                     faltantes.Add("• Marcar al menos un hijo.");
-                else
+
+                foreach (var h in _hijos.Where(h => FechaFueraDeRango(h.Nino)))
                 {
-                    foreach (var h in _hijos.Where(h => h.Seleccionado))
-                    {
-                        if (!DatosBasicosOk(h.Nino))
-                            faltantes.Add($"• {h.Nino.Apellido}, {h.Nino.Nombre}: apellido, nombre, DNI, fecha de nacimiento, sexo y edad válida.");
-                        else if (YaEnTodosSeleccionados(h))
-                            faltantes.Add($"• {h.Nino.Apellido}, {h.Nino.Nombre}: ya está inscripto en todos los contingentes elegidos.");
-                    }
+                    faltantes.Add($"• {h.Nino.Apellido}, {h.Nino.Nombre}: no puede inscribirse; la edad para la colonia es de {EdadMinima} a {EdadMaxima} años (tendría {EdadDe(h.Nino.FechaNacimiento)} años).");
+                }
+
+                foreach (var h in _hijos.Where(h => h.Seleccionado && !FechaFueraDeRango(h.Nino)))
+                {
+                    if (!DatosBasicosOk(h.Nino))
+                        faltantes.Add($"• {h.Nino.Apellido}, {h.Nino.Nombre}: completar apellido, nombre, DNI, fecha de nacimiento y sexo.");
+                    else if (YaEnTodosSeleccionados(h))
+                        faltantes.Add($"• {h.Nino.Apellido}, {h.Nino.Nombre}: ya está inscripto en todos los contingentes elegidos.");
                 }
                 break;
             case 3:
@@ -1708,6 +1730,13 @@ else
 
         foreach (var h in seleccionados)
         {
+            if (FechaFueraDeRango(h.Nino))
+            {
+                _activeStep = 2;
+                await MostrarAvisoAsync("Edad fuera de rango",
+                    $"No se puede inscribir a {h.Nino.Apellido}, {h.Nino.Nombre}: la edad para la colonia es de {EdadMinima} a {EdadMaxima} años y, con la fecha de nacimiento ingresada, tendría {EdadDe(h.Nino.FechaNacimiento)} años.");
+                return;
+            }
             if (!DatosBasicosOk(h.Nino))
             {
                 _activeStep = 2;

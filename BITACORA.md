@@ -155,6 +155,7 @@ Registro de tareas y cambios. Estados: ✅ Hecha · 🟡 En curso · ⏳ Pendien
 | 145 | Comprobante para particulares | ✅ | Búsqueda de la familia por DNI en `Particulares` además de la base sindical; carga inscripciones por `SocioCuil` o `ParticularId`; el POST valida `particularId` y guarda el DNI del titular |
 | 146 | Ficha particular: firma, fotos y PDF | ✅ | La firma se renueva en cada inscripción; foto opcional del titular y de los hijos; descarga de ficha PDF con datos particulares |
 | 147 | Migración y script de migraciones | ✅ | `AddParticularCuilNroSocioAnterior` (CUIL, N° socio anterior e índices por DNI); `scripts/db-migraciones.sql` actualizado a 25 migraciones y con `QUOTED_IDENTIFIER ON`; probado en base temporal desde cero |
+| 148 | Edad particular: validación inmediata | ✅ | Al ingresar una fecha de nacimiento fuera de 4–12 años, el hijo se desmarca solo, el checkbox queda bloqueado y la tarjeta muestra el motivo con la edad calculada; también se informa al intentar avanzar/confirmar |
 | 57 | Título de la app: "SEC Santiago" | ✅ | barra superior con logo |
 
 ---

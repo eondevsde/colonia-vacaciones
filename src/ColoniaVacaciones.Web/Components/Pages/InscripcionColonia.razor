@@ -984,12 +984,28 @@
             ? "Faltan datos para continuar."
             : "Para continuar, completá:\n\n" + string.Join("\n", faltantes);
 
+        var icono = _activeStep switch
+        {
+            0 => Icons.Material.Filled.Badge,
+            1 => Icons.Material.Filled.CalendarMonth,
+            2 => Icons.Material.Filled.ChildCare,
+            3 => IconoFaltanteFicha(),
+            _ => Icons.Material.Filled.ErrorOutline
+        };
+
+        var textoBoton = "Entendido";
+        if (_activeStep == 3)
+        {
+            var etiqueta = EnfocarPrimeraFaltanteFicha();
+            if (!string.IsNullOrEmpty(etiqueta)) textoBoton = $"Volver a {etiqueta}";
+        }
+
         var parametros = new DialogParameters
         {
             ["Mensaje"] = mensaje,
-            ["TextoBoton"] = "Entendido",
+            ["TextoBoton"] = textoBoton,
             ["Color"] = Color.Warning,
-            ["Icono"] = Icons.Material.Filled.ErrorOutline
+            ["Icono"] = icono
         };
 
         await DialogService.ShowAsync<AvisoDialog>("Faltan datos", parametros,
@@ -1021,6 +1037,59 @@
         if (h.Firma is null) faltan.Add("Firma");
 
         return faltan;
+    }
+
+    private string IconoFaltanteFicha()
+    {
+        foreach (var h in _hijos.Where(h => h.Seleccionado))
+        {
+            if (FaltantesFicha(h).Count > 0)
+                return IconoSeccionFaltante(h);
+        }
+        return Icons.Material.Filled.ErrorOutline;
+    }
+
+    private static string IconoSeccionFaltante(HijoForm h)
+    {
+        var faltan = FaltantesFicha(h);
+        if (faltan.Any(f => f.StartsWith("Domicilio"))) return Icons.Material.Filled.Home;
+        if (faltan.Any(f => f.StartsWith("Teléfonos"))) return Icons.Material.Filled.Phone;
+        if (faltan.Any(f => f.StartsWith("Salud"))) return Icons.Material.Filled.MonitorHeart;
+        if (h.Firma is null) return Icons.Material.Filled.Draw;
+        return Icons.Material.Filled.ErrorOutline;
+    }
+
+    private static string EtiquetaSeccionFaltante(HijoForm h)
+    {
+        var faltan = FaltantesFicha(h);
+        if (faltan.Any(f => f.StartsWith("Domicilio"))) return "Domicilio";
+        if (faltan.Any(f => f.StartsWith("Teléfonos"))) return "Teléfonos";
+        if (faltan.Any(f => f.StartsWith("Salud"))) return "Salud";
+        if (h.Firma is null) return "Firma";
+        return "";
+    }
+
+    /// <summary>Expande el primer niño con ficha incompleta y abre la primera sección que falta.</summary>
+    private string EnfocarPrimeraFaltanteFicha()
+    {
+        foreach (var h in _hijos.Where(h => h.Seleccionado))
+        {
+            if (FaltantesFicha(h).Count == 0) continue;
+
+            var etiqueta = EtiquetaSeccionFaltante(h);
+            if (string.IsNullOrEmpty(etiqueta)) continue;
+
+            h.Expandido = true;
+            h.SeccionFicha = etiqueta switch
+            {
+                "Domicilio" => 0,
+                "Teléfonos" => 1,
+                "Salud" => 2,
+                _ => 3
+            };
+            return etiqueta;
+        }
+        return "";
     }
 
     private async Task<IEnumerable<Barrio>> BuscarBarrio(string value, CancellationToken ct)
@@ -1246,12 +1315,13 @@
             var mensaje = "Para poder firmar la ficha, primero completá:\n\n• "
                           + string.Join("\n• ", faltantes);
 
+            var etiqueta = EtiquetaSeccionFaltante(h);
             var aviso = new DialogParameters
             {
                 ["Mensaje"] = mensaje,
-                ["TextoBoton"] = "Entendido",
+                ["TextoBoton"] = string.IsNullOrEmpty(etiqueta) ? "Entendido" : $"Volver a {etiqueta}",
                 ["Color"] = Color.Warning,
-                ["Icono"] = Icons.Material.Filled.ErrorOutline
+                ["Icono"] = IconoSeccionFaltante(h)
             };
 
             await DialogService.ShowAsync<AvisoDialog>("Faltan datos para firmar", aviso,

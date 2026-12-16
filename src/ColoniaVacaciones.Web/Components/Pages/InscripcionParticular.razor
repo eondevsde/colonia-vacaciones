@@ -1702,6 +1702,57 @@ else
         return faltan;
     }
 
+    private string IconoFaltanteFicha()
+    {
+        foreach (var h in _hijos.Where(h => h.Seleccionado))
+        {
+            if (!FichaCompleta(h))
+                return IconoSeccionFaltante(h);
+        }
+        return Icons.Material.Filled.ErrorOutline;
+    }
+
+    private string IconoSeccionFaltante(HijoItem h)
+    {
+        if (!DomicilioOk(h)) return Icons.Material.Filled.Home;
+        if (!TelefonosOk(h)) return Icons.Material.Filled.Phone;
+        if (!SaludOk(h)) return Icons.Material.Filled.MonitorHeart;
+        if (h.Nino.Firma is null) return Icons.Material.Filled.Draw;
+        return Icons.Material.Filled.ErrorOutline;
+    }
+
+    private string EtiquetaSeccionFaltante(HijoItem h)
+    {
+        if (!DomicilioOk(h)) return "Domicilio";
+        if (!TelefonosOk(h)) return "Teléfonos";
+        if (!SaludOk(h)) return "Salud";
+        if (h.Nino.Firma is null) return "Firma";
+        return "";
+    }
+
+    /// <summary>Expande el primer niño con ficha incompleta y abre la primera sección que falta.</summary>
+    private string EnfocarPrimeraFaltanteFicha()
+    {
+        foreach (var h in _hijos.Where(h => h.Seleccionado))
+        {
+            if (FichaCompleta(h)) continue;
+
+            var etiqueta = EtiquetaSeccionFaltante(h);
+            if (string.IsNullOrEmpty(etiqueta)) continue;
+
+            h.Expandido = true;
+            h.SeccionFicha = etiqueta switch
+            {
+                "Domicilio" => 0,
+                "Teléfonos" => 1,
+                "Salud" => 2,
+                _ => 3
+            };
+            return etiqueta;
+        }
+        return "";
+    }
+
     private bool DomicilioOk(HijoItem h)
         => !string.IsNullOrWhiteSpace(h.Nino.Calle)
            && (h.BarrioSel is not null || !string.IsNullOrWhiteSpace(h.Nino.Barrio));
@@ -1728,8 +1779,11 @@ else
             else if (!TelefonosOk(h)) h.SeccionFicha = 1;
             else h.SeccionFicha = 2;
 
+            var etiqueta = EtiquetaSeccionFaltante(h);
             await MostrarAvisoAsync("Faltan datos para firmar",
-                "Para poder firmar la ficha, primero completá:\n\n• " + string.Join("\n• ", faltantes));
+                "Para poder firmar la ficha, primero completá:\n\n• " + string.Join("\n• ", faltantes),
+                icono: IconoSeccionFaltante(h),
+                textoBoton: string.IsNullOrEmpty(etiqueta) ? "Entendido" : $"Volver a {etiqueta}");
             return;
         }
 
@@ -1744,14 +1798,14 @@ else
         }
     }
 
-    private async Task MostrarAvisoAsync(string titulo, string mensaje, Color? color = null)
+    private async Task MostrarAvisoAsync(string titulo, string mensaje, Color? color = null, string? icono = null, string? textoBoton = null)
     {
         var parametros = new DialogParameters
         {
             ["Mensaje"] = mensaje,
-            ["TextoBoton"] = "Entendido",
+            ["TextoBoton"] = textoBoton ?? "Entendido",
             ["Color"] = color ?? Color.Warning,
-            ["Icono"] = Icons.Material.Filled.ErrorOutline
+            ["Icono"] = icono ?? Icons.Material.Filled.ErrorOutline
         };
         await DialogService.ShowAsync<AvisoDialog>(titulo, parametros,
             new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true });
@@ -1872,7 +1926,21 @@ else
         var mensaje = faltantes.Count == 0
             ? "Faltan datos para continuar."
             : "Para continuar, completá:\n\n" + string.Join("\n", faltantes);
-        await MostrarAvisoAsync("Faltan datos", mensaje);
+        var icono = _activeStep switch
+        {
+            0 => Icons.Material.Filled.Badge,
+            1 => Icons.Material.Filled.CalendarMonth,
+            2 => Icons.Material.Filled.ChildCare,
+            3 => IconoFaltanteFicha(),
+            _ => Icons.Material.Filled.ErrorOutline
+        };
+        var textoBoton = "Entendido";
+        if (_activeStep == 3)
+        {
+            var etiqueta = EnfocarPrimeraFaltanteFicha();
+            if (!string.IsNullOrEmpty(etiqueta)) textoBoton = $"Volver a {etiqueta}";
+        }
+        await MostrarAvisoAsync("Faltan datos", mensaje, icono: icono, textoBoton: textoBoton);
     }
 
     private decimal PrecioUnitario(ContingenteCupo c)
@@ -2230,7 +2298,8 @@ else
     {
         if (h.Nino.Firma is null)
         {
-            await MostrarAvisoAsync("Falta la firma", "Primero tenés que firmar la ficha. Después podés descargarla.");
+            await MostrarAvisoAsync("Falta la firma", "Primero tenés que firmar la ficha. Después podés descargarla.",
+                icono: Icons.Material.Filled.Draw);
             h.SeccionFicha = 3;
             return;
         }

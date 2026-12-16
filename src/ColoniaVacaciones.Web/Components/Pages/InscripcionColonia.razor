@@ -312,7 +312,7 @@
                 {
                     <div class="hint-banner hint-compacta">
                         <MudIcon Icon="@Icons.Material.Filled.MedicalServices" Size="Size.Small" />
-                        <span>Completar la ficha de cada niño</span>
+                        <span>Completá las pestañas Domicilio, Teléfonos, Salud y Firma.</span>
                     </div>
                 <MudExpansionPanels MultiExpansion="true" Class="ficha-panels">
                     @foreach (var h in seleccionados)
@@ -419,11 +419,6 @@
                                         </MudItem>
 
                                     </MudGrid>
-                                    <div class="ficha-nav">
-                                        <span></span>
-                                        <MudButton Variant="Variant.Filled" Color="Color.Primary" EndIcon="@Icons.Material.Filled.ArrowForward"
-                                                   OnClick="@(() => h.SeccionFicha = 1)">Continuar a Teléfonos</MudButton>
-                                    </div>
                                     }
 
                                     @if (h.SeccionFicha == 1)
@@ -442,12 +437,6 @@
                                                           Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Woman" />
                                         </MudItem>
                                     </MudGrid>
-                                    <div class="ficha-nav">
-                                        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ArrowBack"
-                                                   OnClick="@(() => h.SeccionFicha = 0)">Anterior</MudButton>
-                                        <MudButton Variant="Variant.Filled" Color="Color.Primary" EndIcon="@Icons.Material.Filled.ArrowForward"
-                                                   OnClick="@(() => h.SeccionFicha = 2)">Continuar a Salud</MudButton>
-                                    </div>
                                     }
 
                                     @if (h.SeccionFicha == 2)
@@ -554,12 +543,6 @@
                                         </MudItem>
 
                                     </MudGrid>
-                                    <div class="ficha-nav">
-                                        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ArrowBack"
-                                                   OnClick="@(() => h.SeccionFicha = 1)">Anterior</MudButton>
-                                        <MudButton Variant="Variant.Filled" Color="Color.Primary" EndIcon="@Icons.Material.Filled.ArrowForward"
-                                                   OnClick="@(() => h.SeccionFicha = 3)">Continuar a Firma</MudButton>
-                                    </div>
                                     }
 
                                     @if (h.SeccionFicha == 3)
@@ -600,11 +583,6 @@
                                             </MudButton>
                                         </div>
 
-                                        <div class="ficha-nav">
-                                            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ArrowBack"
-                                                       OnClick="@(() => h.SeccionFicha = 2)">Anterior</MudButton>
-                                            <span></span>
-                                        </div>
                                     }
                                 
                             </ChildContent>

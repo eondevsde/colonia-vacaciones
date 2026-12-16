@@ -501,7 +501,7 @@ else
                     {
                         <div class="hint-banner hint-compacta">
                             <MudIcon Icon="@Icons.Material.Filled.MedicalServices" Size="Size.Small" />
-                            <span>Completar la ficha de cada hijo</span>
+                            <span>Completá las pestañas Domicilio, Teléfonos, Salud y Firma.</span>
                         </div>
 
                         <MudExpansionPanels MultiExpansion="true" Class="ficha-panels">
@@ -579,10 +579,6 @@ else
                                                 </MudItem>
                                                 <MudItem xs="12"><MudTextField @bind-Value="h.Nino.Referencia" Label="Referencia" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
                                             </MudGrid>
-                                            <div class="ficha-nav">
-                                                <span></span>
-                                                <MudButton Variant="Variant.Filled" Color="Color.Primary" EndIcon="@Icons.Material.Filled.ArrowForward" OnClick="@(() => h.SeccionFicha = 1)">Continuar a Teléfonos</MudButton>
-                                            </div>
                                         }
 
                                         @if (h.SeccionFicha == 1)
@@ -595,10 +591,6 @@ else
                                                 <MudItem xs="12" sm="6"><MudTextField @bind-Value="h.Nino.TelefonoPadre" Label="Teléfono de contacto" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Phone" /></MudItem>
                                                 <MudItem xs="12" sm="6"><MudTextField @bind-Value="h.Nino.TelefonoMadre" Label="Teléfono alternativo (opcional)" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Phone" /></MudItem>
                                             </MudGrid>
-                                            <div class="ficha-nav">
-                                                <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ArrowBack" OnClick="@(() => h.SeccionFicha = 0)">Anterior</MudButton>
-                                                <MudButton Variant="Variant.Filled" Color="Color.Primary" EndIcon="@Icons.Material.Filled.ArrowForward" OnClick="@(() => h.SeccionFicha = 2)">Continuar a Salud</MudButton>
-                                            </div>
                                         }
 
                                         @if (h.SeccionFicha == 2)
@@ -661,10 +653,6 @@ else
                                                     </div>
                                                 </MudItem>
                                             </MudGrid>
-                                            <div class="ficha-nav">
-                                                <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ArrowBack" OnClick="@(() => h.SeccionFicha = 1)">Anterior</MudButton>
-                                                <MudButton Variant="Variant.Filled" Color="Color.Primary" EndIcon="@Icons.Material.Filled.ArrowForward" OnClick="@(() => h.SeccionFicha = 3)">Continuar a Firma</MudButton>
-                                            </div>
                                         }
 
                                         @if (h.SeccionFicha == 3)
@@ -698,10 +686,6 @@ else
                                                 <MudButton Variant="Variant.Outlined" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.PictureAsPdf" OnClick="@(() => DescargarPdfAsync(h))">
                                                     Descargar ficha
                                                 </MudButton>
-                                            </div>
-                                            <div class="ficha-nav">
-                                                <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ArrowBack" OnClick="@(() => h.SeccionFicha = 2)">Anterior</MudButton>
-                                                <span></span>
                                             </div>
                                         }
                                     </ChildContent>

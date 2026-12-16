@@ -3,6 +3,10 @@
 <MudDialog>
     <DialogContent>
         <MudText Typo="Typo.body2" Class="mb-2">Firmá dentro del recuadro con el dedo o el mouse.</MudText>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2">@_error</MudAlert>
+        }
         <canvas id="firma-canvas" width="480" height="150"
                 style="width:100%; height:150px; border:1.5px dashed #7DD3FC; border-radius:14px; background:#fff; touch-action:none; display:block;"></canvas>
     </DialogContent>
@@ -15,6 +19,7 @@
 
 @code {
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    private string? _error;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -22,12 +27,23 @@
             await Js.InvokeVoidAsync("firma.setup", "firma-canvas");
     }
 
-    private async Task Limpiar() => await Js.InvokeVoidAsync("firma.limpiar", "firma-canvas");
+    private async Task Limpiar()
+    {
+        _error = null;
+        await Js.InvokeVoidAsync("firma.limpiar", "firma-canvas");
+    }
 
     private void Cancelar() => MudDialog.Cancel();
 
     private async Task Guardar()
     {
+        if (await Js.InvokeAsync<bool>("firma.estaVacia", "firma-canvas"))
+        {
+            _error = "Primero firmá dentro del recuadro.";
+            StateHasChanged();
+            return;
+        }
+
         var dataUrl = await Js.InvokeAsync<string?>("firma.toDataUrl", "firma-canvas");
         if (string.IsNullOrEmpty(dataUrl))
         {

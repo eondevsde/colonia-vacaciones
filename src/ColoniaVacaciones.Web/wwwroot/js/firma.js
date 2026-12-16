@@ -56,7 +56,19 @@ window.firma = (function () {
         return canvas ? canvas.toDataURL('image/jpeg', 0.7) : null;
     }
 
-    return { setup, limpiar, toDataUrl };
+    function estaVacia(id) {
+        const canvas = getCanvas(id);
+        if (!canvas) return true;
+
+        const c = canvas.getContext('2d');
+        const data = c.getImageData(0, 0, canvas.width, canvas.height).data;
+        for (let i = 0; i < data.length; i += 4) {
+            if (data[i] < 245 || data[i + 1] < 245 || data[i + 2] < 245) return false;
+        }
+        return true;
+    }
+
+    return { setup, limpiar, toDataUrl, estaVacia };
 })();
 
 window.descargarArchivo = function (nombre, base64, mime) {

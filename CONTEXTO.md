@@ -281,6 +281,7 @@ PUBLICACION.md                       # guía de publicación IIS
 41. Formulario particular simplificado para celular: titular con 6 campos visibles (apellido, nombre, DNI, teléfono, calle y barrio); el resto queda en **Más datos (opcional)**. Teléfono de contacto + alternativo, ficha del niño con un contacto y fallback de última ficha de colonia anterior cuando no hay legajo ni Particular.
 42. Formularios públicos (particular y socio): un único par **Anterior / Siguiente** al pie; se quitaron los botones internos de cada sección de la ficha. Las secciones Domicilio, Teléfonos, Salud y Firma se navegan con las pestañas y así se indica en el encabezado del paso Ficha.
 43. Modal **Faltan datos**: icono de la sección faltante y botón **Volver a [Domicilio/Teléfonos/Salud/Firma]**; al cerrarlo, la ficha se enfoca en el primer niño incompleto y en esa sección.
+44. Diálogo de firma: si se intenta firmar sin trazo, muestra el aviso “Primero firmá dentro del recuadro.” y permanece abierto; al dibujar y firmar, guarda y cierra.
 
 ---
 

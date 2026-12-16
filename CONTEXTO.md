@@ -171,7 +171,8 @@ PUBLICACION.md                       # guía de publicación IIS
 - [x] **Inscripción pública (socio)**: `/inscripcion-colonia/formulario` es **anónima**; sin login muestra solo el título "Inscripción Colonia de Vacaciones 2027" y el formulario (sin hero, sin tarjetas de contingentes, sin menú ni botones de administración). Al confirmar muestra "Inscripción registrada - falta el pago en la sede (Entre Ríos 235)". CSS mobile-first.
 - [x] **Cobros pendientes** (`/inscripcion` → solapa): recepción ve todas las inscripciones impagas (niño, DNI, titular, contingente, monto) y cobra con su caja; emite recibo.
 - [x] **Comprobante de transferencia**: el socio puede adjuntarlo al terminar la inscripción **o después** desde `/inscripcion-colonia/comprobante` (busca por DNI, lista las inscripciones pendientes y sube un PDF/imagen de hasta 8 MB que cubre las seleccionadas). Se guarda en `ComprobantesPago` y el cajero lo ve con **"Ver comprobante"** en "Cobros pendientes" (`/api/comprobantes/{id}`, con autorización).
-- [x] Migraciones aplicadas (25) — ver §9.
+- [x] **Excepciones de edad (solo Admin/Cargador)** en `/inscripcion`: la edad se mide al inicio del contingente. Se puede autorizar a un niño de 3 años que cumple 4 dentro del período del contingente (se asigna al grupo de 4) y a uno de 13 años (grupo de 12). El Cargador solicita y cualquier Admin autoriza; hay pestaña **Autorizaciones de edad** con estado y auditoría. Los formularios públicos no muestran estas opciones.
+- [x] Migraciones aplicadas (26) — ver §9.
 
 ### ⏳ Pendiente / conocido
 - [ ] **Regla de firewall** TCP 5032 para acceso desde la LAN (requiere admin).
@@ -179,7 +180,7 @@ PUBLICACION.md                       # guía de publicación IIS
 - [ ] Typo pendiente en barrio `573 SAN FERNADO`.
 - [ ] Ruta: la hoja de ruta usa nombre de minibús/chofer en `-` (no toma el minibús asignado por zona todavía).
 - [ ] Las distancias OSRM son del servidor público demo (rate-limit); si falla, cae a distancia recta.
-- [ ] Aplicar `AddParticularCuilNroSocioAnterior` en producción y publicar el flujo de particulares.
+- [ ] Aplicar `AddParticularCuilNroSocioAnterior` y `AddAutorizacionEdad` en producción y publicar el flujo de particulares y las excepciones de edad.
 
 ---
 
@@ -193,12 +194,13 @@ PUBLICACION.md                       # guía de publicación IIS
 6. **Cobro**: el cobro requiere caja abierta **si se cobra en el momento**; si no hay caja, la inscripción se registra igual y queda **pendiente de pago**. La forma de pago (Efectivo/Transferencia) se elige al cobrar.
 7. **Duplicados**: un niño no se inscribe dos veces en el mismo contingente; si ya está, se avisa y no se cobra. El control es **por niño + contingente** (puede inscribirse a otro hermano otro día, o el mismo niño a otro contingente).
 8. **Estados de pago**: `Inscripcion.EstadoPago` = Pendiente / Pagado (+ `FechaPago`). Se puede inscribir sin pagar; luego se cobra desde `Inscripción de niños` (`/inscripcion`) con el botón **Cobrar**.
+9. **Edad en inscripción interna**: se evalúa al inicio del contingente. Los casos excepcionales son (a) 3 años al inicio que cumple 4 dentro del período del contingente y (b) 13 años al inicio en el grupo de 12. Solo Admin/Cargador; el Cargador solicita autorización y cualquier Admin puede autorizarla. Los formularios públicos no muestran estas opciones.
 
 ---
 
 ## 9. Migraciones (en orden)
 
-`InitialCreate`, `AddBarrioNino`, `AddGrupoEdad`, `AddFichaMedicaNino`, `AddPrecioContingente`, `AddDomicilioTelefonosNino`, `AddFichaMedicaSiNoNino`, `AddFirmaNino`, `AddBarrioIdNino`, `AddCoordenadasNino`, `AddLocalidadNino`, `AddCaja`, `AddFotoParticularTalla`, `AddPrecioParticularContingente`, `AddFormaPagoMovimiento`, `AddEstadoPagoInscripcion`, `AddExcepcionInscripcion`, `AddTiposExcepcionYDiscapacidad`, `AddEventoContingenteMovimiento`, `AddDniNroSocioMovimiento`, `AddComprobantePago`, `MedicacionHorarioDosis`, `UsaAnteojos`, `MovimientoComprobantePago`, `AddParticularCuilNroSocioAnterior`.
+`InitialCreate`, `AddBarrioNino`, `AddGrupoEdad`, `AddFichaMedicaNino`, `AddPrecioContingente`, `AddDomicilioTelefonosNino`, `AddFichaMedicaSiNoNino`, `AddFirmaNino`, `AddBarrioIdNino`, `AddCoordenadasNino`, `AddLocalidadNino`, `AddCaja`, `AddFotoParticularTalla`, `AddPrecioParticularContingente`, `AddFormaPagoMovimiento`, `AddEstadoPagoInscripcion`, `AddExcepcionInscripcion`, `AddTiposExcepcionYDiscapacidad`, `AddEventoContingenteMovimiento`, `AddDniNroSocioMovimiento`, `AddComprobantePago`, `MedicacionHorarioDosis`, `UsaAnteojos`, `MovimientoComprobantePago`, `AddParticularCuilNroSocioAnterior`, `AddAutorizacionEdad`.
 
 ---
 
@@ -262,6 +264,7 @@ PUBLICACION.md                       # guía de publicación IIS
 29. Inscripción pública de particulares en `/inscripcion-colonia/particular`: redirección desde el formulario de socios para titulares no activos; búsqueda y reutilización de `Particular` y `Nino` por DNI; toma de hijos de ex socios (incluidos inactivos) y alta manual; misma ficha que socio; firma por inscripción; precio particular; persistencia para próximas contingencias.
 30. Comprobante público para particulares: búsqueda por DNI en la tabla de particulares, carga por `SocioCuil` o `ParticularId` y validación del `particularId` en el POST; se guarda el DNI del titular.
 31. Migración `AddParticularCuilNroSocioAnterior`, índices por DNI y `scripts/db-migraciones.sql` actualizado a 25 migraciones con `QUOTED_IDENTIFIER ON`, probado en una base temporal.
+32. Excepciones de edad para inscripciones internas: edad al inicio del contingente, casos 3→4 dentro del período y 13→grupo 12, solicitud del Cargador, autorización de cualquier Admin, pestaña de autorizaciones, entidad `AutorizacionEdad`, vínculo con la inscripción y migración `AddAutorizacionEdad`.
 
 ---
 
@@ -271,7 +274,7 @@ PUBLICACION.md                       # guía de publicación IIS
 2. Ejecutar la app con el comando de §3 y verificar que responde en `http://localhost:5032`.
 3. Revisar la sección **⏳ Pendiente** (§7) para elegir la próxima tarea.
 4. Para tocar la ficha PDF: `Services/FichaPdfService.cs`.
-5. Para el flujo de inscripción: `Components/Pages/InscripcionColonia.razor` (socio) y `Components/Pages/InscripcionParticular.razor` (particular).
+5. Para el flujo de inscripción: `Components/Pages/InscripcionColonia.razor` (público socio), `Components/Pages/InscripcionParticular.razor` (público particular) y `Components/Pages/Inscripcion.razor` + `Dialogs/InscripcionDialog.razor` (inscripción interna con excepciones de edad).
 6. Si se agrega una entidad/campo: crear migración con `dotnet ef migrations add <Nombre> --context ApplicationDbContext -o Data\Migrations` + `dotnet ef database update --context ApplicationDbContext`.
 
 ---
@@ -281,7 +284,7 @@ PUBLICACION.md                       # guía de publicación IIS
 ```
 scripts/
   publicar.ps1                # publish Release + ZIP normal y autocontenido (-Autocontenido)
-db-migraciones.sql          # crea ColoniaVacaciones si no existe + 25 migraciones (idempotente)
+db-migraciones.sql          # crea ColoniaVacaciones si no existe + 26 migraciones (idempotente)
   evento-2027.sql             # crea Evento 2027 + 2 contingencias (idempotente)
   blanquear-inscripciones.sql # borra solo inscripciones/cajas/comprobantes/niños (@Confirmar=0)
   README-PUBLICACION.md       # guía IIS + SQL + certificado + blanqueo

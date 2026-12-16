@@ -156,6 +156,8 @@ Registro de tareas y cambios. Estados: ✅ Hecha · 🟡 En curso · ⏳ Pendien
 | 146 | Ficha particular: firma, fotos y PDF | ✅ | La firma se renueva en cada inscripción; foto opcional del titular y de los hijos; descarga de ficha PDF con datos particulares |
 | 147 | Migración y script de migraciones | ✅ | `AddParticularCuilNroSocioAnterior` (CUIL, N° socio anterior e índices por DNI); `scripts/db-migraciones.sql` actualizado a 25 migraciones y con `QUOTED_IDENTIFIER ON`; probado en base temporal desde cero |
 | 148 | Edad particular: validación inmediata | ✅ | Al ingresar una fecha de nacimiento fuera de 4–12 años, el hijo se desmarca solo, el checkbox queda bloqueado y la tarjeta muestra el motivo con la edad calculada; también se informa al intentar avanzar/confirmar |
+| 149 | Excepciones de edad en inscripción interna | ✅ | Edad calculada al inicio del contingente elegido. Caso 1: 3 años que cumple 4 dentro del período del contingente (grupo 4/5). Caso 2: 13 años en el grupo 10/11/12. Solo visible para Admin/Cargador |
+| 150 | Solicitud y autorización de excepciones de edad | ✅ | El Cargador solicita desde el diálogo de inscripción; cualquier Admin autoriza (también puede autorizar directamente). Pestaña **Autorizaciones de edad** con estado, auditoría y acciones; migración `AddAutorizacionEdad`, entidad y vínculo con la inscripción. `db-migraciones.sql` actualizado a 26 y probado en base temporal. Probado con Cargador y Admin y con fechas dentro/fuera de la segunda contingencia |
 | 57 | Título de la app: "SEC Santiago" | ✅ | barra superior con logo |
 
 ---

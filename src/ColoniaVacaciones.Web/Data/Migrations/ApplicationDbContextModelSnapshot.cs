@@ -87,6 +87,80 @@ namespace ColoniaVacaciones.Web.Data.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("ColoniaVacaciones.Web.Domain.AutorizacionEdad", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ContingenteId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EdadAlInicio")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Estado")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EventoId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("FechaNacimiento")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaResolucion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FechaSolicitud")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("NinoApellido")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("NinoDni")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("NinoId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("NinoNombre")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Observaciones")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ResueltoPorNombre")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ResueltoPorUserId")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SolicitadoPorNombre")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("SolicitadoPorUserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Tipo")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContingenteId");
+
+                    b.HasIndex("NinoId");
+
+                    b.HasIndex("EventoId", "ContingenteId", "Estado");
+
+                    b.ToTable("AutorizacionesEdad");
+                });
+
             modelBuilder.Entity("ColoniaVacaciones.Web.Domain.Barrio", b =>
                 {
                     b.Property<int>("Id")
@@ -425,6 +499,9 @@ namespace ColoniaVacaciones.Web.Data.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int?>("AutorizacionEdadId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("ComprobantePagoId")
                         .HasColumnType("int");
 
@@ -490,6 +567,8 @@ namespace ColoniaVacaciones.Web.Data.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AutorizacionEdadId");
 
                     b.HasIndex("ComprobantePagoId");
 
@@ -1064,6 +1143,32 @@ namespace ColoniaVacaciones.Web.Data.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("ColoniaVacaciones.Web.Domain.AutorizacionEdad", b =>
+                {
+                    b.HasOne("ColoniaVacaciones.Web.Domain.Contingente", "Contingente")
+                        .WithMany()
+                        .HasForeignKey("ContingenteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ColoniaVacaciones.Web.Domain.Evento", "Evento")
+                        .WithMany()
+                        .HasForeignKey("EventoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ColoniaVacaciones.Web.Domain.Nino", "Nino")
+                        .WithMany()
+                        .HasForeignKey("NinoId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Contingente");
+
+                    b.Navigation("Evento");
+
+                    b.Navigation("Nino");
+                });
+
             modelBuilder.Entity("ColoniaVacaciones.Web.Domain.ComprobantePago", b =>
                 {
                     b.HasOne("ColoniaVacaciones.Web.Domain.Evento", "Evento")
@@ -1124,6 +1229,11 @@ namespace ColoniaVacaciones.Web.Data.Migrations
 
             modelBuilder.Entity("ColoniaVacaciones.Web.Domain.Inscripcion", b =>
                 {
+                    b.HasOne("ColoniaVacaciones.Web.Domain.AutorizacionEdad", "AutorizacionEdad")
+                        .WithMany()
+                        .HasForeignKey("AutorizacionEdadId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("ColoniaVacaciones.Web.Domain.ComprobantePago", "ComprobantePago")
                         .WithMany("Inscripciones")
                         .HasForeignKey("ComprobantePagoId")
@@ -1155,6 +1265,8 @@ namespace ColoniaVacaciones.Web.Data.Migrations
                         .WithMany()
                         .HasForeignKey("TipoExcepcionId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("AutorizacionEdad");
 
                     b.Navigation("ComprobantePago");
 

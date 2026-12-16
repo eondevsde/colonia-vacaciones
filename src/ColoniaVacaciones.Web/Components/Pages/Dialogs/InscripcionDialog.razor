@@ -1,12 +1,16 @@
 @using ColoniaVacaciones.Web.Domain
 @using ColoniaVacaciones.Web.Models
 @using ColoniaVacaciones.Web.Services
+@using System.Security.Claims
+@inject AuthenticationStateProvider AuthState
+@inject AutorizacionEdadService Autorizaciones
+@inject ISnackbar Snackbar
 
 <MudDialog>
     <DialogContent>
         <MudGrid>
             <MudItem xs="12">
-                <MudSelect @bind-Value="_datos.ContingenteId" T="int" Label="Contingente" Variant="Variant.Outlined" Margin="Margin.Dense" Required="true">
+                <MudSelect Value="_datos.ContingenteId" ValueChanged="@OnContingenteChanged" T="int" Label="Contingente" Variant="Variant.Outlined" Margin="Margin.Dense" Required="true">
                     @foreach (var c in Contingentes)
                     {
                         <MudSelectItem T="int" Value="@c.Id">@c.Nombre (@c.FechaInicio.ToShortDateString() al @c.FechaFin.ToShortDateString())</MudSelectItem>
@@ -14,8 +18,84 @@
                 </MudSelect>
             </MudItem>
             <MudItem xs="12">
-                <MudText Typo="Typo.body2" Color="Color.Primary">@GrupoTexto()</MudText>
+                <MudText Typo="Typo.body2" Color="@ColorGrupo">@GrupoTexto()</MudText>
             </MudItem>
+
+            @if (_evaluacion?.Resultado == ResultadoEdadColonia.RequiereAutorizacion)
+            {
+                <MudItem xs="12">
+                    <MudAlert Severity="Severity.Warning" Dense="true">
+                        @MensajeExcepcion()
+                    </MudAlert>
+                </MudItem>
+                <MudItem xs="12">
+                    @if (_autorizacion is not null)
+                    {
+                        <MudAlert Severity="Severity.Success" Dense="true">
+                            Inscripción autorizada por <b>@_autorizacion.ResueltoPorNombre</b>
+                            @if (_autorizacion.FechaResolucion is not null)
+                            {
+                                <span> el @_autorizacion.FechaResolucion.Value.ToString("dd/MM/yyyy HH:mm")</span>
+                            }.
+                        </MudAlert>
+                    }
+                    else if (_pendiente is not null)
+                    {
+                        <MudAlert Severity="Severity.Info" Dense="true">
+                            Solicitud pendiente de autorización, pedida por <b>@_pendiente.SolicitadoPorNombre</b>
+                            el @_pendiente.FechaSolicitud.ToString("dd/MM/yyyy HH:mm").
+                            Un usuario Admin debe aprobarla.
+                        </MudAlert>
+                    }
+                    else if (_ultimaRechazada is not null)
+                    {
+                        <MudAlert Severity="Severity.Error" Dense="true">
+                            La última solicitud fue rechazada por <b>@_ultimaRechazada.ResueltoPorNombre</b>
+                            @if (_ultimaRechazada.FechaResolucion is not null)
+                            {
+                                <span> el @_ultimaRechazada.FechaResolucion.Value.ToString("dd/MM/yyyy HH:mm")</span>
+                            }.
+                            Podés solicitar una nueva autorización.
+                        </MudAlert>
+                    }
+
+                    @if (_autorizacion is null)
+                    {
+                        <div class="d-flex flex-wrap gap-2 mt-2">
+                            @if (_esAdmin)
+                            {
+                                <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                                           StartIcon="@Icons.Material.Filled.Verified"
+                                           OnClick="OnAutorizarAdminAsync" Disabled="_procesando">
+                                    @(_pendiente is not null ? "Autorizar solicitud" : "Autorizar esta excepción")
+                                </MudButton>
+                            }
+                            else if (_pendiente is null)
+                            {
+                                <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                                           StartIcon="@Icons.Material.Filled.Send"
+                                           OnClick="SolicitarAutorizacionAsync" Disabled="_procesando">
+                                    @(_ultimaRechazada is null ? "Solicitar autorización" : "Solicitar nuevamente")
+                                </MudButton>
+                            }
+
+                            <MudButton Variant="Variant.Outlined" Color="Color.Default"
+                                       StartIcon="@Icons.Material.Filled.Refresh"
+                                       OnClick="ActualizarEstadoAsync" Disabled="_procesando">
+                                Actualizar estado
+                            </MudButton>
+                        </div>
+                    }
+
+                    @if (!_esAdmin && _pendiente is not null)
+                    {
+                        <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-2">
+                            Cuando un Admin la autorice, tocá <b>Actualizar estado</b> o volvé a abrir la inscripción.
+                        </MudText>
+                    }
+                </MudItem>
+            }
+
             <MudItem xs="12" sm="6">
                 <MudSelect @bind-Value="_datos.Estado" Label="Estado" Variant="Variant.Outlined" Margin="Margin.Dense">
                     <MudSelectItem Value="@(EstadoInscripcion.Pendiente)">Pendiente</MudSelectItem>
@@ -65,7 +145,7 @@
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="Cancelar">Cancelar</MudButton>
-        <MudButton Color="Color.Primary" OnClick="Guardar" Disabled="@(_datos.ContingenteId == 0)">Inscribir</MudButton>
+        <MudButton Color="Color.Primary" OnClick="Guardar" Disabled="@(!PuedeInscribir)">Inscribir</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -74,26 +154,197 @@
     [Parameter] public List<Contingente> Contingentes { get; set; } = new();
     [Parameter] public List<Enfermedad> Enfermedades { get; set; } = new();
     [Parameter] public List<GrupoEdad> GruposEdad { get; set; } = new();
-    [Parameter] public DateTime? FechaNacimiento { get; set; }
+    [Parameter] public DatosNinoAutorizacion NinoDatos { get; set; } = new();
+    [Parameter] public int EventoId { get; set; }
 
     private InscripcionDatos _datos = new();
+    private bool _esAdmin;
+    private string _usuarioId = "";
+    private string _usuarioNombre = "";
+    private EvaluacionEdadColonia? _evaluacion;
+    private AutorizacionEdad? _autorizacion;
+    private AutorizacionEdad? _pendiente;
+    private AutorizacionEdad? _ultimaRechazada;
+    private bool _procesando;
 
-    private void Cancelar() => MudDialog.Cancel();
-    private void Guardar() => MudDialog.Close(DialogResult.Ok(_datos));
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarUsuarioAsync();
+    }
+
+    private async Task CargarUsuarioAsync()
+    {
+        var auth = await AuthState.GetAuthenticationStateAsync();
+        _esAdmin = auth.User.IsInRole("Admin");
+        _usuarioId = auth.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "";
+        _usuarioNombre = auth.User.Identity?.Name ?? "";
+    }
+
+    private Color ColorGrupo => _evaluacion?.Resultado switch
+    {
+        ResultadoEdadColonia.EnRango => Color.Primary,
+        ResultadoEdadColonia.RequiereAutorizacion => Color.Warning,
+        ResultadoEdadColonia.FueraDeRango => Color.Error,
+        _ => Color.Default
+    };
+
+    private async Task OnContingenteChanged(int contingenteId)
+    {
+        _datos.ContingenteId = contingenteId;
+        await ActualizarEstadoEdadAsync();
+    }
+
+    private async Task ActualizarEstadoEdadAsync()
+    {
+        _evaluacion = null;
+        _autorizacion = null;
+        _pendiente = null;
+        _ultimaRechazada = null;
+
+        var contingente = Contingentes.FirstOrDefault(c => c.Id == _datos.ContingenteId);
+        if (contingente is null) return;
+
+        _evaluacion = ReglaEdadColonia.Evaluar(NinoDatos.FechaNacimiento, contingente, GruposEdad);
+        if (_evaluacion.Resultado != ResultadoEdadColonia.RequiereAutorizacion
+            || _evaluacion.TipoExcepcion is null)
+            return;
+
+        var tipo = _evaluacion.TipoExcepcion.Value;
+        _autorizacion = await Autorizaciones.BuscarAutorizadaAsync(EventoId, contingente.Id, NinoDatos, tipo);
+        if (_autorizacion is not null) return;
+
+        _pendiente = await Autorizaciones.BuscarPendienteAsync(EventoId, contingente.Id, NinoDatos, tipo);
+        if (_pendiente is null)
+            _ultimaRechazada = await Autorizaciones.BuscarUltimaRechazadaAsync(EventoId, contingente.Id, NinoDatos, tipo);
+    }
+
+    private bool PuedeInscribir => _evaluacion is not null && PuedeInscribirCon(_evaluacion);
+
+    private bool PuedeInscribirCon(EvaluacionEdadColonia evaluacion) => evaluacion.Resultado switch
+        {
+            ResultadoEdadColonia.EnRango => true,
+            ResultadoEdadColonia.RequiereAutorizacion => _autorizacion is not null,
+            _ => false
+        };
+
+    private string MensajeExcepcion()
+    {
+        if (_evaluacion is null) return "";
+
+        var grupo = _evaluacion.Grupo?.Nombre ?? "correspondiente";
+        return _evaluacion.TipoExcepcion switch
+        {
+            TipoExcepcionEdad.TresCumpleCuatroEnContingente =>
+                $"El niño tiene {_evaluacion.Edad} años al inicio del contingente y cumple {_evaluacion.EdadMinima} "
+                + $"el {_evaluacion.CumpleEdadMinima:dd/MM/yyyy}, dentro del período del contingente. "
+                + $"Se inscribirá en el grupo {grupo} y requiere autorización de un Admin.",
+            TipoExcepcionEdad.TreceAniosEnGrupoDoce =>
+                $"El niño tiene {_evaluacion.Edad} años al inicio del contingente. "
+                + $"Se inscribirá en el grupo {grupo} y requiere autorización de un Admin.",
+            _ => "Esta inscripción requiere autorización de un Admin."
+        };
+    }
 
     private string GrupoTexto()
     {
-        if (FechaNacimiento is null || _datos.ContingenteId == 0)
-            return "";
+        if (_evaluacion is null)
+            return _datos.ContingenteId == 0 ? "" : "Seleccioná un contingente para ver la edad.";
 
-        var contingente = Contingentes.FirstOrDefault(c => c.Id == _datos.ContingenteId);
-        if (contingente is null)
-            return "";
+        return _evaluacion.Resultado switch
+        {
+            ResultadoEdadColonia.EnRango =>
+                $"Edad al inicio del contingente: {_evaluacion.Edad} años · Grupo: {_evaluacion.Grupo?.Nombre}",
+            ResultadoEdadColonia.RequiereAutorizacion =>
+                $"Edad al inicio del contingente: {_evaluacion.Edad} años · Grupo: {_evaluacion.Grupo?.Nombre} · Requiere autorización",
+            ResultadoEdadColonia.FueraDeRango =>
+                $"Edad al inicio del contingente: {_evaluacion.Edad} años · Fuera del rango ({_evaluacion.EdadMinima}-{_evaluacion.EdadMaxima}). No se puede inscribir.",
+            _ => "Falta la fecha de nacimiento del niño."
+        };
+    }
 
-        var edad = EdadHelper.Calcular(FechaNacimiento.Value, contingente.FechaInicio);
-        var grupo = GruposEdad.FirstOrDefault(g => g.Activo && edad >= g.EdadMin && edad <= g.EdadMax);
-        return grupo is null
-            ? $"Edad: {edad} años · Fuera de rango (4-12)"
-            : $"Edad: {edad} años · Grupo: {grupo.Nombre}";
+    private async Task SolicitarAutorizacionAsync()
+    {
+        if (_evaluacion?.TipoExcepcion is null || _datos.ContingenteId == 0) return;
+        _procesando = true;
+        try
+        {
+            await CargarUsuarioAsync();
+            await Autorizaciones.CrearSolicitudAsync(
+                EventoId,
+                _datos.ContingenteId,
+                _evaluacion.TipoExcepcion.Value,
+                _evaluacion.Edad,
+                NinoDatos,
+                _usuarioId,
+                _usuarioNombre);
+            await ActualizarEstadoEdadAsync();
+            Snackbar.Add("Solicitud de autorización enviada. Un Admin debe aprobarla.", Severity.Info);
+        }
+        finally
+        {
+            _procesando = false;
+        }
+    }
+
+    private async Task OnAutorizarAdminAsync()
+    {
+        if (!_esAdmin || _evaluacion?.TipoExcepcion is null || _datos.ContingenteId == 0) return;
+        _procesando = true;
+        try
+        {
+            await CargarUsuarioAsync();
+            if (!_esAdmin)
+            {
+                Snackbar.Add("Solo un usuario Admin puede autorizar esta excepción.", Severity.Warning);
+                return;
+            }
+
+            if (_pendiente is not null)
+            {
+                await Autorizaciones.AutorizarAsync(_pendiente.Id, _usuarioId, _usuarioNombre);
+            }
+            else
+            {
+                await Autorizaciones.AutorizarDirectoAsync(
+                    EventoId,
+                    _datos.ContingenteId,
+                    _evaluacion.TipoExcepcion.Value,
+                    _evaluacion.Edad,
+                    NinoDatos,
+                    _usuarioId,
+                    _usuarioNombre);
+            }
+
+            await ActualizarEstadoEdadAsync();
+            Snackbar.Add("Excepción de edad autorizada.", Severity.Success);
+        }
+        finally
+        {
+            _procesando = false;
+        }
+    }
+
+    private async Task ActualizarEstadoAsync()
+    {
+        _procesando = true;
+        try
+        {
+            await ActualizarEstadoEdadAsync();
+        }
+        finally
+        {
+            _procesando = false;
+        }
+    }
+
+    private void Cancelar() => MudDialog.Cancel();
+
+    private void Guardar()
+    {
+        if (!PuedeInscribir) return;
+        _datos.AutorizacionEdadId = _evaluacion?.Resultado == ResultadoEdadColonia.RequiereAutorizacion
+            ? _autorizacion?.Id
+            : null;
+        MudDialog.Close(DialogResult.Ok(_datos));
     }
 }

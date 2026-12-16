@@ -1699,3 +1699,90 @@ GO
 
 COMMIT;
 GO
+
+
+/* 20261216112055_AddAutorizacionEdad */
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216112055_AddAutorizacionEdad'
+)
+BEGIN
+    IF COL_LENGTH('Inscripciones', 'AutorizacionEdadId') IS NULL
+        ALTER TABLE [Inscripciones] ADD [AutorizacionEdadId] int NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216112055_AddAutorizacionEdad'
+)
+AND OBJECT_ID(N'AutorizacionesEdad') IS NULL
+BEGIN
+    CREATE TABLE [AutorizacionesEdad] (
+        [Id] int IDENTITY(1,1) NOT NULL,
+        [EventoId] int NOT NULL,
+        [ContingenteId] int NOT NULL,
+        [NinoId] int NULL,
+        [NinoApellido] nvarchar(max) NOT NULL,
+        [NinoNombre] nvarchar(max) NOT NULL,
+        [NinoDni] nvarchar(max) NULL,
+        [FechaNacimiento] datetime2 NULL,
+        [EdadAlInicio] int NOT NULL,
+        [Tipo] int NOT NULL,
+        [Estado] int NOT NULL,
+        [SolicitadoPorUserId] nvarchar(max) NOT NULL,
+        [SolicitadoPorNombre] nvarchar(max) NOT NULL,
+        [FechaSolicitud] datetime2 NOT NULL,
+        [ResueltoPorUserId] nvarchar(max) NULL,
+        [ResueltoPorNombre] nvarchar(max) NULL,
+        [FechaResolucion] datetime2 NULL,
+        [Observaciones] nvarchar(max) NULL,
+        CONSTRAINT [PK_AutorizacionesEdad] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_AutorizacionesEdad_Contingentes_ContingenteId] FOREIGN KEY ([ContingenteId]) REFERENCES [Contingentes] ([Id]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_AutorizacionesEdad_Eventos_EventoId] FOREIGN KEY ([EventoId]) REFERENCES [Eventos] ([Id]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_AutorizacionesEdad_Ninos_NinoId] FOREIGN KEY ([NinoId]) REFERENCES [Ninos] ([Id]) ON DELETE SET NULL
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216112055_AddAutorizacionEdad'
+)
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Inscripciones_AutorizacionEdadId' AND object_id = OBJECT_ID(N'Inscripciones'))
+        CREATE INDEX [IX_Inscripciones_AutorizacionEdadId] ON [Inscripciones] ([AutorizacionEdadId]);
+    IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_AutorizacionesEdad_ContingenteId' AND object_id = OBJECT_ID(N'AutorizacionesEdad'))
+        CREATE INDEX [IX_AutorizacionesEdad_ContingenteId] ON [AutorizacionesEdad] ([ContingenteId]);
+    IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_AutorizacionesEdad_EventoId_ContingenteId_Estado' AND object_id = OBJECT_ID(N'AutorizacionesEdad'))
+        CREATE INDEX [IX_AutorizacionesEdad_EventoId_ContingenteId_Estado] ON [AutorizacionesEdad] ([EventoId], [ContingenteId], [Estado]);
+    IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_AutorizacionesEdad_NinoId' AND object_id = OBJECT_ID(N'AutorizacionesEdad'))
+        CREATE INDEX [IX_AutorizacionesEdad_NinoId] ON [AutorizacionesEdad] ([NinoId]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216112055_AddAutorizacionEdad'
+)
+AND OBJECT_ID(N'FK_Inscripciones_AutorizacionesEdad_AutorizacionEdadId') IS NULL
+BEGIN
+    ALTER TABLE [Inscripciones] ADD CONSTRAINT [FK_Inscripciones_AutorizacionesEdad_AutorizacionEdadId] FOREIGN KEY ([AutorizacionEdadId]) REFERENCES [AutorizacionesEdad] ([Id]) ON DELETE SET NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216112055_AddAutorizacionEdad'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261216112055_AddAutorizacionEdad', N'8.0.31');
+END;
+GO
+
+COMMIT;
+GO

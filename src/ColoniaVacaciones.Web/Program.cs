@@ -77,6 +77,9 @@ builder.Services.AddSingleton<FotoService>();
 
 // Consultas de solo lectura al sindicato.
 builder.Services.AddScoped<SindicatoService>();
+
+// Solicitudes/autorizaciones de excepción de edad (Admin/Cargador).
+builder.Services.AddScoped<AutorizacionEdadService>();
 builder.Services.AddSingleton<FichaPdfService>();
 builder.Services.AddSingleton<ListadoBarrioPdfService>();
 builder.Services.AddSingleton<HojaRutaPdfService>();

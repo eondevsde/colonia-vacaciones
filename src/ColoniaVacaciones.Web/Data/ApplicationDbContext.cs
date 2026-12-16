@@ -24,6 +24,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<MovimientoCaja> MovimientosCaja => Set<MovimientoCaja>();
     public DbSet<TipoExcepcionCatalogo> TiposExcepcion => Set<TipoExcepcionCatalogo>();
     public DbSet<ComprobantePago> ComprobantesPago => Set<ComprobantePago>();
+    public DbSet<AutorizacionEdad> AutorizacionesEdad => Set<AutorizacionEdad>();
 
     protected override void OnModelCreating(ModelBuilder mb)
     {
@@ -95,6 +96,34 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             .HasOne(i => i.Minibus)
             .WithMany(m => m.Inscripciones)
             .HasForeignKey(i => i.MinibusId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        // Autorización de edad (solo personal Admin/Cargador).
+        mb.Entity<AutorizacionEdad>()
+            .HasOne(a => a.Evento)
+            .WithMany()
+            .HasForeignKey(a => a.EventoId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        mb.Entity<AutorizacionEdad>()
+            .HasOne(a => a.Contingente)
+            .WithMany()
+            .HasForeignKey(a => a.ContingenteId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        mb.Entity<AutorizacionEdad>()
+            .HasOne(a => a.Nino)
+            .WithMany()
+            .HasForeignKey(a => a.NinoId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        mb.Entity<AutorizacionEdad>()
+            .HasIndex(a => new { a.EventoId, a.ContingenteId, a.Estado });
+
+        mb.Entity<Inscripcion>()
+            .HasOne(i => i.AutorizacionEdad)
+            .WithMany()
+            .HasForeignKey(i => i.AutorizacionEdadId)
             .OnDelete(DeleteBehavior.SetNull);
 
         // Inscripcion -> GrupoEdad.

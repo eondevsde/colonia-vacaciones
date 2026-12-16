@@ -7,6 +7,9 @@ public class InscripcionDatos
 {
     public int ContingenteId { get; set; }
 
+    /// <summary>Autorización de excepción de edad usada (solo si corresponde).</summary>
+    public int? AutorizacionEdadId { get; set; }
+
     public EstadoInscripcion Estado { get; set; } = EstadoInscripcion.Pendiente;
 
     // Persistentes del niño.

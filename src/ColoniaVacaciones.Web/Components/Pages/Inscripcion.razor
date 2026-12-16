@@ -11,6 +11,7 @@
 @inject ISnackbar Snackbar
 @inject CajaService Cajas
 @inject AuthenticationStateProvider AuthState
+@inject AutorizacionEdadService Autorizaciones
 
 <MudText Typo="Typo.h5" Class="mb-2">Inscripción de niños</MudText>
 
@@ -21,6 +22,12 @@
 else
 {
     <MudText Typo="Typo.body2" Class="mb-3">Evento: <b>@_evento.Anio</b> · Acepta particulares: <b>@(_evento.AceptaParticulares ? "Sí" : "No")</b></MudText>
+
+    <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3">
+        La edad se valida al inicio del contingente elegido. Los casos excepcionales
+        (3 años que cumple 4 dentro del período del contingente, o 13 años en el grupo de 12)
+        requieren autorización de un Admin.
+    </MudAlert>
 
     <MudTabs Elevation="1" Rounded="true" Outlined="true">
         <MudTabPanel Text="Todos los inscriptos">
@@ -166,16 +173,11 @@ else
                                         <img src="/api/fotos/beneficiario/@h.CodFamiliar" alt="Niño" style="width:44px;height:44px;object-fit:cover;border-radius:6px" onerror="this.style.visibility='hidden'" />
                                         <div class="flex-grow-1">
                                             <MudText Typo="Typo.body1">@h.NombreCompleto</MudText>
-                                            <MudText Typo="Typo.body2">DNI: @h.NumDoc · Edad: @EdadDeColonia(h) · Sexo: @h.Sexo</MudText>
+                                            <MudText Typo="Typo.body2">
+                                                DNI: @h.NumDoc · Edad actual:
+                                                @(h.FechaNacimiento is null ? "sin fecha" : $"{EdadDe(h.FechaNacimiento)} años") · Sexo: @h.Sexo
+                                            </MudText>
                                         </div>
-                                        @if (EnEdad(h))
-                                        {
-                                            <MudChip T="string" Color="Color.Success" Variant="Variant.Outlined" Size="Size.Small">En edad</MudChip>
-                                        }
-                                        else
-                                        {
-                                            <MudChip T="string" Color="Color.Default" Variant="Variant.Outlined" Size="Size.Small">Fuera de edad</MudChip>
-                                        }
                                         @if (_inscritosSocio.TryGetValue(h.CodFamiliar, out var inscSocio) && inscSocio.Count > 0)
                                         {
                                             @foreach (var ins in inscSocio)
@@ -198,7 +200,7 @@ else
                                                 }
                                             }
                                         }
-                                        @if (EnEdad(h) && s.SocioActivo)
+                                        @if (s.SocioActivo)
                                         {
                                             <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => InscribirHijoSocioAsync(s, h))">Inscribir</MudButton>
                                         }
@@ -334,6 +336,77 @@ else
                 }
             </MudContainer>
         </MudTabPanel>
+        <MudTabPanel Text="@TextoAutorizaciones">
+            <MudContainer MaxWidth="MaxWidth.Large" Class="pa-4">
+                <div class="d-flex justify-space-between align-center flex-wrap gap-2 mb-3">
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">
+                        El Cargador solicita desde la inscripción; cualquier usuario Admin puede autorizar.
+                    </MudText>
+                    <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Refresh" OnClick="CargarAutorizacionesAsync">
+                        Actualizar
+                    </MudButton>
+                </div>
+
+                @if (!_autorizaciones.Any())
+                {
+                    <MudAlert Severity="Severity.Info" Dense="true">No hay solicitudes de excepción de edad para este evento.</MudAlert>
+                }
+                else
+                {
+                    <MudTable Items="_autorizaciones" Hover="true" Striped="true" Elevation="0" Dense="true">
+                        <HeaderContent>
+                            <MudTh>Niño</MudTh>
+                            <MudTh>DNI</MudTh>
+                            <MudTh>Fecha nac.</MudTh>
+                            <MudTh>Edad inicio</MudTh>
+                            <MudTh>Caso</MudTh>
+                            <MudTh>Contingente</MudTh>
+                            <MudTh>Solicitó</MudTh>
+                            <MudTh>Estado</MudTh>
+                            <MudTh>Resolución</MudTh>
+                            <MudTh></MudTh>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <MudTd DataLabel="Niño">@context.NinoApellido, @context.NinoNombre</MudTd>
+                            <MudTd DataLabel="DNI">@context.NinoDni</MudTd>
+                            <MudTd DataLabel="Fecha nac.">@context.FechaNacimiento?.ToString("dd/MM/yyyy")</MudTd>
+                            <MudTd DataLabel="Edad inicio">@context.EdadAlInicio años</MudTd>
+                            <MudTd DataLabel="Caso">@TextoExcepcionEdad(context.Tipo)</MudTd>
+                            <MudTd DataLabel="Contingente">@context.Contingente?.Nombre</MudTd>
+                            <MudTd DataLabel="Solicitó">
+                                @context.SolicitadoPorNombre<br />
+                                <small>@context.FechaSolicitud.ToString("dd/MM/yyyy HH:mm")</small>
+                            </MudTd>
+                            <MudTd DataLabel="Estado">
+                                <MudChip T="string" Size="Size.Small" Variant="Variant.Filled" Color="@ColorEstadoAutorizacion(context.Estado)">
+                                    @context.Estado
+                                </MudChip>
+                            </MudTd>
+                            <MudTd DataLabel="Resolución">
+                                @if (!string.IsNullOrWhiteSpace(context.ResueltoPorNombre))
+                                {
+                                    <text>@context.ResueltoPorNombre</text><br />
+                                    <small>@context.FechaResolucion?.ToString("dd/MM/yyyy HH:mm")</small>
+                                }
+                            </MudTd>
+                            <MudTd Style="text-align:right">
+                                @if (_esAdmin && context.Estado == EstadoAutorizacionEdad.Pendiente)
+                                {
+                                    <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Success"
+                                               OnClick="@(() => AutorizarEdadAsync(context))">Autorizar</MudButton>
+                                    <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Error"
+                                               OnClick="@(() => RechazarEdadAsync(context))">Rechazar</MudButton>
+                                }
+                                else if (!_esAdmin && context.Estado == EstadoAutorizacionEdad.Pendiente)
+                                {
+                                    <MudText Typo="Typo.caption" Color="Color.Secondary">Solo Admin</MudText>
+                                }
+                            </MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                }
+            </MudContainer>
+        </MudTabPanel>
     </MudTabs>
 }
 
@@ -342,6 +415,10 @@ else
     private List<Contingente> _contingentes = new();
     private List<Enfermedad> _enfermedades = new();
     private List<GrupoEdad> _gruposEdad = new();
+    private List<AutorizacionEdad> _autorizaciones = new();
+    private bool _esAdmin;
+    private string _usuarioId = "";
+    private string _usuarioNombre = "";
 
     private string _termino = "";
     private bool _buscando;
@@ -413,6 +490,9 @@ else
 
     private sealed record InscResumen(int Id, int ContingenteId, string Contingente, EstadoPago Pago, decimal? Precio, bool EsExcepcion, string? MotivoExcepcion, int? ComprobanteId = null);
 
+    private string TextoAutorizaciones =>
+        $"Autorizaciones de edad ({_autorizaciones.Count(a => a.Estado == EstadoAutorizacionEdad.Pendiente)})";
+
     protected override async Task OnInitializedAsync()
     {
         await CargarContextoAsync();
@@ -436,9 +516,75 @@ else
         _gruposEdad = await Db.GruposEdad.AsNoTracking().Where(g => g.Activo).OrderBy(g => g.Orden).ToListAsync();
         _particulares = await Db.Particulares.AsNoTracking().Where(p => p.Activo).OrderBy(p => p.Apellido).ThenBy(p => p.Nombre).ToListAsync();
 
+        var auth = await AuthState.GetAuthenticationStateAsync();
+        _esAdmin = auth.User.IsInRole("Admin");
+        _usuarioId = auth.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "";
+        _usuarioNombre = auth.User.Identity?.Name ?? "";
+
         await CargarInscripcionesExistentesAsync();
         await CargarPendientesAsync();
         await CargarListadoAsync();
+        await CargarAutorizacionesAsync();
+    }
+
+    private async Task CargarAutorizacionesAsync()
+    {
+        _autorizaciones = _evento is null
+            ? new()
+            : await Autorizaciones.ListarPorEventoAsync(_evento.Id);
+    }
+
+    private static string TextoExcepcionEdad(TipoExcepcionEdad tipo) => tipo switch
+    {
+        TipoExcepcionEdad.TresCumpleCuatroEnContingente => "3 años · cumple 4 dentro del contingente",
+        TipoExcepcionEdad.TreceAniosEnGrupoDoce => "13 años · grupo de 12",
+        _ => "-"
+    };
+
+    private static Color ColorEstadoAutorizacion(EstadoAutorizacionEdad estado) => estado switch
+    {
+        EstadoAutorizacionEdad.Pendiente => Color.Warning,
+        EstadoAutorizacionEdad.Autorizada => Color.Success,
+        EstadoAutorizacionEdad.Rechazada => Color.Error,
+        _ => Color.Default
+    };
+
+    private async Task AutorizarEdadAsync(AutorizacionEdad autorizacion)
+    {
+        if (!_esAdmin)
+        {
+            Snackbar.Add("Solo un usuario Admin puede autorizar estas excepciones.", Severity.Warning);
+            return;
+        }
+
+        if (await Autorizaciones.AutorizarAsync(autorizacion.Id, _usuarioId, _usuarioNombre))
+        {
+            Snackbar.Add("Excepción de edad autorizada.", Severity.Success);
+            await CargarAutorizacionesAsync();
+        }
+        else
+        {
+            Snackbar.Add("La solicitud ya no está pendiente.", Severity.Warning);
+        }
+    }
+
+    private async Task RechazarEdadAsync(AutorizacionEdad autorizacion)
+    {
+        if (!_esAdmin)
+        {
+            Snackbar.Add("Solo un usuario Admin puede rechazar estas excepciones.", Severity.Warning);
+            return;
+        }
+
+        if (await Autorizaciones.RechazarAsync(autorizacion.Id, _usuarioId, _usuarioNombre))
+        {
+            Snackbar.Add("Solicitud de excepción de edad rechazada.", Severity.Success);
+            await CargarAutorizacionesAsync();
+        }
+        else
+        {
+            Snackbar.Add("La solicitud ya no está pendiente.", Severity.Warning);
+        }
     }
 
     /// <summary>Padrón completo de inscriptos del evento (pagos y pendientes).</summary>
@@ -736,11 +882,20 @@ else
         var inscritos = _inscritosSocio.TryGetValue(hijo.CodFamiliar, out var listaIns)
             ? listaIns.Select(x => x.ContingenteId).ToHashSet()
             : new HashSet<int>();
-        var d = await PedirDatosInscripcionAsync(hijo.FechaNacimiento, inscritos);
-        if (d is null) return;
 
         // Buscar o crear el Nino del socio.
         var nino = await Db.Ninos.FirstOrDefaultAsync(n => n.Origen == OrigenNino.Socio && n.SocioCodFamiliar == hijo.CodFamiliar);
+        var ninoDatos = new DatosNinoAutorizacion
+        {
+            NinoId = nino?.Id,
+            Apellido = nino?.Apellido ?? hijo.Apellido,
+            Nombre = nino?.Nombre ?? hijo.Nombre,
+            Dni = nino?.NumDoc ?? hijo.NumDoc,
+            FechaNacimiento = nino?.FechaNacimiento ?? hijo.FechaNacimiento
+        };
+        var d = await PedirDatosInscripcionAsync(ninoDatos, inscritos);
+        if (d is null) return;
+
         if (nino is null)
         {
             nino = new Nino
@@ -759,6 +914,9 @@ else
             await Db.SaveChangesAsync();
         }
 
+        if (d.AutorizacionEdadId is int autorizacionId)
+            await Autorizaciones.VincularNinoAsync(autorizacionId, nino.Id);
+
         if (await PersistirInscripcionAsync(nino.Id, d, esSocio: true))
         {
             await CargarInscripcionesExistentesAsync();
@@ -771,8 +929,19 @@ else
         var inscritos = _inscritosParticular.TryGetValue(nino.Id, out var listaInsPart)
             ? listaInsPart.Select(x => x.ContingenteId).ToHashSet()
             : new HashSet<int>();
-        var d = await PedirDatosInscripcionAsync(nino.FechaNacimiento, inscritos);
+        var ninoDatos = new DatosNinoAutorizacion
+        {
+            NinoId = nino.Id,
+            Apellido = nino.Apellido,
+            Nombre = nino.Nombre,
+            Dni = nino.NumDoc,
+            FechaNacimiento = nino.FechaNacimiento
+        };
+        var d = await PedirDatosInscripcionAsync(ninoDatos, inscritos);
         if (d is null) return;
+
+        if (d.AutorizacionEdadId is int autorizacionId)
+            await Autorizaciones.VincularNinoAsync(autorizacionId, nino.Id);
 
         if (await PersistirInscripcionAsync(nino.Id, d, esSocio: false))
         {
@@ -781,7 +950,7 @@ else
         }
     }
 
-    private async Task<InscripcionDatos?> PedirDatosInscripcionAsync(DateTime? fechaNacimiento, HashSet<int> contingentesInscriptos)
+    private async Task<InscripcionDatos?> PedirDatosInscripcionAsync(DatosNinoAutorizacion ninoDatos, HashSet<int> contingentesInscriptos)
     {
         if (_contingentes.Count == 0)
         {
@@ -801,10 +970,12 @@ else
             ["Contingentes"] = disponibles,
             ["Enfermedades"] = _enfermedades,
             ["GruposEdad"] = _gruposEdad,
-            ["FechaNacimiento"] = fechaNacimiento
+            ["NinoDatos"] = ninoDatos,
+            ["EventoId"] = _evento?.Id ?? 0
         };
         var dialog = await DialogService.ShowAsync<InscripcionDialog>("Inscripción", parametros);
         var result = await dialog.Result;
+        await CargarAutorizacionesAsync();
         return result is { Canceled: false, Data: InscripcionDatos d } ? d : null;
     }
 
@@ -838,12 +1009,53 @@ else
             return false;
         }
 
-        int? grupoId = null;
-        if (nino.FechaNacimiento is not null)
+        var evaluacion = ReglaEdadColonia.Evaluar(nino.FechaNacimiento, contingente, _gruposEdad);
+        if (evaluacion.Resultado is ResultadoEdadColonia.FueraDeRango or ResultadoEdadColonia.SinFecha)
         {
-            var edad = EdadHelper.Calcular(nino.FechaNacimiento.Value, contingente.FechaInicio);
-            var grupo = await Db.GruposEdad.AsNoTracking().FirstOrDefaultAsync(g => g.Activo && edad >= g.EdadMin && edad <= g.EdadMax);
-            grupoId = grupo?.Id;
+            Snackbar.Add(
+                evaluacion.Resultado == ResultadoEdadColonia.SinFecha
+                    ? "El niño no tiene fecha de nacimiento; no se puede validar la edad."
+                    : $"El niño tiene {evaluacion.Edad} años al inicio del contingente, fuera del rango {evaluacion.EdadMinima}-{evaluacion.EdadMaxima}. No corresponde a un caso excepcional permitido.",
+                Severity.Warning);
+            return false;
+        }
+
+        AutorizacionEdad? autorizacion = null;
+        if (evaluacion.Resultado == ResultadoEdadColonia.RequiereAutorizacion)
+        {
+            if (_evento is null || evaluacion.TipoExcepcion is null)
+            {
+                Snackbar.Add("No se pudo validar la autorización de edad.", Severity.Error);
+                return false;
+            }
+
+            var datosNino = new DatosNinoAutorizacion
+            {
+                NinoId = nino.Id,
+                Apellido = nino.Apellido,
+                Nombre = nino.Nombre,
+                Dni = nino.NumDoc,
+                FechaNacimiento = nino.FechaNacimiento
+            };
+            autorizacion = await Autorizaciones.ValidarAutorizadaAsync(
+                d.AutorizacionEdadId,
+                _evento.Id,
+                contingente.Id,
+                datosNino,
+                evaluacion.TipoExcepcion.Value);
+
+            if (autorizacion is null)
+            {
+                Snackbar.Add("Esta inscripción requiere autorización de un usuario Admin. El Cargador debe solicitarla y esperar la aprobación.", Severity.Warning);
+                return false;
+            }
+        }
+
+        var grupoId = evaluacion.Grupo?.Id;
+        if (grupoId is null)
+        {
+            Snackbar.Add("No hay un grupo de edad configurado para este caso.", Severity.Error);
+            return false;
         }
 
         nino.NoSabeNadar = d.NoSabeNadar;
@@ -863,6 +1075,7 @@ else
             EstadoPago = precio <= 0 ? EstadoPago.Pagado : EstadoPago.Pendiente,
             GrupoEdadId = grupoId,
             PrecioFinal = precio,
+            AutorizacionEdadId = autorizacion?.Id,
             EstaMedicado = d.EstaMedicado,
             MedicacionIndicaciones = d.MedicacionIndicaciones,
             EstaLastimado = d.EstaLastimado,
@@ -881,24 +1094,13 @@ else
         }
 
         await Db.SaveChangesAsync();
+        if (autorizacion is not null)
+            await Autorizaciones.VincularNinoAsync(autorizacion.Id, nino.Id);
         return true;
     }
 
     private int EdadMinima => _gruposEdad.Count > 0 ? _gruposEdad.Min(g => g.EdadMin) : 4;
     private int EdadMaxima => _gruposEdad.Count > 0 ? _gruposEdad.Max(g => g.EdadMax) : 12;
-
-    private int EdadDeColonia(HijoDto h)
-    {
-        if (h.FechaNacimiento is null) return -1;
-        var referencia = _evento is not null ? new DateTime(_evento.Anio, 1, 1) : DateTime.Today;
-        return EdadHelper.Calcular(h.FechaNacimiento.Value, referencia);
-    }
-
-    private bool EnEdad(HijoDto h)
-    {
-        var e = EdadDeColonia(h);
-        return e >= EdadMinima && e <= EdadMaxima;
-    }
 
     private static int EdadDe(DateTime? fecha)
     {

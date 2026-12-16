@@ -41,7 +41,7 @@ El script deja en el publish:
 ## Base de datos
 
 1. Backup.
-2. `scripts\db-migraciones.sql` (crea la base si no existe y aplica las 25 migraciones,
+2. `scripts\db-migraciones.sql` (crea la base si no existe y aplica las 26 migraciones,
    idempotente). Ejecutar conectado a `master`:
    ```
    sqlcmd -S 192.168.1.240,1430 -U sqladmin -P "..." -d master -i _scripts\db-migraciones.sql

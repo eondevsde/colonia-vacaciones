@@ -44,6 +44,11 @@ public class Inscripcion
 
     public ComprobantePago? ComprobantePago { get; set; }
 
+    /// <summary>Autorización excepcional de edad usada al inscribir (solo Admin/Cargador).</summary>
+    public int? AutorizacionEdadId { get; set; }
+
+    public AutorizacionEdad? AutorizacionEdad { get; set; }
+
     public DateTime FechaInscripcion { get; set; } = DateTime.UtcNow;
 
     public bool EstaMedicado { get; set; }

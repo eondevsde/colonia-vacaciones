@@ -164,6 +164,10 @@ else
                                                 @(_tutorSocio ? "Tutor particular registrado" : "Particular registrado")
                                             </MudChip>
                                         }
+                                        @if (_fichaAnteriorEncontrada)
+                                        {
+                                            <MudChip T="string" Size="Size.Small" Color="Color.Info" Variant="Variant.Outlined">Datos de colonia anterior</MudChip>
+                                        }
                                         @if (_tutorSocio)
                                         {
                                             <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Filled">Tutor socio activo</MudChip>
@@ -176,17 +180,12 @@ else
                                         {
                                             <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Filled">Figura en el sistema, sin socio activo</MudChip>
                                         }
-                                        @if (!_particularExistente && _legacySocio is null)
+                                        @if (!_particularExistente && _legacySocio is null && !_fichaAnteriorEncontrada)
                                         {
                                             <MudChip T="string" Size="Size.Small" Color="Color.Default" Variant="Variant.Filled">Nuevo particular</MudChip>
                                         }
                                     </div>
                                 </div>
-                            </div>
-
-                            <div class="d-flex align-center gap-2 flex-wrap mt-2">
-                                <span class="campo-label">Foto del titular (opcional)</span>
-                                <InputFile OnChange="OnFotoAdultoAsync" accept="image/*" class="file-upload" />
                             </div>
 
                             @if (_adultoEncontrado && _hijos.Count > 0)
@@ -209,43 +208,14 @@ else
                                 </MudPaper>
                             }
 
-                            <MudText Typo="Typo.subtitle1" Class="mt-2">Datos del adulto responsable</MudText>
+                            <MudText Typo="Typo.subtitle1" Class="mt-2">Datos del titular</MudText>
                             <MudGrid>
                                 <MudItem xs="12" sm="6"><MudTextField @bind-Value="_adulto.Apellido" Label="Apellido" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
                                 <MudItem xs="12" sm="6"><MudTextField @bind-Value="_adulto.Nombre" Label="Nombre" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                <MudItem xs="6" sm="3">
-                                    <MudSelect @bind-Value="_adulto.TipoDoc" T="string" Label="Tipo doc." Variant="Variant.Outlined" Margin="Margin.Dense">
-                                        <MudSelectItem Value="@("DNI")">DNI</MudSelectItem>
-                                        <MudSelectItem Value="@("Pasaporte")">Pasaporte</MudSelectItem>
-                                        <MudSelectItem Value="@("DNI DIGITAL")">DNI DIGITAL</MudSelectItem>
-                                    </MudSelect>
-                                </MudItem>
-                                <MudItem xs="6" sm="3"><MudTextField @bind-Value="_adulto.NumDoc" Label="Nº documento" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                <MudItem xs="6" sm="3"><MudTextField @bind-Value="_adulto.Cuil" Label="CUIL" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                <MudItem xs="6" sm="3"><MudDatePicker @bind-Date="_adulto.FechaNacimiento" Label="Fecha nac." Variant="Variant.Outlined" Margin="Margin.Dense" Editable="true" DateFormat="dd/MM/yyyy" Placeholder="dd/mm/aaaa" Mask="@(new DateMask("dd/MM/yyyy"))" /></MudItem>
-                                <MudItem xs="6" sm="3">
-                                    <MudSelect @bind-Value="_adulto.Sexo" T="string" Label="Sexo" Variant="Variant.Outlined" Margin="Margin.Dense">
-                                        <MudSelectItem Value="@("")">-</MudSelectItem>
-                                        <MudSelectItem Value="@("F")">Femenino</MudSelectItem>
-                                        <MudSelectItem Value="@("M")">Masculino</MudSelectItem>
-                                    </MudSelect>
-                                </MudItem>
-                                <MudItem xs="12" sm="5"><MudTextField @bind-Value="_adulto.TelefonoPadre" Label="Teléfono del papá" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Phone" /></MudItem>
-                                <MudItem xs="12" sm="5"><MudTextField @bind-Value="_adulto.TelefonoMadre" Label="Teléfono de la mamá" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Phone" /></MudItem>
-                                <MudItem xs="12" sm="2"><MudTextField @bind-Value="_adulto.TelefonoOtro" Label="Otro tel." Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                <MudItem xs="12" sm="6"><MudTextField @bind-Value="_adulto.Email" Label="Email (opcional)" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                            </MudGrid>
-
-                            <MudText Typo="Typo.subtitle1" Class="mt-2">Domicilio</MudText>
-                            <MudGrid>
-                                <MudItem xs="12" sm="6"><MudTextField @bind-Value="_adulto.Calle" Label="Calle" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Home" /></MudItem>
-                                <MudItem xs="4" sm="2"><MudTextField @bind-Value="_adulto.Numero" Label="Número" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                <MudItem xs="4" sm="2"><MudTextField @bind-Value="_adulto.Manzana" Label="Manzana" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                <MudItem xs="4" sm="2"><MudTextField @bind-Value="_adulto.Lote" Label="Lote" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                <MudItem xs="4" sm="2"><MudTextField @bind-Value="_adulto.Piso" Label="Piso" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                <MudItem xs="4" sm="2"><MudTextField @bind-Value="_adulto.Dpto" Label="Dpto" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                <MudItem xs="4" sm="2"><MudTextField @bind-Value="_adulto.Edificio" Label="Edificio" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                <MudItem xs="12" sm="6">
+                                <MudItem xs="12" sm="6"><MudTextField @bind-Value="_adulto.NumDoc" Label="DNI" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                                <MudItem xs="12" sm="6"><MudTextField @bind-Value="_adulto.TelefonoPadre" Label="Teléfono de contacto" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Phone" /></MudItem>
+                                <MudItem xs="12" sm="8"><MudTextField @bind-Value="_adulto.Calle" Label="Calle" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Home" /></MudItem>
+                                <MudItem xs="12" sm="4">
                                     <div class="d-flex gap-2 align-start">
                                         <MudAutocomplete T="Barrio" @bind-Value="_adulto.BarrioSel" Label="Barrio" Variant="Variant.Outlined" Margin="Margin.Dense" Class="flex-grow-1"
                                                          SearchFunc="@BuscarBarrio" ToStringFunc="@(b => b?.Nombre ?? "")"
@@ -254,17 +224,60 @@ else
                                                        Title="Agregar un barrio nuevo" Class="mt-2" />
                                     </div>
                                 </MudItem>
-                                <MudItem xs="12" sm="6">
-                                    <MudSelect @bind-Value="_adulto.Localidad" T="string" Label="Localidad" Variant="Variant.Outlined" Margin="Margin.Dense"
-                                               Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.LocationCity">
-                                        <MudSelectItem Value="@("Santiago del Estero")">Santiago del Estero</MudSelectItem>
-                                        <MudSelectItem Value="@("La Banda")">La Banda</MudSelectItem>
-                                        <MudSelectItem Value="@("Añatuya")">Añatuya</MudSelectItem>
-                                        <MudSelectItem Value="@("Otra")">Otra</MudSelectItem>
-                                    </MudSelect>
-                                </MudItem>
-                                <MudItem xs="12"><MudTextField @bind-Value="_adulto.Referencia" Label="Referencia" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
                             </MudGrid>
+
+                            <MudExpansionPanels Class="mt-2">
+                                <MudExpansionPanel MaxHeight="2000">
+                                    <TitleContent>
+                                        <MudText Typo="Typo.subtitle2">Más datos (opcional)</MudText>
+                                    </TitleContent>
+                                    <ChildContent>
+                                        <MudGrid>
+                                            <MudItem xs="6" sm="3">
+                                                <MudSelect @bind-Value="_adulto.TipoDoc" T="string" Label="Tipo doc." Variant="Variant.Outlined" Margin="Margin.Dense">
+                                                    <MudSelectItem Value="@("DNI")">DNI</MudSelectItem>
+                                                    <MudSelectItem Value="@("Pasaporte")">Pasaporte</MudSelectItem>
+                                                    <MudSelectItem Value="@("DNI DIGITAL")">DNI DIGITAL</MudSelectItem>
+                                                </MudSelect>
+                                            </MudItem>
+                                            <MudItem xs="6" sm="3"><MudTextField @bind-Value="_adulto.Cuil" Label="CUIL" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                                            <MudItem xs="6" sm="3"><MudDatePicker @bind-Date="_adulto.FechaNacimiento" Label="Fecha nac." Variant="Variant.Outlined" Margin="Margin.Dense" Editable="true" DateFormat="dd/MM/yyyy" Placeholder="dd/mm/aaaa" Mask="@(new DateMask("dd/MM/yyyy"))" /></MudItem>
+                                            <MudItem xs="6" sm="3">
+                                                <MudSelect @bind-Value="_adulto.Sexo" T="string" Label="Sexo" Variant="Variant.Outlined" Margin="Margin.Dense">
+                                                    <MudSelectItem Value="@("")">-</MudSelectItem>
+                                                    <MudSelectItem Value="@("F")">Femenino</MudSelectItem>
+                                                    <MudSelectItem Value="@("M")">Masculino</MudSelectItem>
+                                                </MudSelect>
+                                            </MudItem>
+                                            <MudItem xs="12" sm="6"><MudTextField @bind-Value="_adulto.TelefonoMadre" Label="Teléfono alternativo (opcional)" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Phone" /></MudItem>
+                                            <MudItem xs="12" sm="6"><MudTextField @bind-Value="_adulto.Email" Label="Email (opcional)" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                                            <MudItem xs="6" sm="2"><MudTextField @bind-Value="_adulto.Numero" Label="Número" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                                            <MudItem xs="6" sm="2"><MudTextField @bind-Value="_adulto.Manzana" Label="Manzana" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                                            <MudItem xs="6" sm="2"><MudTextField @bind-Value="_adulto.Lote" Label="Lote" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                                            <MudItem xs="6" sm="2"><MudTextField @bind-Value="_adulto.Piso" Label="Piso" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                                            <MudItem xs="6" sm="2"><MudTextField @bind-Value="_adulto.Dpto" Label="Dpto" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                                            <MudItem xs="6" sm="2"><MudTextField @bind-Value="_adulto.Edificio" Label="Edificio" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                                            <MudItem xs="12" sm="6">
+                                                <MudSelect @bind-Value="_adulto.Localidad" T="string" Label="Localidad" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                                           Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.LocationCity">
+                                                    <MudSelectItem Value="@("Santiago del Estero")">Santiago del Estero</MudSelectItem>
+                                                    <MudSelectItem Value="@("La Banda")">La Banda</MudSelectItem>
+                                                    <MudSelectItem Value="@("Añatuya")">Añatuya</MudSelectItem>
+                                                    <MudSelectItem Value="@("Otra")">Otra</MudSelectItem>
+                                                </MudSelect>
+                                            </MudItem>
+                                            <MudItem xs="12" sm="6"><MudTextField @bind-Value="_adulto.Referencia" Label="Referencia" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                                        </MudGrid>
+                                        <div class="d-flex align-center gap-2 flex-wrap mt-2">
+                                            <span class="campo-label">Foto del titular (opcional)</span>
+                                            <InputFile OnChange="OnFotoAdultoAsync" accept="image/*" class="file-upload" />
+                                        </div>
+                                    </ChildContent>
+                                </MudExpansionPanel>
+                            </MudExpansionPanels>
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">
+                                ¿Vivís en otra localidad? Cambiala en “Más datos (opcional)”.
+                            </MudText>
                             <MudText Typo="Typo.caption" Color="Color.Secondary">
                                 Los datos del adulto y de los hijos quedan guardados para las próximas colonias.
                             </MudText>
@@ -576,11 +589,11 @@ else
                                         {
                                             <div class="ficha-seccion-titulo">
                                                 <MudIcon Icon="@Icons.Material.Filled.Phone" />
-                                                <span>Teléfonos de los padres</span>
+                                                <span>Teléfonos de contacto</span>
                                             </div>
                                             <MudGrid>
-                                                <MudItem xs="12" sm="6"><MudTextField @bind-Value="h.Nino.TelefonoPadre" Label="Teléfono del papá" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Man" /></MudItem>
-                                                <MudItem xs="12" sm="6"><MudTextField @bind-Value="h.Nino.TelefonoMadre" Label="Teléfono de la mamá" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Woman" /></MudItem>
+                                                <MudItem xs="12" sm="6"><MudTextField @bind-Value="h.Nino.TelefonoPadre" Label="Teléfono de contacto" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Phone" /></MudItem>
+                                                <MudItem xs="12" sm="6"><MudTextField @bind-Value="h.Nino.TelefonoMadre" Label="Teléfono alternativo (opcional)" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Phone" /></MudItem>
                                             </MudGrid>
                                             <div class="ficha-nav">
                                                 <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.ArrowBack" OnClick="@(() => h.SeccionFicha = 0)">Anterior</MudButton>
@@ -826,6 +839,7 @@ else
     private bool _tutorSocio;
     private bool _adultoEncontrado;
     private bool _particularExistente;
+    private bool _fichaAnteriorEncontrada;
     private bool _mostrarBuscarHijo;
     private bool _inscripcionConfirmada;
     private string _dni = "";
@@ -927,6 +941,7 @@ else
         _tutorSocio = false;
         _adultoEncontrado = false;
         _particularExistente = false;
+        _fichaAnteriorEncontrada = false;
         _particularId = null;
         _legacySocio = null;
         _legacyHijos = new();
@@ -960,13 +975,24 @@ else
             }
             else
             {
-                _adulto.NumDoc = term;
-                _adulto.TipoDoc = "DNI";
-                _adulto.Localidad = "Santiago del Estero";
+                var fichaAnterior = await BuscarFichaAnteriorAsync(term);
+                if (fichaAnterior is not null)
+                {
+                    _fichaAnteriorEncontrada = true;
+                    CargarAdultoDesdeFichaAnterior(fichaAnterior);
+                }
+                else
+                {
+                    _adulto.NumDoc = term;
+                    _adulto.TipoDoc = "DNI";
+                    _adulto.Localidad = "Santiago del Estero";
+                }
             }
 
             if (particular is not null && _legacySocio is not null)
                 CompletarAdultoDesdeLegado(_legacySocio);
+
+            NormalizarTelefonosAdulto();
 
             if (_legacySocio is not null)
             {
@@ -975,7 +1001,7 @@ else
                     _legacyHijos = await Sindicato.BuscarHijosTodosAsync(_legacySocio.Socio.Cuil);
             }
 
-            _adultoEncontrado = _particularExistente || _legacySocio is not null;
+            _adultoEncontrado = _particularExistente || _legacySocio is not null || _fichaAnteriorEncontrada;
             _mostrarBuscarHijo = !_adultoEncontrado;
             _buscado = true;
             _dniBuscado = term;
@@ -999,6 +1025,7 @@ else
         if (_buscado && !string.Equals((_dni ?? "").Trim(), _dniBuscado ?? "", StringComparison.OrdinalIgnoreCase))
         {
             _buscado = false;
+            _fichaAnteriorEncontrada = false;
             _mostrarBuscarHijo = false;
             _mensajeBusqueda = null;
             _errorBusqueda = null;
@@ -1110,6 +1137,69 @@ else
                 _adulto.TelefonoOtro = tel2;
             }
         }
+    }
+
+    /// <summary>
+    /// Última ficha de una colonia anterior cuando la persona no tiene legajo de socio
+    /// ni un registro de Particular. Se busca por el DNI de quien está completando el formulario.
+    /// </summary>
+    private async Task<Nino?> BuscarFichaAnteriorAsync(string term)
+    {
+        var eventoActualId = _evento?.Id ?? 0;
+        var q = Db.Ninos.AsNoTracking()
+            .Where(n => n.NumDoc != null && n.NumDoc.Trim() == term
+                     && n.Inscripciones.Any(i => i.Estado != EstadoInscripcion.Cancelada));
+
+        if (eventoActualId > 0)
+        {
+            q = q.Where(n => n.Inscripciones.Any(i => i.Estado != EstadoInscripcion.Cancelada
+                                                      && i.Contingente.EventoId != eventoActualId));
+        }
+
+        return await q.OrderByDescending(n => n.CreadoEn).FirstOrDefaultAsync();
+    }
+
+    private void CargarAdultoDesdeFichaAnterior(Nino n)
+    {
+        _adulto = new AdultoForm
+        {
+            Apellido = n.Apellido?.Trim() ?? "",
+            Nombre = n.Nombre?.Trim() ?? "",
+            TipoDoc = string.IsNullOrWhiteSpace(n.TipoDoc) ? "DNI" : n.TipoDoc,
+            NumDoc = n.NumDoc?.Trim() ?? _dni.Trim(),
+            FechaNacimiento = n.FechaNacimiento,
+            Sexo = NormalizarSexo(n.Sexo),
+            TelefonoPadre = n.TelefonoPadre?.Trim(),
+            TelefonoMadre = n.TelefonoMadre?.Trim(),
+            Calle = n.Calle?.Trim(),
+            Numero = n.Numero?.Trim(),
+            Manzana = n.Manzana?.Trim(),
+            Lote = n.Lote?.Trim(),
+            Piso = n.Piso?.Trim(),
+            Dpto = n.Dpto?.Trim(),
+            Edificio = n.Edificio?.Trim(),
+            Referencia = n.Referencia?.Trim(),
+            BarrioSel = _barrios.FirstOrDefault(b => b.Id == n.BarrioId) ?? BuscarBarrioPorNombre(n.Barrio),
+            Localidad = string.IsNullOrWhiteSpace(n.Localidad) ? "Santiago del Estero" : n.Localidad.Trim()
+        };
+    }
+
+    /// <summary>
+    /// El formulario muestra un teléfono de contacto y uno alternativo. Si se cargaron
+    /// teléfonos desde el legajo o una ficha anterior en distintos campos, se normalizan
+    /// para que no queden escondidos en el campo de "otro teléfono".
+    /// </summary>
+    private void NormalizarTelefonosAdulto()
+    {
+        var tels = new[] { _adulto.TelefonoPadre, _adulto.TelefonoMadre, _adulto.TelefonoOtro }
+            .Select(t => t?.Trim())
+            .Where(t => !string.IsNullOrWhiteSpace(t))
+            .Distinct()
+            .ToList();
+
+        _adulto.TelefonoPadre = tels.ElementAtOrDefault(0);
+        _adulto.TelefonoMadre = tels.ElementAtOrDefault(1);
+        _adulto.TelefonoOtro = null;
     }
 
     private void CompletarAdultoDesdeLegado(SocioConHijos legado)
@@ -1482,7 +1572,6 @@ else
         var tel1 = _adulto.TelefonoPadre?.Trim();
         var tel2 = _adulto.TelefonoMadre?.Trim();
         if (string.IsNullOrWhiteSpace(tel1)) tel1 = _adulto.TelefonoOtro?.Trim();
-        if (string.IsNullOrWhiteSpace(tel2)) tel2 = tel1;
 
         if (string.IsNullOrWhiteSpace(nino.TelefonoPadre)) nino.TelefonoPadre = tel1;
         if (string.IsNullOrWhiteSpace(nino.TelefonoMadre)) nino.TelefonoMadre = tel2;
@@ -1567,9 +1656,7 @@ else
            && !string.IsNullOrWhiteSpace(_adulto.NumDoc)
            && !string.IsNullOrWhiteSpace(_adulto.Calle)
            && _adulto.BarrioSel is not null
-           && (!string.IsNullOrWhiteSpace(_adulto.TelefonoPadre)
-               || !string.IsNullOrWhiteSpace(_adulto.TelefonoMadre)
-               || !string.IsNullOrWhiteSpace(_adulto.TelefonoOtro));
+           && !string.IsNullOrWhiteSpace(_adulto.TelefonoPadre);
 
     private bool DatosBasicosOk(Nino n)
         => !string.IsNullOrWhiteSpace(n.Apellido)
@@ -1584,7 +1671,6 @@ else
         var tel1 = _adulto.TelefonoPadre?.Trim();
         var tel2 = _adulto.TelefonoMadre?.Trim();
         if (string.IsNullOrWhiteSpace(tel1)) tel1 = _adulto.TelefonoOtro?.Trim();
-        if (string.IsNullOrWhiteSpace(tel2)) tel2 = tel1;
 
         var nino = new Nino
         {
@@ -1637,7 +1723,7 @@ else
            && (h.BarrioSel is not null || !string.IsNullOrWhiteSpace(h.Nino.Barrio));
 
     private bool TelefonosOk(HijoItem h)
-        => !string.IsNullOrWhiteSpace(h.Nino.TelefonoPadre) && !string.IsNullOrWhiteSpace(h.Nino.TelefonoMadre);
+        => !string.IsNullOrWhiteSpace(h.Nino.TelefonoPadre) || !string.IsNullOrWhiteSpace(h.Nino.TelefonoMadre);
 
     private bool SaludOk(HijoItem h)
         => !string.IsNullOrWhiteSpace(h.Nino.GrupoSanguineo)

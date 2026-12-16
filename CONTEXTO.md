@@ -278,6 +278,7 @@ PUBLICACION.md                       # guía de publicación IIS
 38. Cierre de caja térmico: bandas de movimientos con un gris más intenso (`Grey.Lighten1`) para que se impriman y diferencien cada recibo.
 39. Importes con espacios duros en `Formatos.Monto` (no se parten en dos líneas). Tablas con padding compacto por debajo de 1200 px y tabla de autorizaciones apilada por debajo de 1280 px; verificado sin scroll horizontal de 1008 a 1366 px.
 40. Historial de cajas: cada movimiento tiene ícono **Ver recibo (PDF)**. El recibo se regenera desde los datos del movimiento con `ReciboPdfService.GenerarDesdeMovimiento` (mismo camino que la caja abierta).
+41. Formulario particular simplificado para celular: titular con 6 campos visibles (apellido, nombre, DNI, teléfono, calle y barrio); el resto queda en **Más datos (opcional)**. Teléfono de contacto + alternativo, ficha del niño con un contacto y fallback de última ficha de colonia anterior cuando no hay legajo ni Particular.
 
 ---
 

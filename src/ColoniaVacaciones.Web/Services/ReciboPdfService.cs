@@ -48,57 +48,60 @@ public class ReciboPdfService
         {
             container.Page(page =>
             {
-                page.Size(80, alto, Unit.Millimetre);
-                page.Margin(4);
-                page.DefaultTextStyle(t => t.FontSize(8).FontColor(Colors.Black));
+                // Las térmicas de 80 mm tienen un ancho útil de impresión de 72 mm.
+                // El PDF se arma a 72 mm con márgenes mínimos para que no se recorte a los costados.
+                page.Size(72, alto, Unit.Millimetre);
+                page.MarginHorizontal(0.5f, Unit.Millimetre);
+                page.MarginVertical(1, Unit.Millimetre);
+                page.DefaultTextStyle(t => t.FontSize(10).FontColor(Colors.Black));
 
                 page.Content().Column(col =>
                 {
                     if (Logo is not null)
-                        col.Item().AlignCenter().Width(26).Image(Logo);
+                        col.Item().AlignCenter().Width(34).Image(Logo);
 
-                    col.Item().AlignCenter().Text("SINDICATO EMPLEADOS").Bold().FontSize(8.5f);
-                    col.Item().AlignCenter().Text("DE COMERCIO").Bold().FontSize(8.5f);
-                    col.Item().AlignCenter().Text("SANTIAGO DEL ESTERO").FontSize(7.5f);
-
-                    col.Item().PaddingTop(2).Height(0.5f).Background(Colors.Grey.Medium);
-
-                    col.Item().AlignCenter().PaddingTop(3).Text($"RECIBO N° {d.Numero}").Bold().FontSize(11);
-                    col.Item().AlignCenter().Text($"{d.Fecha:dd/MM/yyyy HH:mm}").FontSize(7.5f);
+                    col.Item().AlignCenter().Text("SINDICATO EMPLEADOS").Bold().FontSize(11);
+                    col.Item().AlignCenter().Text("DE COMERCIO").Bold().FontSize(11);
+                    col.Item().AlignCenter().Text("SANTIAGO DEL ESTERO").FontSize(9.5f);
 
                     col.Item().PaddingTop(2).Height(0.5f).Background(Colors.Grey.Medium);
 
-                    col.Item().PaddingTop(3).Text($"Titular: {d.Titular}").FontSize(8);
+                    col.Item().AlignCenter().PaddingTop(3).Text($"RECIBO N° {d.Numero}").Bold().FontSize(14);
+                    col.Item().AlignCenter().Text($"{d.Fecha:dd/MM/yyyy HH:mm}").FontSize(9.5f);
+
+                    col.Item().PaddingTop(2).Height(0.5f).Background(Colors.Grey.Medium);
+
+                    col.Item().PaddingTop(3).Text($"Titular: {d.Titular}").FontSize(10);
                     if (!string.IsNullOrWhiteSpace(d.TitularDni))
-                        col.Item().Text($"DNI: {d.TitularDni}").FontSize(8);
+                        col.Item().Text($"DNI: {d.TitularDni}").FontSize(10);
                     if (!string.IsNullOrWhiteSpace(d.TitularNroSocio))
-                        col.Item().Text($"Socio N°: {d.TitularNroSocio}").FontSize(8);
+                        col.Item().Text($"Socio N°: {d.TitularNroSocio}").FontSize(10);
                     if (!string.IsNullOrWhiteSpace(d.Contingentes))
-                        col.Item().Text($"Contingente(s): {d.Contingentes}").FontSize(8);
+                        col.Item().Text($"Contingente(s): {d.Contingentes}").FontSize(10);
 
                     col.Item().PaddingTop(2).Height(0.5f).Background(Colors.Grey.Medium);
 
                     if (d.Ninos.Count > 0)
                     {
-                        col.Item().PaddingTop(2).Text($"Inscriptos ({d.Ninos.Count}):").Bold().FontSize(8);
+                        col.Item().PaddingTop(2).Text($"Inscriptos ({d.Ninos.Count}):").Bold().FontSize(10);
                         foreach (var n in d.Ninos)
-                            col.Item().Text($"- {n}").FontSize(7);
+                            col.Item().Text($"- {n}").FontSize(9);
 
                         col.Item().PaddingTop(2).Height(0.5f).Background(Colors.Grey.Medium);
                     }
 
-                    col.Item().PaddingTop(2).Text($"Concepto: {d.Concepto}").FontSize(8);
+                    col.Item().PaddingTop(2).Text($"Concepto: {d.Concepto}").FontSize(10);
 
                     col.Item().PaddingTop(3).Height(0.5f).Background(Colors.Grey.Medium);
-                    col.Item().AlignCenter().PaddingTop(2).Text($"TOTAL: $ {d.Monto:N0}").Bold().FontSize(13);
+                    col.Item().AlignCenter().PaddingTop(2).Text($"TOTAL: $ {d.Monto:N0}").Bold().FontSize(16);
                     col.Item().PaddingTop(2).Height(0.5f).Background(Colors.Grey.Medium);
 
-                    col.Item().PaddingTop(3).Text($"Recibido por: {d.RecibidoPor}").FontSize(7.5f);
-                    col.Item().Text($"Forma de pago: {(d.FormaPago == FormaPago.Transferencia ? "Transferencia" : "Efectivo")}").FontSize(7.5f).Bold();
+                    col.Item().PaddingTop(3).Text($"Recibido por: {d.RecibidoPor}").FontSize(9.5f);
+                    col.Item().Text($"Forma de pago: {(d.FormaPago == FormaPago.Transferencia ? "Transferencia" : "Efectivo")}").FontSize(9.5f).Bold();
 
                     col.Item().PaddingTop(14).Height(0.5f).Background(Colors.Grey.Medium);
-                    col.Item().AlignCenter().Text("Firma").FontSize(7);
-                    col.Item().AlignCenter().PaddingTop(2).Text("Colonia de Vacaciones 2027").FontSize(6.5f).FontColor(Colors.Grey.Darken1);
+                    col.Item().AlignCenter().Text("Firma").FontSize(9);
+                    col.Item().AlignCenter().PaddingTop(2).Text("Colonia de Vacaciones 2027").FontSize(8).FontColor(Colors.Grey.Darken1);
                 });
             });
         }).GeneratePdf();

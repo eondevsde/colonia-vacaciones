@@ -152,7 +152,7 @@ PUBLICACION.md                       # guía de publicación IIS
 - [x] **Copiar entre hermanos**: botón junto al nombre del 2º+ niño (solo si la ficha del anterior está completa). Modal con **fotos + flecha animada**; copia **siempre teléfonos** y **pregunta** si copiar domicilio+verificación (caso distinta madre/domicilio).
 - [x] **PDF ficha A4** profesional: encabezado con logo, datos titular/niño, domicilio+barrio+localidad, "Verificado por Google: lat,lng" como **link**, **mapa** (centrado), teléfonos con ícono WhatsApp, ficha médica, contingente/costo, firma. **1 página**. Si el titular o el niño **no tienen foto**, el PDF muestra una **silueta gris** en su lugar (antes quedaba un hueco).
 - [x] **Caja por usuario** (`/caja`): apertura con monto inicial, movimientos, cierre + **rendición PDF**.
-- [x] **Recibo PDF 80 mm** (térmica) con logo SEC, N° recibo, contingentes, inscriptos (**uno por línea**, separados por `" | "`), **titular con DNI y "Socio N°"**, separadores después del bloque del titular y de los inscriptos, total y forma de pago.
+- [x] **Recibo PDF térmico** (72 mm de ancho útil para papel de 80 mm) con margen lateral mínimo (0,5 mm), logo SEC ampliado, letras más grandes, N° recibo, contingentes, inscriptos (**uno por línea**, separados por `" | "`), **titular con DNI y "Socio N°"**, separadores después del bloque del titular y de los inscriptos, total y forma de pago.
 - [x] **Cierre de caja PDF 80 mm** (térmica).
 - [x] Integración cobro: al confirmar inscripción con costo > 0 exige **caja abierta** y registra movimiento+recibo.
 - [x] **Listado por barrio** + **hoja de ruta** por barrio (vecino más cercano + **distancias reales OSRM**).
@@ -273,6 +273,7 @@ PUBLICACION.md                       # guía de publicación IIS
 33. Indicadores Socio/Particular para niño y padre/tutor en búsqueda, listado, cobros pendientes, ficha, diálogo de inscripción y autorizaciones de edad; condición derivada de la inscripción y guardada en las autorizaciones (`AddAutorizacionEdadEsSocio`).
 34. Socio activo como tutor de particulares: acceso desde el formulario público particular y la inscripción interna, búsqueda de niños por DNI, alta manual, niños con precio particular y tutor Socio, condición mixta visualizada; `Particular.TutorEsSocio` y `AutorizacionEdad.EsSocioTitular` (`AddTutorSocioParticular`).
 35. Menú Admin **Habilitar particulares** con interruptor para abrir/cerrar la inscripción a particulares (`Evento.AceptaParticulares`), aplicado en la app pública, el enlace de tutor socio y la inscripción interna, con validación al confirmar/persistir.
+36. Recibo térmico: ancho útil 72 mm con margen lateral 0,5 mm, letras más grandes y logo SEC +30 %; verificado sin desborde lateral en el PDF de muestra.
 
 ---
 

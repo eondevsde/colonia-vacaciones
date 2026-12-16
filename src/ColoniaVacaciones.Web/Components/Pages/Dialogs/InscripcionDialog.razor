@@ -10,6 +10,9 @@
     <DialogContent>
         <MudGrid>
             <MudItem xs="12">
+                <CondicionFamiliar EsSocio="NinoDatos.EsSocio" />
+            </MudItem>
+            <MudItem xs="12">
                 <MudSelect Value="_datos.ContingenteId" ValueChanged="@OnContingenteChanged" T="int" Label="Contingente" Variant="Variant.Outlined" Margin="Margin.Dense" Required="true">
                     @foreach (var c in Contingentes)
                     {

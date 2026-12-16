@@ -1,0 +1,20 @@
+<div class="d-inline-flex flex-wrap gap-1 align-center">
+    @if (MostrarNino)
+    {
+        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="@Color" Class="ma-0">Niño: @Condicion</MudChip>
+    }
+    @if (MostrarTitular)
+    {
+        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="@Color" Class="ma-0">Padre/tutor: @Condicion</MudChip>
+    }
+</div>
+
+@code {
+    /// <summary>Condición de la inscripción: true = Socio, false = Particular.</summary>
+    [Parameter] public bool EsSocio { get; set; }
+    [Parameter] public bool MostrarNino { get; set; } = true;
+    [Parameter] public bool MostrarTitular { get; set; } = true;
+
+    private string Condicion => EsSocio ? "Socio" : "Particular";
+    private Color Color => EsSocio ? Color.Primary : Color.Secondary;
+}

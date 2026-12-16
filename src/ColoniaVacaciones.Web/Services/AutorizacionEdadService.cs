@@ -212,6 +212,7 @@ public class AutorizacionEdadService
             NinoDni = string.IsNullOrWhiteSpace(nino.Dni) ? null : nino.Dni.Trim(),
             FechaNacimiento = nino.FechaNacimiento,
             EdadAlInicio = edadAlInicio,
+            EsSocio = nino.EsSocio,
             Tipo = tipo,
             SolicitadoPorUserId = usuarioId,
             SolicitadoPorNombre = usuarioNombre,

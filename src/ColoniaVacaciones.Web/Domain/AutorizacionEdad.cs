@@ -31,6 +31,9 @@ public class AutorizacionEdad
     /// <summary>Edad en años cumplidos al inicio del contingente.</summary>
     public int EdadAlInicio { get; set; }
 
+    /// <summary>Condición al solicitar la excepción: true = Socio, false = Particular.</summary>
+    public bool EsSocio { get; set; }
+
     public TipoExcepcionEdad Tipo { get; set; }
 
     public EstadoAutorizacionEdad Estado { get; set; } = EstadoAutorizacionEdad.Pendiente;

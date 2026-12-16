@@ -31,6 +31,9 @@
                         <span class="chip-estado @(Pago == EstadoPago.Pagado ? "pagado" : "pendiente")">@Contingente · @(Pago == EstadoPago.Pagado ? "Pagado" : "Pendiente de pago")</span>
                         <span class="chip-estado sin">@Monto</span>
                     </div>
+                    <div class="ficha-ver-chips mt-1">
+                        <CondicionFamiliar EsSocio="EsSocio" />
+                    </div>
                 </div>
             </div>
 
@@ -129,6 +132,7 @@
     [Parameter] public string Contingente { get; set; } = "";
     [Parameter] public EstadoPago Pago { get; set; }
     [Parameter] public string Monto { get; set; } = "";
+    [Parameter] public bool EsSocio { get; set; }
 
     private Nino? _nino;
 

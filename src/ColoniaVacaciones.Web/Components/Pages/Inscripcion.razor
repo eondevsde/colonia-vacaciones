@@ -70,7 +70,7 @@ else
                             <MudTh></MudTh>
                             <MudTh>Niño</MudTh>
                             <MudTh>DNI</MudTh>
-                            <MudTh>Tipo</MudTh>
+                            <MudTh>Condición</MudTh>
                             <MudTh>Contingente</MudTh>
                             <MudTh>Estado</MudTh>
                             <MudTh>Monto</MudTh>
@@ -82,11 +82,8 @@ else
                             </MudTd>
                             <MudTd DataLabel="Niño">@context.Nino</MudTd>
                             <MudTd DataLabel="DNI">@context.Dni</MudTd>
-                            <MudTd DataLabel="Tipo">
-                                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
-                                         Color="@(context.EsSocio ? Color.Primary : Color.Secondary)">
-                                    @(context.EsSocio ? "Socio" : "Particular")
-                                </MudChip>
+                            <MudTd DataLabel="Condición">
+                                <CondicionFamiliar EsSocio="context.EsSocio" />
                             </MudTd>
                             <MudTd DataLabel="Contingente">@context.Contingente</MudTd>
                             <MudTd DataLabel="Estado">
@@ -139,18 +136,21 @@ else
                                     <MudText Typo="Typo.body2">CUIL: @s.Socio.CuilStr · DNI: @s.Socio.NroDoc</MudText>
                                     <MudText Typo="Typo.body2">@s.Socio.Calle @s.Socio.NroCalle · Barrio: @s.Socio.Barrio</MudText>
                                 </div>
-                                @if (s.SocioActivo)
-                                {
-                                    <MudChip T="string" Color="Color.Success" Variant="Variant.Outlined" Size="Size.Small">Socio activo</MudChip>
-                                }
-                                else if (s.EsSocio)
-                                {
-                                    <MudChip T="string" Color="Color.Warning" Variant="Variant.Outlined" Size="Size.Small">Socio pasivo</MudChip>
-                                }
-                                else
-                                {
-                                    <MudChip T="string" Color="Color.Error" Variant="Variant.Outlined" Size="Size.Small">No es socio</MudChip>
-                                }
+                                <div class="d-flex flex-column align-end gap-1">
+                                    <CondicionFamiliar EsSocio="@(s.SocioActivo)" MostrarNino="false" />
+                                    @if (s.SocioActivo)
+                                    {
+                                        <MudChip T="string" Color="Color.Success" Variant="Variant.Outlined" Size="Size.Small">Socio activo</MudChip>
+                                    }
+                                    else if (s.EsSocio)
+                                    {
+                                        <MudChip T="string" Color="Color.Warning" Variant="Variant.Outlined" Size="Size.Small">Socio pasivo</MudChip>
+                                    }
+                                    else
+                                    {
+                                        <MudChip T="string" Color="Color.Error" Variant="Variant.Outlined" Size="Size.Small">No es socio</MudChip>
+                                    }
+                                </div>
                             </div>
                         </div>
 
@@ -178,6 +178,7 @@ else
                                                 @(h.FechaNacimiento is null ? "sin fecha" : $"{EdadDe(h.FechaNacimiento)} años") · Sexo: @h.Sexo
                                             </MudText>
                                         </div>
+                                        <CondicionFamiliar EsSocio="@(s.SocioActivo)" MostrarTitular="false" />
                                         @if (_inscritosSocio.TryGetValue(h.CodFamiliar, out var inscSocio) && inscSocio.Count > 0)
                                         {
                                             @foreach (var ins in inscSocio)
@@ -228,7 +229,7 @@ else
                 }
                 else
                 {
-                    <div class="d-flex gap-2 mb-3">
+                    <div class="d-flex gap-2 mb-3 align-center">
                         <MudSelect T="int" Value="_particularSelId" ValueChanged="@OnParticularChanged" Label="Particular" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:360px">
                             <MudSelectItem T="int" Value="0">Seleccionar...</MudSelectItem>
                             @foreach (var p in _particulares)
@@ -237,6 +238,10 @@ else
                             }
                         </MudSelect>
                         <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="AgregarNinoParticularAsync" Disabled="@(_particularSelId == 0)">Agregar niño</MudButton>
+                        @if (_particularSelId != 0)
+                        {
+                            <CondicionFamiliar EsSocio="false" MostrarNino="false" />
+                        }
                     </div>
 
                     @if (_ninosParticular.Count == 0)
@@ -249,6 +254,7 @@ else
                             <HeaderContent>
                                 <MudTh>Foto</MudTh>
                                 <MudTh>Nombre</MudTh>
+                                <MudTh>Condición</MudTh>
                                 <MudTh>Edad</MudTh>
                                 <MudTh>Doc.</MudTh>
                                 <MudTh></MudTh>
@@ -256,6 +262,7 @@ else
                             <RowTemplate>
                                 <MudTd><img src="/api/ninos/@context.Id/foto" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:4px" onerror="this.style.visibility='hidden'" /></MudTd>
                                 <MudTd DataLabel="Nombre">@context.Apellido, @context.Nombre</MudTd>
+                                <MudTd DataLabel="Condición"><CondicionFamiliar EsSocio="false" MostrarTitular="false" /></MudTd>
                                 <MudTd DataLabel="Edad">@EdadDe(context.FechaNacimiento)</MudTd>
                                 <MudTd DataLabel="Doc.">@context.NumDoc</MudTd>
                                 <MudTd Style="text-align:right">
@@ -309,6 +316,7 @@ else
                             <MudTh>Niño</MudTh>
                             <MudTh>DNI</MudTh>
                             <MudTh>Titular</MudTh>
+                            <MudTh>Condición</MudTh>
                             <MudTh>Contingente</MudTh>
                             <MudTh>Monto</MudTh>
                             <MudTh></MudTh>
@@ -317,6 +325,7 @@ else
                             <MudTd DataLabel="Niño">@context.Nino</MudTd>
                             <MudTd DataLabel="DNI">@context.Dni</MudTd>
                             <MudTd DataLabel="Titular">@context.Titular</MudTd>
+                            <MudTd DataLabel="Condición"><CondicionFamiliar EsSocio="context.EsSocio" /></MudTd>
                             <MudTd DataLabel="Contingente">@context.Contingente</MudTd>
                             <MudTd DataLabel="Monto">@Monto(context.Monto)</MudTd>
                             <MudTd Style="text-align:right">
@@ -359,6 +368,7 @@ else
                             <MudTh>DNI</MudTh>
                             <MudTh>Fecha nac.</MudTh>
                             <MudTh>Edad inicio</MudTh>
+                            <MudTh>Condición</MudTh>
                             <MudTh>Caso</MudTh>
                             <MudTh>Contingente</MudTh>
                             <MudTh>Solicitó</MudTh>
@@ -371,6 +381,7 @@ else
                             <MudTd DataLabel="DNI">@context.NinoDni</MudTd>
                             <MudTd DataLabel="Fecha nac.">@context.FechaNacimiento?.ToString("dd/MM/yyyy")</MudTd>
                             <MudTd DataLabel="Edad inicio">@context.EdadAlInicio años</MudTd>
+                            <MudTd DataLabel="Condición"><CondicionFamiliar EsSocio="context.EsSocio" /></MudTd>
                             <MudTd DataLabel="Caso">@TextoExcepcionEdad(context.Tipo)</MudTd>
                             <MudTd DataLabel="Contingente">@context.Contingente?.Nombre</MudTd>
                             <MudTd DataLabel="Solicitó">
@@ -465,7 +476,7 @@ else
             return q.ToList();
         }
     }
-    private sealed record PendienteItem(int InscripcionId, int ContingenteId, string Contingente, string Nino, string Dni, decimal? Precio, decimal Monto, string Titular, int? ComprobanteId);
+    private sealed record PendienteItem(int InscripcionId, int ContingenteId, string Contingente, string Nino, string Dni, decimal? Precio, decimal Monto, string Titular, int? ComprobanteId, bool EsSocio);
 
     private List<PendienteItem> _pendientesFiltrados
     {
@@ -625,7 +636,7 @@ else
                 pago,
                 esperado,
                 new PendienteItem(i.Id, i.ContingenteId, i.Contingente.Nombre, nombre, dni,
-                    i.PrecioFinal, esperado, "", i.ComprobantePagoId),
+                    i.PrecioFinal, esperado, "", i.ComprobantePagoId, i.EsSocio),
                 i.NinoId,
                 i.Nino.SocioCodFamiliar));
         }
@@ -637,7 +648,8 @@ else
             ["NinoId"] = item.NinoId,
             ["Contingente"] = item.Contingente,
             ["Pago"] = item.Pago,
-            ["Monto"] = Monto(item.Monto)
+            ["Monto"] = Monto(item.Monto),
+            ["EsSocio"] = item.EsSocio
         };
 
         await DialogService.ShowAsync<FichaNinoDialog>("Ficha del niño", parametros,
@@ -689,7 +701,7 @@ else
             _pendientes.Add(new PendienteItem(
                 i.Id, i.ContingenteId, i.Contingente.Nombre,
                 $"{i.Nino.Apellido}, {i.Nino.Nombre}", i.Nino.NumDoc ?? "",
-                i.PrecioFinal, esperado, titular, i.ComprobantePagoId));
+                i.PrecioFinal, esperado, titular, i.ComprobantePagoId, i.EsSocio));
         }
     }
 
@@ -891,7 +903,8 @@ else
             Apellido = nino?.Apellido ?? hijo.Apellido,
             Nombre = nino?.Nombre ?? hijo.Nombre,
             Dni = nino?.NumDoc ?? hijo.NumDoc,
-            FechaNacimiento = nino?.FechaNacimiento ?? hijo.FechaNacimiento
+            FechaNacimiento = nino?.FechaNacimiento ?? hijo.FechaNacimiento,
+            EsSocio = true
         };
         var d = await PedirDatosInscripcionAsync(ninoDatos, inscritos);
         if (d is null) return;
@@ -935,7 +948,8 @@ else
             Apellido = nino.Apellido,
             Nombre = nino.Nombre,
             Dni = nino.NumDoc,
-            FechaNacimiento = nino.FechaNacimiento
+            FechaNacimiento = nino.FechaNacimiento,
+            EsSocio = false
         };
         var d = await PedirDatosInscripcionAsync(ninoDatos, inscritos);
         if (d is null) return;
@@ -1035,7 +1049,8 @@ else
                 Apellido = nino.Apellido,
                 Nombre = nino.Nombre,
                 Dni = nino.NumDoc,
-                FechaNacimiento = nino.FechaNacimiento
+                FechaNacimiento = nino.FechaNacimiento,
+                EsSocio = esSocio
             };
             autorizacion = await Autorizaciones.ValidarAutorizadaAsync(
                 d.AutorizacionEdadId,

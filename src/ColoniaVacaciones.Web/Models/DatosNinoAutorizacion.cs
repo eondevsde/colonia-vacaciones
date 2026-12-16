@@ -13,6 +13,9 @@ public class DatosNinoAutorizacion
 
     public DateTime? FechaNacimiento { get; set; }
 
+    /// <summary>Condición de la inscripción: true = Socio, false = Particular.</summary>
+    public bool EsSocio { get; set; }
+
     public string NombreCompleto => string.IsNullOrWhiteSpace(Apellido) && string.IsNullOrWhiteSpace(Nombre)
         ? ""
         : $"{Apellido.Trim()}, {Nombre.Trim()}";

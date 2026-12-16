@@ -101,6 +101,9 @@ namespace ColoniaVacaciones.Web.Data.Migrations
                     b.Property<int>("EdadAlInicio")
                         .HasColumnType("int");
 
+                    b.Property<bool>("EsSocio")
+                        .HasColumnType("bit");
+
                     b.Property<int>("Estado")
                         .HasColumnType("int");
 

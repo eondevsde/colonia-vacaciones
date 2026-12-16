@@ -1786,3 +1786,31 @@ GO
 
 COMMIT;
 GO
+
+
+/* 20261216123627_AddAutorizacionEdadEsSocio */
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216123627_AddAutorizacionEdadEsSocio'
+)
+AND COL_LENGTH('AutorizacionesEdad', 'EsSocio') IS NULL
+BEGIN
+    ALTER TABLE [AutorizacionesEdad] ADD [EsSocio] bit NOT NULL DEFAULT CAST(0 AS bit);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216123627_AddAutorizacionEdadEsSocio'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261216123627_AddAutorizacionEdadEsSocio', N'8.0.31');
+END;
+GO
+
+COMMIT;
+GO

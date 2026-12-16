@@ -1,4 +1,4 @@
-﻿# CONTEXTO — Sistema Colonia de Vacaciones 2027 (Sindicato Empleados de Comercio)
+# CONTEXTO — Sistema Colonia de Vacaciones 2027 (Sindicato Empleados de Comercio)
 
 > Archivo para retomar el trabajo en una **nueva sesión de chat** sin perder contexto.
 > Última actualización: **2026-12-14** (publicación en IIS + formato de montos).
@@ -140,7 +140,7 @@ PUBLICACION.md                       # guía de publicación IIS
 - [x] **Inscripción SOCIO**: búsqueda por DNI del titular o del hijo, tarjeta del titular, árbol de hijos en edad (4–12).
 - [x] Stepper de **5 pasos**: Socio → **Contingentes** → Niños → Médica → Confirmar.
 - [x] Una inscripción por niño por contingente (multi-contingente permitido).
-- [x] **Inscripción PARTICULAR / no socio** (formulario completo: titular existente o nuevo, niño, domicilio, contingentes, precio, ficha médica, firma). ⚠️ **Ya no se abre desde la pantalla de inscripción**: si el titular no es socio activo se bloquea y se envía a la sede (Entre Ríos 235). El diálogo `InscripcionParticularDialog` queda en el proyecto por si se habilita una pantalla aparte.
+- [x] **Inscripción PARTICULAR / no socio** (pantalla pública `/inscripcion-colonia/particular`): el formulario de socios redirige cuando el DNI no es socio activo. Reutiliza `Particular` y `Nino` por DNI, toma datos de ex socios/pasivos e hijos cargados (aunque estén inactivos), permite agregar hijos, usa la misma ficha que el socio, renueva la firma, muestra el **precio particular** y guarda los datos para próximas contingencias. El diálogo viejo `InscripcionParticularDialog` queda sin uso.
 - [x] **Fotos** (titular y niño) en particulares, recortadas 320×320.
 - [x] **Talla de remera** (socios y particulares) + se muestra en el PDF.
 - [x] **Domicilio**: calle/nro/manzana/lote/piso/dpto/edificio/referencia/barrio/localidad.
@@ -158,7 +158,7 @@ PUBLICACION.md                       # guía de publicación IIS
 - [x] **Listado por barrio** + **hoja de ruta** por barrio (vecino más cercano + **distancias reales OSRM**).
 - [x] ABMs: particulares, enfermedades, barrios, grupos de edad, minibuses, personal.
 - [x] Limpieza de barrios (722 → 468; `1° JUNTA` conservado; re-agregados NTRA SEÑORA DE LOURDES y 750 VIVIENDAS SIGLO XXI).
-- [x] **Precio para particulares / no socios por contingente** (campo opcional; si está vacío usa el precio de socio).
+- [x] **Precio para particulares / no socios por contingente**: el flujo público particular exige `PrecioParticular` y no usa el precio de socio si falta; en el resto del sistema se mantiene el fallback.
 - [x] **Forma de pago** (Efectivo / Transferencia) al cobrar una inscripción; se guarda en el movimiento de caja, se muestra en el listado y se imprime en el recibo y en el cierre (con desglose por forma de pago).
 - [x] **Control de duplicados**: marca el estado por contingente ("1º contingente · Pagada" / "· Pendiente de pago") en el árbol del socio, **bloquea el checkbox y el paso "Siguiente"** si el niño ya está en todos los contingentes elegidos, y no se cobra lo omitido. En particulares avisa y no deja confirmar.
 - [x] **Estado de pago por inscripción** (`EstadoPago` Pendiente/Pagado + `FechaPago`): se puede inscribir sin cobrar; en `/inscripcion` se ve el estado por contingente y hay botón **Cobrar** para las pendientes.
@@ -171,7 +171,7 @@ PUBLICACION.md                       # guía de publicación IIS
 - [x] **Inscripción pública (socio)**: `/inscripcion-colonia/formulario` es **anónima**; sin login muestra solo el título "Inscripción Colonia de Vacaciones 2027" y el formulario (sin hero, sin tarjetas de contingentes, sin menú ni botones de administración). Al confirmar muestra "Inscripción registrada - falta el pago en la sede (Entre Ríos 235)". CSS mobile-first.
 - [x] **Cobros pendientes** (`/inscripcion` → solapa): recepción ve todas las inscripciones impagas (niño, DNI, titular, contingente, monto) y cobra con su caja; emite recibo.
 - [x] **Comprobante de transferencia**: el socio puede adjuntarlo al terminar la inscripción **o después** desde `/inscripcion-colonia/comprobante` (busca por DNI, lista las inscripciones pendientes y sube un PDF/imagen de hasta 8 MB que cubre las seleccionadas). Se guarda en `ComprobantesPago` y el cajero lo ve con **"Ver comprobante"** en "Cobros pendientes" (`/api/comprobantes/{id}`, con autorización).
-- [x] Migraciones aplicadas (21) — ver §9.
+- [x] Migraciones aplicadas (25) — ver §9.
 
 ### ⏳ Pendiente / conocido
 - [ ] **Regla de firewall** TCP 5032 para acceso desde la LAN (requiere admin).
@@ -179,6 +179,7 @@ PUBLICACION.md                       # guía de publicación IIS
 - [ ] Typo pendiente en barrio `573 SAN FERNADO`.
 - [ ] Ruta: la hoja de ruta usa nombre de minibús/chofer en `-` (no toma el minibús asignado por zona todavía).
 - [ ] Las distancias OSRM son del servidor público demo (rate-limit); si falla, cae a distancia recta.
+- [ ] Aplicar `AddParticularCuilNroSocioAnterior` en producción y publicar el flujo de particulares.
 
 ---
 
@@ -186,8 +187,8 @@ PUBLICACION.md                       # guía de publicación IIS
 
 1. **Una inscripción por niño por contingente** (puede haber varias, una por contingente).
 2. **Socio activo**: criterio `soccen.estado == 1 && despedido != 1` + `MAESOC_NROAFIL` no vacío/"0". No usar `MAESOC_ESTADO`.
-3. Si el titular **no es socio activo** (pasivo o no socio) → **no deja continuar** y muestra: "Dirigirse a la sede para inscripción particular, en Entre Ríos 235." El alta de particulares **ya no se hace desde esta pantalla**.
-4. **Precio**: `Contingente.Precio` base (socios); `Contingente.PrecioParticular` (no socios, si está vacío usa el de socios); `ExcepcionPrecio` (Socio/Particular, % hasta 100) → descuento. En particulares además: opción **Sin costo** o **Precio especial** manual.
+3. Si el titular **no es socio activo** (pasivo o no socio) → el formulario de socios redirige al flujo público de particulares (`/inscripcion-colonia/particular?dni=...`).
+4. **Precio**: `Contingente.Precio` base (socios); `Contingente.PrecioParticular` (particulares). En el flujo público particular se exige `PrecioParticular`; si no está cargado, ese contingente no se ofrece. `ExcepcionPrecio` (Socio/Particular, % hasta 100) → descuento; el diálogo interno de particulares conserva además la opción **Sin costo** o **Precio especial** manual.
 5. **Ficha completa** (para habilitar copia entre hermanos y avanzar): calle + barrio + coords verificadas + ambos teléfonos + grupo sanguíneo + obra social + talla + sabe nadar + firma.
 6. **Cobro**: el cobro requiere caja abierta **si se cobra en el momento**; si no hay caja, la inscripción se registra igual y queda **pendiente de pago**. La forma de pago (Efectivo/Transferencia) se elige al cobrar.
 7. **Duplicados**: un niño no se inscribe dos veces en el mismo contingente; si ya está, se avisa y no se cobra. El control es **por niño + contingente** (puede inscribirse a otro hermano otro día, o el mismo niño a otro contingente).
@@ -197,7 +198,7 @@ PUBLICACION.md                       # guía de publicación IIS
 
 ## 9. Migraciones (en orden)
 
-`InitialCreate`, `AddBarrioNino`, `AddGrupoEdad`, `AddFichaMedicaNino`, `AddPrecioContingente`, `AddDomicilioTelefonosNino`, `AddFichaMedicaSiNoNino`, `AddFirmaNino`, `AddBarrioIdNino`, `AddCoordenadasNino`, `AddLocalidadNino`, `AddCaja`, `AddFotoParticularTalla`, `AddPrecioParticularContingente`, `AddFormaPagoMovimiento`, `AddEstadoPagoInscripcion`, `AddExcepcionInscripcion`, `AddTiposExcepcionYDiscapacidad`, `AddEventoContingenteMovimiento`, `AddDniNroSocioMovimiento`, `AddComprobantePago`.
+`InitialCreate`, `AddBarrioNino`, `AddGrupoEdad`, `AddFichaMedicaNino`, `AddPrecioContingente`, `AddDomicilioTelefonosNino`, `AddFichaMedicaSiNoNino`, `AddFirmaNino`, `AddBarrioIdNino`, `AddCoordenadasNino`, `AddLocalidadNino`, `AddCaja`, `AddFotoParticularTalla`, `AddPrecioParticularContingente`, `AddFormaPagoMovimiento`, `AddEstadoPagoInscripcion`, `AddExcepcionInscripcion`, `AddTiposExcepcionYDiscapacidad`, `AddEventoContingenteMovimiento`, `AddDniNroSocioMovimiento`, `AddComprobantePago`, `MedicacionHorarioDosis`, `UsaAnteojos`, `MovimientoComprobantePago`, `AddParticularCuilNroSocioAnterior`.
 
 ---
 
@@ -258,6 +259,9 @@ PUBLICACION.md                       # guía de publicación IIS
 26. Tema claro fijo, appbar con logo SEC, colores #0096C7 y #C2410C.
 27. Montos: cultura `es-AR` modificada + `Formatos.Monto` → **separador de miles con espacio y sin decimales** (`$ 100 000`).
 28. Publicación: scripts de despliegue, SQL, certificado win-acme, ZIP autocontenido y correcciones de producción.
+29. Inscripción pública de particulares en `/inscripcion-colonia/particular`: redirección desde el formulario de socios para titulares no activos; búsqueda y reutilización de `Particular` y `Nino` por DNI; toma de hijos de ex socios (incluidos inactivos) y alta manual; misma ficha que socio; firma por inscripción; precio particular; persistencia para próximas contingencias.
+30. Comprobante público para particulares: búsqueda por DNI en la tabla de particulares, carga por `SocioCuil` o `ParticularId` y validación del `particularId` en el POST; se guarda el DNI del titular.
+31. Migración `AddParticularCuilNroSocioAnterior`, índices por DNI y `scripts/db-migraciones.sql` actualizado a 25 migraciones con `QUOTED_IDENTIFIER ON`, probado en una base temporal.
 
 ---
 
@@ -267,7 +271,7 @@ PUBLICACION.md                       # guía de publicación IIS
 2. Ejecutar la app con el comando de §3 y verificar que responde en `http://localhost:5032`.
 3. Revisar la sección **⏳ Pendiente** (§7) para elegir la próxima tarea.
 4. Para tocar la ficha PDF: `Services/FichaPdfService.cs`.
-5. Para el flujo de inscripción: `Components/Pages/InscripcionColonia.razor` (socio) y `Dialogs/InscripcionParticularDialog.razor` (particular).
+5. Para el flujo de inscripción: `Components/Pages/InscripcionColonia.razor` (socio) y `Components/Pages/InscripcionParticular.razor` (particular).
 6. Si se agrega una entidad/campo: crear migración con `dotnet ef migrations add <Nombre> --context ApplicationDbContext -o Data\Migrations` + `dotnet ef database update --context ApplicationDbContext`.
 
 ---
@@ -277,7 +281,7 @@ PUBLICACION.md                       # guía de publicación IIS
 ```
 scripts/
   publicar.ps1                # publish Release + ZIP normal y autocontenido (-Autocontenido)
-  db-migraciones.sql          # crea ColoniaVacaciones si no existe + 24 migraciones (idempotente)
+db-migraciones.sql          # crea ColoniaVacaciones si no existe + 25 migraciones (idempotente)
   evento-2027.sql             # crea Evento 2027 + 2 contingencias (idempotente)
   blanquear-inscripciones.sql # borra solo inscripciones/cajas/comprobantes/niños (@Confirmar=0)
   README-PUBLICACION.md       # guía IIS + SQL + certificado + blanqueo
@@ -298,5 +302,3 @@ scripts/
   mensaje a "No hay contingencias cargadas para este año".
 - **Pendiente**: cambiar la contraseña de `admin` en producción; subir el último
   ZIP con el formato de montos.
-
-

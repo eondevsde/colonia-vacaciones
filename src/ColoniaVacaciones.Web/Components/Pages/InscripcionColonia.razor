@@ -68,11 +68,14 @@
 </div>
 
 <MudStepper @bind-ActiveIndex="_activeStep" NonLinear="true" ShowResetButton="false" ActionsClass="d-none" NavClass="d-none">
-    <MudStep Title="Socio">
+    <MudStep Title="Titular">
         <MudStack Spacing="4" Class="pt-4">
-            <MudTextField @bind-Value="_dni" Label="DNI del titular (socio)" Variant="Variant.Outlined" Margin="Margin.Dense"
+            <MudTextField @bind-Value="_dni" Label="DNI del titular" Variant="Variant.Outlined" Margin="Margin.Dense"
                           Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Badge" OnKeyDown="OnDniKeyDown" />
-            <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="BuscarSocioAsync" Disabled="_buscando">Buscar socio</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="BuscarSocioAsync" Disabled="_buscando">Buscar</MudButton>
+            <MudText Typo="Typo.caption" Color="Color.Secondary">
+                Si no figurás como socio activo, te llevamos al formulario para particulares.
+            </MudText>
 
             @if (_socio is not null)
             {
@@ -695,7 +698,7 @@
 </div>
 
 @code {
-    private readonly string[] _pasos = new[] { "Socio", "Contingentes", "Niños", "Ficha", "Listo" };
+    private readonly string[] _pasos = new[] { "Titular", "Contingentes", "Niños", "Ficha", "Listo" };
 
     private Evento? _evento;
     private List<ContingenteCupo> _contingentes = new();
@@ -790,6 +793,13 @@
 
     private async Task BuscarSocioAsync()
     {
+        var term = (_dni ?? "").Trim();
+        if (term.Length == 0)
+        {
+            Snackbar.Add("Ingresá el DNI del titular.", Severity.Warning);
+            return;
+        }
+
         _buscando = true;
         _socio = null;
         _hijos = new();
@@ -797,16 +807,10 @@
         _mostrarAvisoSede = false;
         try
         {
-            _socio = await Sindicato.BuscarSocioConEstadoAsync(_dni);
-            if (_socio is null)
+            _socio = await Sindicato.BuscarSocioConEstadoAsync(term);
+            if (_socio is null || !_socio.SocioActivo)
             {
-                _mostrarAvisoSede = true;
-                Snackbar.Add("No se encontró el DNI del titular.", Severity.Warning);
-                return;
-            }
-
-            if (!_socio.SocioActivo)
-            {
+                Nav.NavigateTo($"inscripcion-colonia/particular?dni={Uri.EscapeDataString(term)}");
                 return;
             }
 

@@ -16,6 +16,7 @@
 <form id="formComprobante" method="post" action="/api/comprobantes/subir-form" enctype="multipart/form-data" style="margin:0;">
     <input type="hidden" name="dni" value="@_dni" />
     <input type="hidden" name="cuil" value="@_cuil" />
+    <input type="hidden" name="particularId" value="@_particularId" />
     <input type="hidden" name="titular" value="@Titular" />
     <input type="hidden" name="eventoId" value="@_eventoId" />
     <input type="hidden" name="inscripciones" value="@string.Join(",", _seleccion)" />
@@ -56,18 +57,18 @@
 @if (_paso == 1)
 {
     <div class="comp-card">
-        <div class="comp-paso">PASO 1: Buscá al socio</div>
-        <p class="comp-sub comp-sub-izq">Ingresá el DNI del socio para ver las inscripciones pendientes de pago.</p>
-        <div class="comp-field-label">DNI del socio</div>
+        <div class="comp-paso">PASO 1: Buscá al titular</div>
+        <p class="comp-sub comp-sub-izq">Ingresá el DNI del socio o particular para ver las inscripciones pendientes de pago.</p>
+        <div class="comp-field-label">DNI del titular</div>
         <MudTextField @bind-Value="_dni" Placeholder="Ingresá el número sin puntos" Variant="Variant.Outlined" Margin="Margin.Dense"
                       Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Badge"
                       OnKeyDown="OnKeyDown" FullWidth="true" />
         <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="BuscarAsync" Disabled="_buscando"
                    StartIcon="@Icons.Material.Filled.Search" FullWidth="true" Size="Size.Large" Class="comp-btn-full mt-2">
-            Buscar socio
+            Buscar titular
         </MudButton>
         <div class="comp-info">
-            Los siguientes pasos aparecerán después de buscar al socio.
+            Los siguientes pasos aparecerán después de buscar al titular.
         </div>
     </div>
 }
@@ -81,13 +82,13 @@ else if (_paso == 2)
         </div>
         <div class="comp-socio-encontrado">
             <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Size="Size.Small" />
-            <span>Socio encontrado</span>
+            <span>Titular encontrado</span>
         </div>
     </div>
 
     <div class="comp-card">
         <div class="comp-paso">PASO 2: Marcá qué vas a pagar</div>
-        <div class="comp-socio">Socio: <strong>@Titular</strong></div>
+        <div class="comp-socio">Titular: <strong>@Titular</strong></div>
         <div class="comp-ayuda">Marcá las inscripciones que vas a pagar:</div>
 
         @foreach (var it in _items)
@@ -222,6 +223,7 @@ else if (_paso == 3)
     private string? _error;
     private string Titular = "";
     private string? _cuil;
+    private int? _particularId;
     private int? _eventoId;
     private List<Item> _items = new();
     private readonly HashSet<int> _seleccion = new();
@@ -260,7 +262,7 @@ else if (_paso == 3)
                 "tamano" => "El archivo supera los 20 MB.",
                 "evento" => "Evento inválido.",
                 "sininscripciones" => "Marcá al menos una inscripción.",
-                "socio" => "Las inscripciones no corresponden al socio.",
+                "socio" => "Las inscripciones no corresponden al titular.",
                 _ => "No se pudo subir el comprobante."
             };
         }
@@ -337,12 +339,31 @@ else if (_paso == 3)
         {
             if (string.IsNullOrWhiteSpace(_dni)) return;
 
-            var socio = await Sindicato.BuscarSocioAsync(_dni.Trim());
-            if (socio is null)
+            var term = _dni.Trim();
+            var socio = await Sindicato.BuscarSocioAsync(term);
+            var docs = new List<string> { term };
+            if (socio is not null)
+            {
+                if (!string.IsNullOrWhiteSpace(socio.NroDoc)) docs.Add(socio.NroDoc!.Trim());
+                if (!string.IsNullOrWhiteSpace(socio.CuilStr)) docs.Add(socio.CuilStr!.Trim());
+                if (!string.IsNullOrWhiteSpace(socio.Cuil.ToString("0"))) docs.Add(socio.Cuil.ToString("0"));
+            }
+
+            var particular = await Db.Particulares.AsNoTracking()
+                .Where(p => (p.NumDoc != null && docs.Contains(p.NumDoc.Trim()))
+                         || (p.Cuil != null && docs.Contains(p.Cuil.Trim())))
+                .OrderByDescending(p => p.Activo)
+                .ThenByDescending(p => p.Id)
+                .FirstOrDefaultAsync();
+
+            if (socio is null && particular is null)
                 return;
 
-            Titular = $"{socio.Apellido?.Trim()}, {socio.Nombre?.Trim()}";
-            _cuil = socio.CuilStr?.Trim() ?? socio.Cuil.ToString("0");
+            Titular = socio is not null
+                ? $"{socio.Apellido?.Trim()}, {socio.Nombre?.Trim()}"
+                : $"{particular?.Apellido?.Trim()}, {particular?.Nombre?.Trim()}";
+            _cuil = socio is not null ? (socio.CuilStr?.Trim() ?? socio.Cuil.ToString("0")) : null;
+            _particularId = particular?.Id;
 
             var evento = await Db.Eventos.AsNoTracking()
                 .Where(e => e.Estado != EstadoEvento.Cerrado)
@@ -366,22 +387,30 @@ else if (_paso == 3)
     {
         _items = new();
         _seleccion.Clear();
-        if (_cuil is null || _eventoId is null) return;
+        if ((_cuil is null && _particularId is null) || _eventoId is null) return;
 
-        var insc = await Db.Inscripciones.AsNoTracking()
+        var query = Db.Inscripciones.AsNoTracking()
             .Include(i => i.Nino)
             .Include(i => i.Contingente)
-            .Where(i => i.Nino.SocioCuil == _cuil
-                     && i.Contingente.EventoId == _eventoId
+            .Where(i => i.Contingente.EventoId == _eventoId
                      && i.Estado != EstadoInscripcion.Cancelada
-                     && i.EstadoPago == EstadoPago.Pendiente)
-            .ToListAsync();
+                     && i.EstadoPago == EstadoPago.Pendiente);
+
+        query = _cuil is not null && _particularId is not null
+            ? query.Where(i => i.Nino.SocioCuil == _cuil || i.Nino.ParticularId == _particularId)
+            : _cuil is not null
+                ? query.Where(i => i.Nino.SocioCuil == _cuil)
+                : query.Where(i => i.Nino.ParticularId == _particularId);
+
+        var insc = await query.ToListAsync();
 
         foreach (var i in insc)
         {
             var monto = i.EsExcepcion
                 ? (i.PrecioFinal ?? 0)
-                : (i.PrecioFinal is > 0 ? i.PrecioFinal.Value : i.Contingente.Precio);
+                : (i.PrecioFinal is > 0
+                    ? i.PrecioFinal.Value
+                    : (i.EsSocio ? i.Contingente.Precio : (i.Contingente.PrecioParticular ?? i.Contingente.Precio)));
 
             _items.Add(new Item(i.Id, $"{i.Nino.Apellido}, {i.Nino.Nombre}", i.Contingente.Nombre, monto, i.ComprobantePagoId is not null));
             _seleccion.Add(i.Id);

@@ -262,6 +262,25 @@ html, body {
     border-color: #D9EBF5;
 }
 
+/* Hijo particular: cabecera + datos de identidad editables */
+.part-hijo-card {
+    background: #fff;
+    border: 1.5px solid #D9EBF5;
+    border-radius: 18px;
+    padding: 12px;
+    transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+
+.part-hijo-card:hover {
+    border-color: #7DD3FC;
+}
+
+.part-hijo-card.sel {
+    border-color: #0096C7;
+    background: linear-gradient(135deg, #F0F9FF 0%, #E0F2FE 100%);
+    box-shadow: 0 0 0 2px rgba(0, 150, 199, 0.18);
+}
+
 .hijo-avatar {
     flex-shrink: 0;
     width: 52px;

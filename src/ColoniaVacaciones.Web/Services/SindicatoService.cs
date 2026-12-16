@@ -47,6 +47,29 @@ public class SindicatoService
     }
 
     /// <summary>
+    /// Todos los hijos cargados de un socio, estén activos o no en el sindicato.
+    /// Se usa para precargar familias de ex socios que se inscriben como particulares.
+    /// </summary>
+    public async Task<List<HijoDto>> BuscarHijosTodosAsync(double cuil)
+    {
+        return await (from sf in _db.SocFlia
+                      join mf in _db.MaeFlia on sf.CodFliar equals mf.CodFliar
+                      where sf.Cuil == cuil
+                            && (sf.Parent == 2 || sf.Parent == 3 || sf.Parent == 4)
+                      orderby mf.FecNac descending
+                      select new HijoDto
+                      {
+                          CodFamiliar = mf.CodFliar,
+                          Apellido = mf.Apellido.Trim(),
+                          Nombre = mf.Nombre.Trim(),
+                          FechaNacimiento = mf.FecNac,
+                          Sexo = mf.Sexo,
+                          NumDoc = mf.NroDoc.ToString(),
+                          Parent = sf.Parent
+                      }).ToListAsync();
+    }
+
+    /// <summary>
     /// Busca por DNI de un niño: encuentra al titular (socio) y devuelve el titular con TODOS sus hijos,
     /// clasificando al socio según soccen (activo/pasivo/no socio).
     /// </summary>

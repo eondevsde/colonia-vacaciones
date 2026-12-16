@@ -21,6 +21,12 @@
                 <MudTextField @bind-Value="_model.NumDoc" Label="Nº doc." Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
             <MudItem xs="6" sm="6">
+                <MudTextField @bind-Value="_model.Cuil" Label="CUIL" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="6" sm="6">
+                <MudTextField @bind-Value="_model.NroSocioAnterior" Label="Nº socio anterior" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="6" sm="6">
                 <MudDatePicker @bind-Date="_model.FechaNacimiento" Label="Fecha nac." Variant="Variant.Outlined" Margin="Margin.Dense" Editable="true" DateFormat="dd/MM/yyyy" Placeholder="dd/mm/aaaa" Mask="@(new DateMask("dd/MM/yyyy"))" />
             </MudItem>
             <MudItem xs="6" sm="6">
@@ -42,6 +48,9 @@
             </MudItem>
             <MudItem xs="12" sm="4">
                 <MudTextField @bind-Value="_model.TelefonoOtro" Label="Otro" Variant="Variant.Outlined" Margin="Margin.Dense" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="_model.Email" Label="Email" Variant="Variant.Outlined" Margin="Margin.Dense" />
             </MudItem>
         </MudGrid>
 
@@ -108,6 +117,8 @@
             Nombre = Model.Nombre,
             TipoDoc = Model.TipoDoc,
             NumDoc = Model.NumDoc,
+            Cuil = Model.Cuil,
+            NroSocioAnterior = Model.NroSocioAnterior,
             FechaNacimiento = Model.FechaNacimiento,
             Sexo = Model.Sexo,
             TelefonoPadre = Model.TelefonoPadre,

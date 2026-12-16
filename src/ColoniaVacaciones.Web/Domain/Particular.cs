@@ -13,6 +13,12 @@ public class Particular
 
     public string? NumDoc { get; set; }
 
+    /// <summary>CUIL del adulto responsable (si se conoce).</summary>
+    public string? Cuil { get; set; }
+
+    /// <summary>Número de socio que tuvo antes de quedar como particular (referencia).</summary>
+    public string? NroSocioAnterior { get; set; }
+
     public DateTime? FechaNacimiento { get; set; }
 
     public string? Sexo { get; set; }

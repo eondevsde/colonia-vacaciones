@@ -717,7 +717,7 @@ namespace ColoniaVacaciones.Web.Data.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("NumDoc")
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("Numero")
                         .HasColumnType("nvarchar(max)");
@@ -775,6 +775,8 @@ namespace ColoniaVacaciones.Web.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("NumDoc");
+
                     b.HasIndex("ParticularId");
 
                     b.ToTable("Ninos");
@@ -816,6 +818,9 @@ namespace ColoniaVacaciones.Web.Data.Migrations
                     b.Property<DateTime>("CreadoEn")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("Cuil")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int?>("DomicilioId")
                         .HasColumnType("int");
 
@@ -835,8 +840,11 @@ namespace ColoniaVacaciones.Web.Data.Migrations
                     b.Property<string>("NombreContactoOtro")
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<string>("NumDoc")
+                    b.Property<string>("NroSocioAnterior")
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("NumDoc")
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("Observaciones")
                         .HasColumnType("nvarchar(max)");
@@ -859,6 +867,8 @@ namespace ColoniaVacaciones.Web.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("DomicilioId");
+
+                    b.HasIndex("NumDoc");
 
                     b.ToTable("Particulares");
                 });

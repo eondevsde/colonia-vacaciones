@@ -57,6 +57,13 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             .HasForeignKey(n => n.ParticularId)
             .OnDelete(DeleteBehavior.Restrict);
 
+        // Búsqueda de personas por documento.
+        mb.Entity<Particular>()
+            .HasIndex(p => p.NumDoc);
+
+        mb.Entity<Nino>()
+            .HasIndex(n => n.NumDoc);
+
         // Particular -> Domicilio: si se borra el domicilio, queda null.
         mb.Entity<Particular>()
             .HasOne(p => p.Domicilio)

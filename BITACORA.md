@@ -151,6 +151,10 @@ Registro de tareas y cambios. Estados: ✅ Hecha · 🟡 En curso · ⏳ Pendien
 | 141 | Subida: botones siempre activos y JS más compatible | ✅ | Sin `forEach`/`classList` en el JS (se usan IDs); se puede elegir archivo antes de marcar la inscripción y al marcarla avanza al paso 3. Probado foto y PDF |
 | 142 | Foto de cámara: avanzar sin esperar la miniatura | ✅ | `ArchivoListo` se invoca primero y la miniatura se genera después (con timeout); listeners directos en los inputs; error visible junto a los botones. Probado cámara y archivo |
 | 143 | Título del comprobante en una línea | ✅ | `.comp-titulo` con `white-space: nowrap` y tamaño responsivo (`clamp`) para que entre en una línea desde 320px |
+| 144 | Inscripción pública de particulares | ✅ | Nueva pantalla `/inscripcion-colonia/particular`; el formulario de socios redirige automáticamente cuando el DNI no es socio activo. Reutiliza Particular y Ninos por DNI, toma datos de ex socios y sus hijos, permite agregar hijos, misma ficha que socio, firma, precio particular y guardado para próximas contingencias. Probados ex socio, nuevo particular y reutilización |
+| 145 | Comprobante para particulares | ✅ | Búsqueda de la familia por DNI en `Particulares` además de la base sindical; carga inscripciones por `SocioCuil` o `ParticularId`; el POST valida `particularId` y guarda el DNI del titular |
+| 146 | Ficha particular: firma, fotos y PDF | ✅ | La firma se renueva en cada inscripción; foto opcional del titular y de los hijos; descarga de ficha PDF con datos particulares |
+| 147 | Migración y script de migraciones | ✅ | `AddParticularCuilNroSocioAnterior` (CUIL, N° socio anterior e índices por DNI); `scripts/db-migraciones.sql` actualizado a 25 migraciones y con `QUOTED_IDENTIFIER ON`; probado en base temporal desde cero |
 | 57 | Título de la app: "SEC Santiago" | ✅ | barra superior con logo |
 
 ---

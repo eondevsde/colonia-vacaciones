@@ -1,10 +1,15 @@
-﻿/* =====================================================================
+/* =====================================================================
    Crea la base ColoniaVacaciones si no existe y ejecuta las migraciones.
    Idempotente: se puede ejecutar varias veces sin daño.
 
    Uso (desde master o sin -d):
      sqlcmd -S DIEGOHP -d master -E -C -i db-migraciones.sql
    ===================================================================== */
+
+SET QUOTED_IDENTIFIER ON;
+GO
+SET ANSI_NULLS ON;
+GO
 
 IF DB_ID(N'ColoniaVacaciones') IS NULL
 BEGIN
@@ -595,6 +600,7 @@ GO
 
 COMMIT;
 GO
+
 
 BEGIN TRANSACTION;
 GO
@@ -1643,4 +1649,53 @@ COMMIT;
 GO
 
 
+/* 20261216021843_AddParticularCuilNroSocioAnterior */
+BEGIN TRANSACTION;
+GO
 
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216021843_AddParticularCuilNroSocioAnterior'
+)
+BEGIN
+    ALTER TABLE [Particulares] ALTER COLUMN [NumDoc] nvarchar(450) NULL;
+    ALTER TABLE [Ninos] ALTER COLUMN [NumDoc] nvarchar(450) NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216021843_AddParticularCuilNroSocioAnterior'
+)
+BEGIN
+    IF COL_LENGTH('Particulares', 'Cuil') IS NULL
+        ALTER TABLE [Particulares] ADD [Cuil] nvarchar(max) NULL;
+    IF COL_LENGTH('Particulares', 'NroSocioAnterior') IS NULL
+        ALTER TABLE [Particulares] ADD [NroSocioAnterior] nvarchar(max) NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216021843_AddParticularCuilNroSocioAnterior'
+)
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Particulares_NumDoc' AND object_id = OBJECT_ID(N'Particulares'))
+        CREATE INDEX [IX_Particulares_NumDoc] ON [Particulares] ([NumDoc]);
+    IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_Ninos_NumDoc' AND object_id = OBJECT_ID(N'Ninos'))
+        CREATE INDEX [IX_Ninos_NumDoc] ON [Ninos] ([NumDoc]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261216021843_AddParticularCuilNroSocioAnterior'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261216021843_AddParticularCuilNroSocioAnterior', N'8.0.31');
+END;
+GO
+
+COMMIT;
+GO

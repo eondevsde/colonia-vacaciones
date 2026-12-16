@@ -158,6 +158,7 @@ app.MapPost("/api/comprobantes/subir-form", async (HttpRequest request, Applicat
         return Results.Redirect($"{volver}&error=tamano");
 
     var cuil = form["cuil"].ToString().Trim();
+    int? particularId = int.TryParse(form["particularId"].ToString(), out var pid) && pid > 0 ? pid : null;
     var titular = form["titular"].ToString();
     var idsRaw = form["inscripciones"].ToString();
 
@@ -180,9 +181,19 @@ app.MapPost("/api/comprobantes/subir-form", async (HttpRequest request, Applicat
     if (inscripciones.Count == 0)
         return Results.Redirect($"{volver}&error=sininscripciones");
 
-    if (!string.IsNullOrWhiteSpace(cuil) &&
-        inscripciones.Any(i => !string.Equals(i.Nino.SocioCuil, cuil, StringComparison.Ordinal)))
-        return Results.Redirect($"{volver}&error=socio");
+    if (!string.IsNullOrWhiteSpace(cuil) || particularId is not null)
+    {
+        foreach (var inscripcion in inscripciones)
+        {
+            var esDelSocio = !string.IsNullOrWhiteSpace(cuil)
+                && string.Equals(inscripcion.Nino.SocioCuil, cuil, StringComparison.Ordinal);
+            var esDelParticular = particularId is not null
+                && inscripcion.Nino.ParticularId == particularId;
+
+            if (!esDelSocio && !esDelParticular)
+                return Results.Redirect($"{volver}&error=socio");
+        }
+    }
 
     // Si no vino el nombre del titular, se resuelve desde el socio o el niño.
     if (string.IsNullOrWhiteSpace(titular))
@@ -208,6 +219,7 @@ app.MapPost("/api/comprobantes/subir-form", async (HttpRequest request, Applicat
     {
         EventoId = eventoId,
         TitularNombre = titular,
+        TitularDni = string.IsNullOrWhiteSpace(dni) ? null : dni.Trim(),
         ArchivoNombre = file.FileName,
         ContentType = string.IsNullOrWhiteSpace(file.ContentType) ? "application/octet-stream" : file.ContentType,
         Archivo = ms.ToArray()

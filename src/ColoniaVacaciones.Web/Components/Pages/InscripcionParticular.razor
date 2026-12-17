@@ -40,7 +40,7 @@ else
 {
     <div class="insc-title">
         <MudIcon Icon="@Icons.Material.Rounded.WbSunny" Color="Color.Secondary" Size="Size.Small" />
-        <span>Inscripción Colonia de Vacaciones @_anioEvento - Particular</span>
+        <span>Inscripción particular @_anioEvento</span>
     </div>
 
     @if (_evento is null)
@@ -86,27 +86,19 @@ else
         <MudStepper @bind-ActiveIndex="_activeStep" NonLinear="true" ShowResetButton="false" ActionsClass="d-none" NavClass="d-none">
             <MudStep Title="Titular">
                 <MudStack Spacing="3" Class="pt-4">
-                    <MudTextField @bind-Value="_dni" @bind-Value:after="OnDniChanged"
-                                  Label="DNI del titular" Variant="Variant.Outlined" Margin="Margin.Dense"
-                                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Badge"
-                                  OnKeyDown="OnDniKeyDown" />
-                    <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="BuscarAsync" Disabled="_buscando">
-                        @(_buscando ? "Buscando..." : "Buscar")
-                    </MudButton>
+                    @if (!_buscado)
+                    {
+                        <MudTextField @bind-Value="_dni" @bind-Value:after="OnDniChanged"
+                                      Label="DNI del titular" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Badge"
+                                      OnKeyDown="OnDniKeyDown" />
+                        <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="BuscarAsync" Disabled="_buscando">
+                            @(_buscando ? "Buscando..." : "Buscar")
+                        </MudButton>
+                    }
 
                     @if (_buscado)
                     {
-                        @if (_tutorSocio)
-                        {
-                            <MudAlert Severity="Severity.Info" Icon="@Icons.Material.Filled.Verified">
-                                <b>@NombreAdulto</b> es <b>socio activo</b>. Estás en el formulario de particulares como tutor:
-                                el tutor queda como <b>Socio</b> y los niños se inscriben como <b>Particular</b> (precio particular).
-                                Si querés inscribir a tus hijos socios, usá el formulario de socios.
-                            </MudAlert>
-                            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="IrFormularioSocio">
-                                Ir al formulario de socios (hijos socios)
-                            </MudButton>
-                        }
                         @if (_buscado)
                         {
                             @if (_errorBusqueda is not null)
@@ -118,8 +110,29 @@ else
                                 <MudAlert Severity="Severity.Info" Dense="true">@_mensajeBusqueda</MudAlert>
                             }
 
-                            <div class="socio-card">
-                                <div class="pa-4">
+                            <div class="d-flex flex-wrap align-center gap-2">
+                                <MudChip T="string" Size="Size.Small" Variant="Variant.Filled"
+                                         Color="@(_tutorSocio ? Color.Success : Color.Secondary)">
+                                    @(_tutorSocio ? "Tutor: Socio activo" : "Tutor: Particular")
+                                </MudChip>
+                                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Info">
+                                    Niño: Particular
+                                </MudChip>
+                                @if (_tutorSocio)
+                                {
+                                    <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
+                                               OnClick="IrFormularioSocio">
+                                        Inscribir a mis hijos socios
+                                    </MudButton>
+                                }
+                                <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
+                                           OnClick="CambiarDni">
+                                    Cambiar DNI
+                                </MudButton>
+                            </div>
+
+                            <div class="socio-card compact-socio-card">
+                                <div class="pa-3">
                                     <div class="d-flex gap-3 align-center">
                                         <div class="socio-avatar" style="display:flex;align-items:center;justify-content:center;color:#0096C7;">
                                             @if (!string.IsNullOrWhiteSpace(FotoAdultoSrc))
@@ -152,26 +165,21 @@ else
                                         </div>
                                     </div>
                                     <div class="d-flex flex-wrap gap-2 mt-3">
-                                        <CondicionFamiliar EsSocio="false" EsSocioTitular="@_tutorSocio" MostrarNino="false" />
                                         @if (_particularExistente)
                                         {
                                             <MudChip T="string" Size="Size.Small" Color="Color.Info" Variant="Variant.Filled">
-                                                @(_tutorSocio ? "Tutor particular registrado" : "Particular registrado")
+                                                @(_tutorSocio ? "Tutor ya registrado" : "Particular registrado")
                                             </MudChip>
                                         }
                                         @if (_fichaAnteriorEncontrada)
                                         {
                                             <MudChip T="string" Size="Size.Small" Color="Color.Info" Variant="Variant.Outlined">Datos de colonia anterior</MudChip>
                                         }
-                                        @if (_tutorSocio)
-                                        {
-                                            <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Filled">Tutor socio activo</MudChip>
-                                        }
-                                        else if (_legacySocio is not null && _legacySocio.EsSocio)
+                                        @if (!_tutorSocio && _legacySocio is not null && _legacySocio.EsSocio)
                                         {
                                             <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Filled">Ex socio / sin cuota activa</MudChip>
                                         }
-                                        else if (_legacySocio is not null)
+                                        else if (!_tutorSocio && _legacySocio is not null)
                                         {
                                             <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Filled">Figura en el sistema, sin socio activo</MudChip>
                                         }
@@ -203,7 +211,6 @@ else
                                 </MudPaper>
                             }
 
-                            <MudText Typo="Typo.subtitle1" Class="mt-2">Datos del titular</MudText>
                             <MudGrid>
                                 <MudItem xs="12" sm="6"><MudTextField @bind-Value="_adulto.Apellido" Label="Apellido" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
                                 <MudItem xs="12" sm="6"><MudTextField @bind-Value="_adulto.Nombre" Label="Nombre" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
@@ -1019,6 +1026,15 @@ else
     }
 
     private void IrFormularioSocio() => Nav.NavigateTo("inscripcion-colonia/formulario");
+
+    private void CambiarDni()
+    {
+        _buscado = false;
+        _errorBusqueda = null;
+        _mensajeBusqueda = null;
+        _mostrarBuscarHijo = false;
+        _activeStep = 0;
+    }
 
     private async Task<Particular?> BuscarParticularAsync(string term, SocioConHijos? legacy)
     {

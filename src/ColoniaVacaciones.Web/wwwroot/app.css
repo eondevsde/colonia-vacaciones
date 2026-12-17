@@ -2801,6 +2801,37 @@ h1:focus,
     box-shadow: 0 6px 14px rgba(0, 150, 199, .22);
 }
 
+/* Tarjeta compacta del tutor en la inscripción particular (celular) */
+.socio-card.compact-socio-card .socio-avatar {
+    width: 56px;
+    height: 56px;
+}
+
+.socio-card.compact-socio-card .socio-name {
+    font-size: 1.15rem !important;
+}
+
+.socio-card.compact-socio-card .socio-pill {
+    font-size: .85rem;
+    padding: 2px 9px;
+}
+
+@media (max-width: 600px) {
+    .socio-card.compact-socio-card .socio-avatar {
+        width: 48px;
+        height: 48px;
+    }
+
+    .socio-card.compact-socio-card .socio-name {
+        font-size: 1.05rem !important;
+    }
+
+    .socio-card.compact-socio-card .socio-pill {
+        font-size: .78rem;
+        padding: 2px 8px;
+    }
+}
+
 /* En notebooks de 1024 px las tablas tienen que entrar sin scroll horizontal.
    Se compacta el aire lateral de las celdas, manteniendo los montos en una sola línea. */
 @media (max-width: 1200px) {

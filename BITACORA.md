@@ -172,7 +172,9 @@ Registro de tareas y cambios. Estados: ✅ Hecha · 🟡 En curso · ⏳ Pendien
 | 162 | Aviso al intentar firmar vacío | ✅ | Si se toca **Firmar** sin haber dibujado en el recuadro, el diálogo no se cierra y muestra “Primero firmá dentro del recuadro.”. Al dibujar y firmar, guarda y cierra normalmente. Se agregó la detección de trazo en `firma.js` y se actualizó la versión del script para evitar caché. Probado en particular con un niño temporal: diálogo permanece abierto con el aviso y luego firma correctamente; datos de prueba eliminados |
 | 163 | Quitar cartel grande del formulario particular | ✅ | Se eliminó el cartel fijo **“Si sos socio activo, tus hijos del legajo se inscriben en el formulario de socios…”** que ocupaba mucho alto en el celular. El aviso contextual para socios activos se mantiene solo después de buscar el DNI, cuando corresponde |
 | 164 | Encabezado de inscripción particular más claro y compacto | ✅ | El formulario particular oculta el buscador después de consultar el DNI (queda **Cambiar DNI**), reemplaza la leyenda larga y el botón grande por los chips **Tutor: Socio activo / Niño: Particular** y un enlace **Inscribir a mis hijos socios**, y comprime la tarjeta del tutor. El título visible pasa a **Inscripción particular 2027**. Verificado a 390 y 1024 px sin scroll horizontal |
-| 57 | Título de la app: "SEC Santiago" | ✅ | barra superior con logo |
+| 165 | Contexto para nueva sesión | ✅ | Se creó **`INICIO_SESION.md`** como punto de entrada y se actualizaron `CONTEXTO.md`, `BITACORA.md` y `PUBLICACION.md` al estado del 2026-12-17. Se incorporaron al repo `InstruccionesGPT.md` y `DSHActions.md` como guía y cola del próximo objetivo |
+| 166 | Publicar rama `rediseno` en producción | ⏳ | Pendiente de autorización del usuario. La versión publicada es la del 2026-12-14; incluye migraciones 25–28 y todos los cambios de UI posteriores |
+| 167 | Flujo público mixto socio/particular | ⏳ | Objetivo definido en `DSHActions.md`: que un socio inscriba hijos socios, nietos y otros particulares en una misma solicitud, con condición individual. Sin iniciar |
 
 ---
 
@@ -219,6 +221,27 @@ Registro de tareas y cambios. Estados: ✅ Hecha · 🟡 En curso · ⏳ Pendien
 - **Excepciones parametrizadas + dashboard**: catálogo `TiposExcepcion` (ABM en Configuración, categoría Cobro/Edad) vinculado a `ExcepcionPrecio` y a `Inscripcion`; campo de discapacidad en la ficha; página `/dashboard` con estadísticas generales y por contingente (niños, socios/particulares, género, discapacidad, recaudado/pendiente/exonerado, excepciones por tipo, formas de pago, barrios, ficha médica y transporte).
 - **Recibo 80 mm**: los inscriptos se guardan separados por `" | "` (antes `", "`, que partía "Apellido, Nombre" en dos renglones y parecía que había 4 inscriptos). El recibo muestra "Inscriptos (N):" y un niño por línea.
 
+### 2026-12-14
+- Publicación en IIS y certificados; scripts de publicación y migraciones.
+- Rediseño del comprobante público: búsqueda, selección y subida de archivo por formulario nativo; cámara/PDF, vista previa y pantalla final.
+- Formato de montos con separador de miles con espacio.
+
+### 2026-12-15
+- Inscripción pública de particulares (`/inscripcion-colonia/particular`): reutilización de `Particular` y `Nino` por DNI, hijos de ex socios, precio particular y ficha particular.
+- Endurecimiento de la validación de edad de particulares (4 a 12 años) con mensaje y bloqueo del checkbox.
+
+### 2026-12-16
+- Excepciones de edad internas con autorización Admin (3 años que cumple 4 dentro del contingente; 13 años en grupo de 12) y solapa de autorizaciones.
+- Indicadores Socio/Particular para niño y padre/tutor; socio activo puede inscribir particulares como tutor.
+- Menú **Habilitar particulares**; recibo y cierre térmicos de 72 mm útiles con logo +30 %, letras mayores y sombreado visible.
+- Importes sin corte de línea y tablas sin scroll horizontal desde 1024 px; reimpresión del recibo PDF desde Historial de cajas.
+- Formulario particular mobile-first: menos campos visibles, teléfono único + alternativo, ficha del niño con un contacto, un solo par Anterior/Siguiente, modal de faltantes con icono y regreso a la sección, aviso de firma vacía y eliminación de la leyenda grande.
+
+### 2026-12-17
+- Encabezado de inscripción particular compacto y claro (Tutor socio activo / Niño particular; Cambiar DNI; tarjeta reducida).
+- Identificación en el padrón de niños para probar autorización de edad: DNI 59641722 (1º contingente) y 59639996 (2º contingente).
+- Preparación del handoff (`INICIO_SESION.md`), actualización de contexto/publicación y incorporación de `DSHActions.md` como próximo objetivo.
+
 ## Cómo retomar
 
-Leer **`CONTEXTO.md`** (estado completo, gotchas, datos de prueba y cómo ejecutar).
+Leer **`INICIO_SESION.md`** y luego **`CONTEXTO.md`** (estado completo, gotchas, datos de prueba y cómo ejecutar).

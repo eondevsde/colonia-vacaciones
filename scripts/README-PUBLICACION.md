@@ -1,4 +1,4 @@
-﻿# Publicación — Colonia de Vacaciones 2027
+# Publicación — Colonia de Vacaciones 2027
 
 Guía para publicar la aplicación en el servidor con el subdominio
 **`colonia.secsantiago.com.ar`**.
@@ -9,6 +9,9 @@ Guía para publicar la aplicación en el servidor con el subdominio
 > **Datos de producción (14/12/2026)**: SQL `192.168.1.240,1430` usuario `sqladmin`;
 > el publish ya trae `appsettings.json` y `appsettings.Production.json` apuntando ahí.
 > El evento 2027 se crea/verifica con `_scripts\evento-2027.sql`.
+>
+> **Estado (17/12/2026):** la producción todavía tiene la versión publicada el 14/12/2026.
+> Pendiente publicar la rama `rediseno` con las migraciones 25–28 y los cambios de UI recientes.
 ## 1. Preparar el paquete
 
 En la PC de desarrollo, desde la raíz del proyecto:
@@ -228,7 +231,6 @@ Uso:
   para poder publicar en Release sin licencia comercial.
 - Registrar el sitio en IIS con **AspNetCoreModuleV2** (se instala con el
   Hosting Bundle).
-
 
 
 

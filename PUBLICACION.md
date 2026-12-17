@@ -6,7 +6,7 @@ publicada en IIS en **https://colonia.secsantiago.com.ar**.
 > Guía ampliada y actualizada: [`scripts/README-PUBLICACION.md`](scripts/README-PUBLICACION.md).
 > Certificados: [`scripts/CERTIFICADOS-win-acme.md`](scripts/CERTIFICADOS-win-acme.md).
 
-## Estado actual (2026-12-14)
+## Estado actual (2026-12-17)
 
 | Dato | Valor |
 |---|---|
@@ -16,6 +16,7 @@ publicada en IIS en **https://colonia.secsantiago.com.ar**.
 | SQL | `192.168.1.240,1430`, usuario `sqladmin`, bases `ColoniaVacaciones` + `Sindicato` |
 | Servidor | tiene **.NET 10** (sin .NET 8) → usar ZIP **autocontenido** |
 | Evento prod | 2027 con 2 contingencias (creado con `scripts/evento-2027.sql`) |
+| Versión publicada | **2026-12-14**. Los cambios de la rama `rediseno` (migraciones 25–28 y UI) todavía no están publicados |
 
 ## Paquetes
 
@@ -67,4 +68,4 @@ El script deja en el publish:
 ## Pendiente
 
 - Cambiar la contraseña de `admin` en producción.
-- Subir el último ZIP (formato de montos con separador de espacio).
+- Subir el próximo ZIP con la rama `rediseno` (migraciones 25–28, térmicos de 72 mm, cambios de UI y formulario particular).

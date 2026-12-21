@@ -116,6 +116,12 @@ configuración de producción.
 
 ---
 
+## Tareas pendientes
+
+- [ ] **Seguridad del repositorio público (postergado):** el repo `eondevsde/colonia-vacaciones` es público. Revisar y rotar las contraseñas semilla de `admin` y `cargador` en producción; evaluar quitar credenciales de `Program.cs` y de la documentación; evaluar si se reescribe el historial de Git. No ejecutar sin autorización.
+
+---
+
 ## Próxima tanda
 
 Pendiente de definir. Agregar aquí la próxima tanda con el formato habitual.

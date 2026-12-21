@@ -12,6 +12,8 @@ public class CierreCajaPdfDatos
     public DateTime Cierre { get; set; }
     public decimal MontoInicial { get; set; }
     public decimal TotalMovimientos { get; set; }
+    public decimal TotalTeorico { get; set; }
+    public decimal TotalBonificado { get; set; }
     public decimal MontoFinal { get; set; }
     public string? Observaciones { get; set; }
     public List<MovimientoCaja> Movimientos { get; set; } = new();
@@ -86,19 +88,19 @@ public class CierreCajaPdfService
                     {
                         var pago = m.FormaPago == FormaPago.Transferencia ? "Transferencia" : "Efectivo";
 
-                        col.Item().PaddingTop(3).Height(0.4f).Background(Colors.Grey.Lighten2);
+                        col.Item().PaddingTop(3).Height(0.4f).Background(Colors.Grey.Medium);
 
-                        // Importe a la derecha y número de recibo a la izquierda.
+                        // Número de recibo a la izquierda e importe a la derecha, sobre
+                        // fondo blanco. La térmica convierte los fondos grises en negro
+                        // sólido; por eso se separa con líneas finas y no con una franja.
                         col.Item().PaddingTop(2)
-                            // Un gris apenas más intenso para que la térmica lo reproduzca
-                            // (Lighten3 era tan claro que salía blanco al imprimir).
-                            .Background(Colors.Grey.Lighten1)
                             .PaddingVertical(1.5f).PaddingHorizontal(2)
                             .Row(r =>
                             {
                                 r.RelativeItem().Text(m.NumeroRecibo).Bold().FontSize(9.5f);
                                 r.ConstantItem(62).AlignRight().Text($"$ {m.Monto:N0}").Bold().FontSize(11);
                             });
+                        col.Item().PaddingTop(1).Height(0.4f).Background(Colors.Grey.Medium);
 
                         col.Item().Text($"{m.FechaHora:HH:mm} · {pago}").FontSize(8.5f).FontColor(Colors.Grey.Darken2);
 
@@ -136,7 +138,12 @@ public class CierreCajaPdfService
                     if (!string.IsNullOrWhiteSpace(d.Observaciones))
                         col.Item().PaddingTop(2).Text($"Obs.: {d.Observaciones}").FontSize(9.5f);
 
-                    col.Item().PaddingTop(14).Height(0.5f).Background(Colors.Grey.Medium);
+                    col.Item().PaddingTop(4).Text("EXCEPCIONES ECONÓMICAS").Bold().FontSize(9.5f);
+                    col.Item().Text($"Dinero real: $ {d.TotalMovimientos:N0}").FontSize(9.5f);
+                    col.Item().Text($"Monto teórico: $ {d.TotalTeorico:N0}").FontSize(9.5f);
+                    col.Item().Text($"Monto bonificado: $ {d.TotalBonificado:N0}").FontSize(9.5f);
+
+                    col.Item().PaddingTop(30, Unit.Millimetre).Height(0.5f).Background(Colors.Grey.Medium);
                     col.Item().AlignCenter().Text("Firma del cajero").FontSize(9);
                     col.Item().AlignCenter().PaddingTop(10).Height(0.5f).Background(Colors.Grey.Medium);
                     col.Item().AlignCenter().Text("Firma del responsable").FontSize(9);

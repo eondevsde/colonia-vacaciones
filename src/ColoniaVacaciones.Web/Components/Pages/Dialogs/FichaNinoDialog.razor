@@ -13,7 +13,11 @@
         else
         {
             <div class="ficha-ver-head">
-                <img src="@FotoUrl" alt="" class="ficha-ver-foto" onerror="this.style.visibility='hidden'" />
+                <div class="ficha-ver-foto-wrap">
+                    <MudIcon Icon="@Icons.Material.Filled.ChildCare" />
+                    <img src="@FotoUrl" alt="Foto de @_nino.Apellido, @_nino.Nombre"
+                         class="ficha-ver-foto" onerror="this.style.display='none'" />
+                </div>
                 <div>
                     <div class="ficha-ver-nombre">@_nino.Apellido?.Trim(), @_nino.Nombre?.Trim()</div>
                     <div class="ficha-ver-sub">

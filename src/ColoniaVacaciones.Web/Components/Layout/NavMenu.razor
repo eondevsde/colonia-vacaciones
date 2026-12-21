@@ -47,15 +47,26 @@
         </Authorized>
     </AuthorizeView>
 
+    <AuthorizeView Roles="Admin,ComisionDirectiva">
+        <Authorized>
+            <MudNavLink Href="excepciones-economicas" Icon="@Icons.Material.Filled.PriceChange">Excepciones económicas</MudNavLink>
+        </Authorized>
+    </AuthorizeView>
+
     <AuthorizeView Roles="Admin">
         <Authorized>
             <MudNavLink Href="inscripcion-particulares" Icon="@Icons.Material.Filled.EventAvailable">Habilitar particulares</MudNavLink>
         </Authorized>
     </AuthorizeView>
 
-    <AuthorizeView Roles="Admin,Cargador">
+    <AuthorizeView Roles="Admin,Cargador,ComisionDirectiva">
         <Authorized>
             <MudNavLink Href="caja" Icon="@Icons.Material.Filled.PointOfSale">Caja</MudNavLink>
+        </Authorized>
+    </AuthorizeView>
+
+    <AuthorizeView Roles="Admin,Cargador">
+        <Authorized>
             <MudNavLink Href="cajas" Icon="@Icons.Material.Filled.History">Cajas (historial)</MudNavLink>
         </Authorized>
     </AuthorizeView>

@@ -43,8 +43,12 @@
                 }
             </div>
 
-            <MudNumericField @bind-Value="_monto" Label="Monto a cobrar" Variant="Variant.Outlined" Margin="Margin.Dense"
-                             Adornment="Adornment.Start" AdornmentText="$" Min="0" Format="N0" Class="mt-2" HideSpinButtons="true" />
+            <MudNumericField Value="@Monto" Label="Monto a cobrar" Variant="Variant.Outlined" Margin="Margin.Dense"
+                             Adornment="Adornment.Start" AdornmentText="$" Min="0" Format="N0" Class="mt-2" HideSpinButtons="true"
+                             ReadOnly="true" />
+            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mb-2">
+                El monto se calcula automáticamente. Para un monto menor, autorizá una excepción económica.
+            </MudText>
 
             <MudSelect T="FormaPago" @bind-Value="_formaPago" Label="Forma de pago" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-2">
                 <MudSelectItem T="FormaPago" Value="FormaPago.Efectivo">Efectivo</MudSelectItem>
@@ -78,11 +82,8 @@
     [Parameter] public string? NroSocio { get; set; }
     [Parameter] public List<InscriptoItem> Inscriptos { get; set; } = new();
 
-    private decimal _monto;
     private FormaPago _formaPago = FormaPago.Efectivo;
     private bool _confirmando;
-
-    protected override void OnInitialized() => _monto = Monto;
 
     private string TituloConfirmacion => _formaPago == FormaPago.Transferencia
         ? "¿Controlaste la transferencia?"
@@ -94,7 +95,7 @@
 
     private void Aceptar() => _confirmando = true;
 
-    private void Confirmar() => MudDialog.Close(DialogResult.Ok(new CobroDato(_monto, _formaPago)));
+    private void Confirmar() => MudDialog.Close(DialogResult.Ok(new CobroDato(Monto, _formaPago)));
 
     private void Cancelar() => MudDialog.Cancel();
 }

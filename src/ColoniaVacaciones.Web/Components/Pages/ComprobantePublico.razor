@@ -2,11 +2,9 @@
 @attribute [AllowAnonymous]
 @using ColoniaVacaciones.Web.Domain
 @using ColoniaVacaciones.Web.Services
-@using ColoniaVacaciones.Web.Components.Pages.Dialogs
 @inject ApplicationDbContext Db
 @inject SindicatoService Sindicato
 @inject ISnackbar Snackbar
-@inject IDialogService DialogService
 @inject IJSRuntime Js
 @implements IAsyncDisposable
 
@@ -26,7 +24,7 @@
 
 <div class="comp-hero">
     <div class="comp-eyebrow">
-        <MudIcon Icon="@Icons.Material.Rounded.WbSunny" Color="Color.Secondary" Size="Size.Small" />
+        <MudIcon Icon="@Icons.Material.Rounded.WbSunny" Color="Color.Primary" Size="Size.Small" />
         <span>COLONIA DE VACACIONES 2027</span>
     </div>
     <h1 class="comp-titulo">Subir comprobante de pago</h1>
@@ -43,8 +41,8 @@
         <div class="comp-final-icono">
             <MudIcon Icon="@Icons.Material.Filled.CheckCircle" />
         </div>
-        <div class="comp-final-titulo">Inscripción finalizada</div>
-        <div class="comp-final-texto">Solicitá los comprobantes digitales en la sede.</div>
+        <div class="comp-final-titulo">Comprobante enviado correctamente.</div>
+        <div class="comp-final-texto">El Sindicato revisará el comprobante y confirmará el pago.</div>
         <a href="/inscripcion-colonia" class="comp-final-btn">Volver al inicio</a>
     </div>
 }
@@ -57,7 +55,7 @@
 @if (_paso == 1)
 {
     <div class="comp-card">
-        <div class="comp-paso">PASO 1: Buscá al titular</div>
+        <div class="comp-paso">1. Buscar inscripción</div>
         <p class="comp-sub comp-sub-izq">Ingresá el DNI del socio o particular para ver las inscripciones pendientes de pago.</p>
         <div class="comp-field-label">DNI del titular</div>
         <MudTextField @bind-Value="_dni" Placeholder="Ingresá el número sin puntos" Variant="Variant.Outlined" Margin="Margin.Dense"
@@ -65,11 +63,20 @@
                       OnKeyDown="OnKeyDown" FullWidth="true" />
         <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="BuscarAsync" Disabled="_buscando"
                    StartIcon="@Icons.Material.Filled.Search" FullWidth="true" Size="Size.Large" Class="comp-btn-full mt-2">
-            Buscar titular
+            Buscar inscripción
         </MudButton>
         <div class="comp-info">
-            Los siguientes pasos aparecerán después de buscar al titular.
+            Los siguientes pasos aparecerán después de buscar la inscripción.
         </div>
+        @if (_mostrarSinPendientes)
+        {
+            <div class="comp-sin-pendientes" role="status">
+                <MudIcon Icon="@Icons.Material.Filled.Info" Size="Size.Large" />
+                <div class="comp-sin-pendientes-titulo">No encontramos inscripciones pendientes de pago para ese DNI.</div>
+                <div class="comp-sin-pendientes-texto">Si ya pagaste, acercate a la sede con el comprobante.</div>
+                <a href="/inscripcion-colonia" class="comp-final-btn">Volver al inicio</a>
+            </div>
+        }
     </div>
 }
 else if (_paso == 2)
@@ -87,57 +94,60 @@ else if (_paso == 2)
     </div>
 
     <div class="comp-card">
-        <div class="comp-paso">PASO 2: Marcá qué vas a pagar</div>
+        <div class="comp-paso">2. Seleccionar qué estás pagando</div>
         <div class="comp-socio">Titular: <strong>@Titular</strong></div>
-        <div class="comp-ayuda">Marcá las inscripciones que vas a pagar:</div>
+        <div class="comp-ayuda">Tocá las inscripciones que querés pagar:</div>
 
         @foreach (var it in _items)
         {
             var sel = _seleccion.Contains(it.InscripcionId);
-            <div class="comp-item @(sel ? "sel" : "")">
-                <MudCheckBox T="bool" Value="@sel" ValueChanged="@(v => Toggle(it.InscripcionId, v))" Color="Color.Primary" />
-                <div class="comp-item-info">
-                    <div class="comp-item-nombre">@it.Nino — @it.Contingente</div>
-                    <div class="comp-item-monto">@Monto(it.Monto)</div>
-                </div>
-                @if (sel)
-                {
-                    <span class="comp-item-chip">SELECCIONADO</span>
-                }
-                @if (it.YaTieneComprobante)
-                {
-                    <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Outlined">Comprobante ya subido</MudChip>
-                }
-            </div>
+            <button type="button" class="comp-item @(sel ? "sel" : "")"
+                    @onclick="() => Toggle(it.InscripcionId, !sel)"
+                    aria-pressed="@sel"
+                    aria-label="@($"{it.Nino}, {it.Condicion}, {it.Contingente}, {Monto(it.Monto)}")">
+                <span class="comp-item-check">
+                    <MudIcon Icon="@(sel ? Icons.Material.Filled.CheckCircle : Icons.Material.Filled.RadioButtonUnchecked)"
+                             Color="@(sel ? Color.Primary : Color.Default)" />
+                </span>
+                <span class="comp-item-info">
+                    <span class="comp-item-nombre">@it.Nino</span>
+                    <span class="comp-item-meta">Niño: @it.Condicion</span>
+                    <span class="comp-item-meta">Contingente: @it.Contingente</span>
+                    <span class="comp-item-monto">@Monto(it.Monto)</span>
+                </span>
+                <span class="comp-item-chips">
+                    @if (sel)
+                    {
+                        <span class="comp-item-chip">Seleccionada</span>
+                    }
+                    @if (it.YaTieneComprobante)
+                    {
+                        <span class="comp-item-chip comp-item-chip-ok">Comprobante ya subido</span>
+                    }
+                </span>
+            </button>
         }
 
-        <div class="comp-paso comp-paso-separado">PASO 3: Subí el comprobante</div>
-        <div class="comp-upload-actions">
-            <label for="comprobanteCamaraInput" class="comp-upload-btn">
-                <MudIcon Icon="@Icons.Material.Filled.PhotoCamera" />
-                <span>SACAR FOTO</span>
-            </label>
-            <label for="comprobanteFileInput" class="comp-upload-btn comp-upload-btn-alt">
-                <MudIcon Icon="@Icons.Material.Filled.AttachFile" />
-                <span>ELEGIR PDF O FOTO</span>
-            </label>
+        <div class="comp-total-seleccionado">
+            <span>Total seleccionado:</span>
+            <strong>@Monto(TotalSeleccionado)</strong>
         </div>
-        @if (_archivoError is not null)
+        @if (_seleccion.Count == 0)
         {
-            <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2">@_archivoError</MudAlert>
+            <div class="comp-helper comp-helper-izq">Seleccioná al menos una inscripción para continuar.</div>
         }
-        <div class="comp-file-meta">Ningún archivo seleccionado todavía</div>
-        <MudButton Variant="Variant.Filled" Color="Color.Success" FullWidth="true" Size="Size.Large" Class="comp-btn-send" Disabled="true">
-            <MudIcon Icon="@Icons.Material.Filled.CloudUpload" />
-            Enviar comprobante
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Size="Size.Large"
+                   Class="comp-btn-full comp-btn-continuar" OnClick="IrAPaso3" Disabled="@(_seleccion.Count == 0)">
+            Continuar: adjuntar comprobante
         </MudButton>
-        <div class="comp-helper">Subí la foto del comprobante para poder enviar</div>
-        <div class="comp-file-nota">PDF o foto (hasta 20 MB). Sirve la foto sacada con la cámara.</div>
     </div>
 }
 else if (_paso == 3)
 {
     <div class="comp-card">
+        <div class="comp-paso">3. Adjuntar comprobante</div>
+        <div class="comp-socio">Titular: <strong>@Titular</strong></div>
+        <div class="comp-ayuda">Inscripciones seleccionadas:</div>
         @foreach (var it in _items.Where(i => _seleccion.Contains(i.InscripcionId)))
         {
             <div class="comp-item comp-item-static">
@@ -145,8 +155,10 @@ else if (_paso == 3)
                     <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Primary" />
                 </div>
                 <div class="comp-item-info">
-                    <div class="comp-item-nombre">@it.Nino — @it.Contingente</div>
-                    <div class="comp-item-monto">@Monto(it.Monto)</div>
+                    <span class="comp-item-nombre">@it.Nino</span>
+                    <span class="comp-item-meta">Niño: @it.Condicion</span>
+                    <span class="comp-item-meta">Contingente: @it.Contingente</span>
+                    <span class="comp-item-monto">@Monto(it.Monto)</span>
                 </div>
                 @if (it.YaTieneComprobante)
                 {
@@ -155,50 +167,74 @@ else if (_paso == 3)
             </div>
         }
 
-        <div class="comp-file-card">
-            @if (!string.IsNullOrWhiteSpace(_archivoPreview))
-            {
-                <img src="@_archivoPreview" alt="Comprobante" class="comp-file-thumb" />
-            }
-            else
-            {
-                <div class="comp-file-thumb comp-file-thumb-pdf">
-                    <MudIcon Icon="@Icons.Material.Filled.PictureAsPdf" />
-                </div>
-            }
-            <div class="comp-file-info">
-                <div class="comp-file-ok">
-                    <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Size="Size.Small" />
-                    <span>Comprobante cargado con éxito</span>
-                </div>
-                <div class="comp-file-nombre">@_archivoNombre</div>
-                <div class="comp-file-links">
-                    <label for="comprobanteFileInput" class="comp-link comp-link-label">Cambiar archivo</label>
-                    <span class="comp-file-links-sep">/</span>
-                    <label for="comprobanteCamaraInput" class="comp-link comp-link-label">Sacar otra foto</label>
-                </div>
-            </div>
+        <div class="comp-upload-actions">
+            <label for="comprobanteFileInput" class="comp-upload-btn">
+                <MudIcon Icon="@Icons.Material.Filled.AttachFile" />
+                <span>Elegir foto o PDF del comprobante</span>
+            </label>
+            <label for="comprobanteCamaraInput" class="comp-upload-btn comp-upload-btn-alt">
+                <MudIcon Icon="@Icons.Material.Filled.PhotoCamera" />
+                <span>Sacar foto con la cámara</span>
+            </label>
         </div>
+        <div class="comp-file-nota">Formatos: JPG, PNG o PDF. Tamaño máximo: 20 MB.</div>
         @if (_archivoError is not null)
         {
             <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2">@_archivoError</MudAlert>
         }
+        @if (!string.IsNullOrWhiteSpace(_archivoNombre))
+        {
+            <div class="comp-file-card">
+                @if (!string.IsNullOrWhiteSpace(_archivoPreview))
+                {
+                    <img src="@_archivoPreview" alt="Comprobante" class="comp-file-thumb" />
+                }
+                else
+                {
+                    <div class="comp-file-thumb comp-file-thumb-pdf">
+                        <MudIcon Icon="@Icons.Material.Filled.PictureAsPdf" />
+                    </div>
+                }
+                <div class="comp-file-info">
+                    <div class="comp-file-ok">
+                        <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Size="Size.Small" />
+                        <span>Archivo seleccionado</span>
+                    </div>
+                    <div class="comp-file-nombre">@_archivoNombre</div>
+                    <div class="comp-file-links">
+                        <label for="comprobanteFileInput" class="comp-link comp-link-label">Cambiar archivo</label>
+                        <span class="comp-file-links-sep">/</span>
+                        <label for="comprobanteCamaraInput" class="comp-link comp-link-label">Sacar otra foto</label>
+                    </div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="comp-file-meta">Ningún archivo seleccionado todavía.</div>
+        }
 
         <div class="comp-total">
-            <div class="comp-total-titulo">Resumen antes de enviar:</div>
+            <div class="comp-total-titulo">Total seleccionado:</div>
             <div class="comp-total-row">
-                <span>Total a informar:</span>
+                <span>Total</span>
                 <strong>@Monto(TotalSeleccionado)</strong>
             </div>
             <div class="comp-total-cantidad">@_seleccion.Count inscripción(es) seleccionada(s)</div>
         </div>
 
-        <MudButton Variant="Variant.Filled" Color="Color.Success" FullWidth="true" Size="Size.Large" Class="comp-btn-send"
-                   OnClick="EnviarFormularioAsync" Disabled="@(_seleccion.Count == 0)">
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Size="Size.Large" Class="comp-btn-send"
+                   OnClick="EnviarFormularioAsync" Disabled="@(_seleccion.Count == 0 || string.IsNullOrWhiteSpace(_archivoNombre))">
             <MudIcon Icon="@Icons.Material.Filled.CloudUpload" />
             Enviar comprobante
         </MudButton>
-        <div class="comp-helper">¡Listo para enviar!</div>
+        <div class="comp-helper">
+            @(_seleccion.Count == 0
+                ? "Falta seleccionar una inscripción."
+                : string.IsNullOrWhiteSpace(_archivoNombre)
+                    ? "Falta elegir el archivo del comprobante."
+                    : "Listo para enviar.")
+        </div>
 
         <div class="comp-links">
             <button type="button" class="comp-link" @onclick="VolverSeleccion">Volver a la selección</button>
@@ -261,8 +297,9 @@ else if (_paso == 3)
                 "archivo" => "No se recibió el archivo. Probá de nuevo.",
                 "tamano" => "El archivo supera los 20 MB.",
                 "evento" => "Evento inválido.",
-                "sininscripciones" => "Marcá al menos una inscripción.",
+                "sininscripciones" => "Falta seleccionar una inscripción.",
                 "socio" => "Las inscripciones no corresponden al titular.",
+                "formato" => "No se recibió el formulario del comprobante.",
                 _ => "No se pudo subir el comprobante."
             };
         }
@@ -288,12 +325,6 @@ else if (_paso == 3)
         {
             await InicializarJsAsync();
         }
-
-        if (_mostrarSinPendientes)
-        {
-            _mostrarSinPendientes = false;
-            await MostrarSinPendientesAsync();
-        }
     }
 
     private async Task InicializarJsAsync()
@@ -314,13 +345,7 @@ else if (_paso == 3)
         }
     }
 
-    private async Task MostrarSinPendientesAsync()
-    {
-        await DialogService.ShowAsync<SinPendientesDialog>("Sin pagos pendientes", new DialogParameters(),
-            new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, CloseOnEscapeKey = true });
-    }
-
-    private sealed record Item(int InscripcionId, string Nino, string Contingente, decimal Monto, bool YaTieneComprobante);
+    private sealed record Item(int InscripcionId, string Nino, string Condicion, string Contingente, decimal Monto, bool YaTieneComprobante);
 
     private async Task OnKeyDown(KeyboardEventArgs e)
     {
@@ -332,6 +357,7 @@ else if (_paso == 3)
         _buscando = true;
         _finalizado = false;
         _error = null;
+        _mostrarSinPendientes = false;
         await LimpiarArchivoAsync();
         _items = new();
         _seleccion.Clear();
@@ -412,7 +438,8 @@ else if (_paso == 3)
                     ? i.PrecioFinal.Value
                     : (i.EsSocio ? i.Contingente.Precio : (i.Contingente.PrecioParticular ?? i.Contingente.Precio)));
 
-            _items.Add(new Item(i.Id, $"{i.Nino.Apellido}, {i.Nino.Nombre}", i.Contingente.Nombre, monto, i.ComprobantePagoId is not null));
+            _items.Add(new Item(i.Id, $"{i.Nino.Apellido}, {i.Nino.Nombre}", i.EsSocio ? "Socio" : "Particular",
+                i.Contingente.Nombre, monto, i.ComprobantePagoId is not null));
             _seleccion.Add(i.Id);
         }
     }
@@ -421,13 +448,19 @@ else if (_paso == 3)
     {
         if (on) _seleccion.Add(id);
         else _seleccion.Remove(id);
+    }
 
-        if (_seleccion.Count > 0)
+    private void IrAPaso3()
+    {
+        if (_seleccion.Count == 0)
         {
-            _archivoError = null;
-            if (_archivoNombre is not null)
-                _paso = 3;
+            _error = "Seleccioná al menos una inscripción para continuar.";
+            return;
         }
+
+        _error = null;
+        _archivoError = null;
+        _paso = 3;
     }
 
     private async Task VolverPaso1()
@@ -438,6 +471,7 @@ else if (_paso == 3)
         _paso = 1;
         _finalizado = false;
         _error = null;
+        _mostrarSinPendientes = false;
     }
 
     private async Task VolverSeleccion()
@@ -467,7 +501,7 @@ else if (_paso == 3)
         if (_seleccion.Count > 0)
             _paso = 3;
         else
-            _archivoError = "Marcá al menos una inscripción para poder enviar.";
+            _archivoError = "Seleccioná al menos una inscripción para poder enviar.";
         InvokeAsync(StateHasChanged);
     }
 
@@ -487,9 +521,19 @@ else if (_paso == 3)
 
     private async Task EnviarFormularioAsync()
     {
-        if (_seleccion.Count == 0 || string.IsNullOrWhiteSpace(_archivoNombre)) return;
-
         _error = null;
+        if (_seleccion.Count == 0)
+        {
+            _error = "Falta seleccionar una inscripción.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(_archivoNombre))
+        {
+            _error = "Falta elegir el archivo del comprobante.";
+            return;
+        }
+
         try
         {
             await Js.InvokeVoidAsync("coloniaComprobante.enviarFormulario");

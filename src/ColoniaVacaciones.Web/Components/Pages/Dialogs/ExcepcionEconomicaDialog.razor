@@ -1,0 +1,205 @@
+@using ColoniaVacaciones.Web.Domain
+@using ColoniaVacaciones.Web.Services
+@inject ExcepcionEconomicaService Excepciones
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">@(EsModificacion ? "Modificar excepción económica" : "Autorizar excepción económica")</MudText>
+    </TitleContent>
+    <DialogContent>
+        @if (_guardada is not null)
+        {
+            <MudAlert Severity="Severity.Success" Class="mb-3">
+                Excepción guardada correctamente.
+            </MudAlert>
+            <div class="excepcion-dialogo-datos">
+                <div><span>Precio original</span><strong>@Monto(_guardada.PrecioLista)</strong></div>
+                <div><span>Monto autorizado</span><strong>@Monto(_guardada.MontoAutorizado)</strong></div>
+                <div><span>Bonificación</span><strong>@Monto(_guardada.MontoBonificado)</strong></div>
+            </div>
+            <MudText Typo="Typo.body2" Class="mt-3">
+                Autorizó @_guardada.NombreAutorizante · @_guardada.FechaAutorizacion.ToString("dd/MM/yyyy HH:mm")
+            </MudText>
+        }
+        else
+        {
+            <div class="excepcion-dialogo-datos mb-3">
+                <div><span>Niño</span><strong>@NinoNombre</strong></div>
+                <div><span>Titular</span><strong>@TitularNombre</strong></div>
+                <div><span>Condición</span><strong>@Condicion</strong></div>
+                <div><span>Contingente</span><strong>@ContingenteNombre</strong></div>
+            </div>
+
+            @if (_confirmando)
+            {
+                <MudAlert Severity="Severity.Warning" Class="mb-3">
+                    <div style="font-weight:800;">@TituloConfirmacion</div>
+                    <div>@TextoConfirmacion</div>
+                </MudAlert>
+                <div class="excepcion-resumen-importes">
+                    <div><span>Precio máximo</span><strong>@Monto(PrecioMaximo)</strong></div>
+                    <div><span>Nuevo monto</span><strong>@Monto(_monto)</strong></div>
+                    <div><span>Bonificación</span><strong>@Monto(Bonificacion)</strong></div>
+                </div>
+            }
+            else
+            {
+                @if (_error is not null)
+                {
+                    <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3">@_error</MudAlert>
+                }
+
+                <div class="excepcion-resumen-importes mb-3">
+                    <div><span>Precio máximo</span><strong>@Monto(PrecioMaximo)</strong></div>
+                    <div><span>Monto actual</span><strong>@Monto(MontoActual)</strong></div>
+                    <div><span>Bonificación</span><strong>@Monto(Bonificacion)</strong></div>
+                </div>
+
+                <MudNumericField @bind-Value="_monto" Label="Nuevo monto autorizado" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                 Adornment="Adornment.Start" AdornmentText="$" Format="N0" HideSpinButtons="true" />
+                @if (Bonificacion > 0)
+                {
+                    <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mb-2">
+                        Bonificación: @Monto(Bonificacion) (precio máximo menos nuevo monto).
+                    </MudText>
+                }
+
+                <MudSelect T="int?" @bind-Value="_tipoExcepcionId" Label="Tipo de excepción" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true">
+                    <MudSelectItem T="int?" Value="null">Sin clasificar</MudSelectItem>
+                    @foreach (var tipo in TiposExcepcion)
+                    {
+                        <MudSelectItem T="int?" Value="@tipo.Id">@tipo.Nombre</MudSelectItem>
+                    }
+                </MudSelect>
+
+                <MudTextField @bind-Value="_motivo" Label="Motivo" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2"
+                              Required="true" Placeholder="Ej. Coparticipación, beca, convenio..." />
+
+                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-2">
+                    Autoriza: @UsuarioNombre · @_fecha.ToString("dd/MM/yyyy HH:mm")
+                </MudText>
+            }
+        }
+    </DialogContent>
+    <DialogActions>
+        @if (_guardada is not null)
+        {
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="CerrarGuardada">Cerrar</MudButton>
+        }
+        else if (_confirmando)
+        {
+            <MudButton OnClick="@(() => _confirmando = false)">Volver</MudButton>
+            <MudButton Color="Color.Warning" Variant="Variant.Filled" OnClick="ConfirmarGuardar">Confirmar excepción</MudButton>
+        }
+        else
+        {
+            <MudButton OnClick="Cancelar">Cancelar</MudButton>
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="SolicitarGuardar">
+                @(EsModificacion ? "Guardar excepción" : "Autorizar excepción")
+            </MudButton>
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public int InscripcionId { get; set; }
+    [Parameter] public string NinoNombre { get; set; } = "";
+    [Parameter] public string TitularNombre { get; set; } = "";
+    [Parameter] public string Condicion { get; set; } = "";
+    [Parameter] public string ContingenteNombre { get; set; } = "";
+    [Parameter] public decimal PrecioMaximo { get; set; }
+    [Parameter] public decimal MontoActual { get; set; }
+    [Parameter] public string UsuarioId { get; set; } = "";
+    [Parameter] public string UsuarioNombre { get; set; } = "";
+    [Parameter] public bool EsModificacion { get; set; }
+    [Parameter] public string? MotivoActual { get; set; }
+    [Parameter] public int? TipoExcepcionIdActual { get; set; }
+    [Parameter] public List<TipoExcepcionCatalogo> TiposExcepcion { get; set; } = new();
+
+    private decimal _monto;
+    private string _motivo = "";
+    private int? _tipoExcepcionId;
+    private string? _error;
+    private bool _confirmando;
+    private ExcepcionEconomicaInscripcion? _guardada;
+    private readonly DateTime _fecha = DateTime.Now;
+
+    private decimal Bonificacion => Math.Max(0, PrecioMaximo - _monto);
+    private bool BonificacionAlta => PrecioMaximo > 0 && Bonificacion >= PrecioMaximo * 0.5m;
+    private string TituloConfirmacion => _monto <= 0
+        ? "Vas a autorizar una excepción de $0."
+        : "Vas a autorizar una bonificación alta.";
+    private string TextoConfirmacion => _monto <= 0
+        ? "La inscripción quedará sin costo. ¿Confirmás la autorización?"
+        : $"La bonificación es de {Monto(Bonificacion)}. ¿Confirmás la autorización?";
+
+    protected override void OnInitialized()
+    {
+        _monto = MontoActual;
+        _motivo = MotivoActual ?? "";
+        _tipoExcepcionId = TipoExcepcionIdActual;
+    }
+
+    private string? Validar()
+    {
+        if (_monto < 0) return "El monto no puede ser menor que $0.";
+        if (_monto > PrecioMaximo) return "El monto no puede superar el precio máximo de esta inscripción.";
+        if (string.IsNullOrWhiteSpace(_motivo)) return "Indicá el motivo de la excepción.";
+        return null;
+    }
+
+    private async Task SolicitarGuardar()
+    {
+        _error = Validar();
+        if (_error is not null) return;
+
+        if (_monto <= 0 || BonificacionAlta)
+        {
+            _confirmando = true;
+            return;
+        }
+
+        await GuardarAsync();
+    }
+
+    private async Task ConfirmarGuardar()
+    {
+        _error = Validar();
+        if (_error is not null)
+        {
+            _confirmando = false;
+            return;
+        }
+        await GuardarAsync();
+    }
+
+    private async Task GuardarAsync()
+    {
+        var resultado = await Excepciones.AutorizarAsync(
+            InscripcionId,
+            _monto,
+            _motivo,
+            _tipoExcepcionId,
+            UsuarioId,
+            UsuarioNombre);
+
+        if (!resultado.Ok)
+        {
+            _error = resultado.Error ?? "No se pudo guardar la excepción.";
+            _confirmando = false;
+            return;
+        }
+
+        _guardada = resultado.Excepcion;
+        _confirmando = false;
+        _error = null;
+    }
+
+    private void Cancelar() => MudDialog.Cancel();
+
+    private void CerrarGuardada() => MudDialog.Close(DialogResult.Ok(_guardada));
+
+    private static string Monto(decimal v) => Formatos.Monto(v);
+}

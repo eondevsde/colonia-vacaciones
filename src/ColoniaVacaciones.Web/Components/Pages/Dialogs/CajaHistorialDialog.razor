@@ -41,6 +41,14 @@
                         · @Monto(_caja.Movimientos.Where(m => m.FormaPago == FormaPago.Transferencia).Sum(m => m.Monto))
                     </span>
                 </div>
+                <div class="caja-dato">
+                    <span class="dato-label">Teórico</span>
+                    <span class="dato-valor">@Monto(_caja.Movimientos.Sum(m => m.Monto) + _caja.Movimientos.Sum(m => m.MontoBonificado))</span>
+                </div>
+                <div class="caja-dato">
+                    <span class="dato-label">Bonificado</span>
+                    <span class="dato-valor">@Monto(_caja.Movimientos.Sum(m => m.MontoBonificado))</span>
+                </div>
             </div>
 
             @if (_caja.Movimientos.Count == 0)
@@ -177,6 +185,8 @@
             Cierre = _caja.FechaCierre ?? DateTime.Now,
             MontoInicial = _caja.MontoInicial,
             TotalMovimientos = _caja.Movimientos.Sum(m => m.Monto),
+            TotalTeorico = _caja.Movimientos.Sum(m => m.Monto) + _caja.Movimientos.Sum(m => m.MontoBonificado),
+            TotalBonificado = _caja.Movimientos.Sum(m => m.MontoBonificado),
             MontoFinal = _caja.MontoFinal ?? (_caja.MontoInicial + _caja.Movimientos.Sum(m => m.Monto)),
             Observaciones = _caja.Observaciones,
             Movimientos = _caja.Movimientos

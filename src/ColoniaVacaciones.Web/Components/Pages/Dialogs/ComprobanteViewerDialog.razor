@@ -187,6 +187,15 @@
         var pendientes = _inscripciones.Where(i => i.EstadoPago == EstadoPago.Pendiente).ToList();
         if (pendientes.Count == 0) return;
 
+        var pendientesIds = pendientes.Select(i => i.Id).ToList();
+        var hayExcepcionEconomica = await Db.ExcepcionesEconomicasInscripcion.AsNoTracking()
+            .AnyAsync(e => pendientesIds.Contains(e.InscripcionId) && e.Vigente);
+        if (hayExcepcionEconomica)
+        {
+            Snackbar.Add("Una o más inscripciones tienen una excepción económica vigente. Cobralas desde Excepciones económicas.", Severity.Warning);
+            return;
+        }
+
         var auth = await AuthState.GetAuthenticationStateAsync();
         var usuarioId = auth.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "";
         var caja = await Cajas.ObtenerAbiertaAsync(usuarioId);

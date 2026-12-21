@@ -1852,3 +1852,116 @@ GO
 
 COMMIT;
 GO
+
+/* 20261221125443_AddExcepcionEconomicaInscripcion */
+SET QUOTED_IDENTIFIER ON;
+GO
+
+BEGIN TRANSACTION;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221125443_AddExcepcionEconomicaInscripcion'
+)
+BEGIN
+    ALTER TABLE [MovimientosCaja] ADD [EsExcepcionEconomica] bit NOT NULL DEFAULT CAST(0 AS bit);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221125443_AddExcepcionEconomicaInscripcion'
+)
+BEGIN
+    ALTER TABLE [MovimientosCaja] ADD [MontoBonificado] decimal(18,2) NOT NULL DEFAULT 0.0;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221125443_AddExcepcionEconomicaInscripcion'
+)
+BEGIN
+    ALTER TABLE [MovimientosCaja] ADD [PrecioLista] decimal(18,2) NULL;
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221125443_AddExcepcionEconomicaInscripcion'
+)
+BEGIN
+    ALTER TABLE [AspNetUsers] ADD [ReflejarExcepcionesEnCaja] bit NOT NULL DEFAULT CAST(1 AS bit);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221125443_AddExcepcionEconomicaInscripcion'
+)
+BEGIN
+    CREATE TABLE [ExcepcionesEconomicasInscripcion] (
+        [Id] int NOT NULL IDENTITY,
+        [InscripcionId] int NOT NULL,
+        [PrecioLista] decimal(18,2) NOT NULL,
+        [MontoAutorizado] decimal(18,2) NOT NULL,
+        [MontoBonificado] decimal(18,2) NOT NULL,
+        [Motivo] nvarchar(max) NOT NULL,
+        [UsuarioAutorizanteId] nvarchar(max) NOT NULL,
+        [NombreAutorizante] nvarchar(max) NOT NULL,
+        [FechaAutorizacion] datetime2 NOT NULL,
+        [Vigente] bit NOT NULL,
+        [MontoCobrado] decimal(18,2) NULL,
+        [FechaCobro] datetime2 NULL,
+        [FormaPago] int NULL,
+        [MovimientoCajaId] int NULL,
+        [TipoExcepcionId] int NULL,
+        CONSTRAINT [PK_ExcepcionesEconomicasInscripcion] PRIMARY KEY ([Id]),
+        CONSTRAINT [FK_ExcepcionesEconomicasInscripcion_Inscripciones_InscripcionId] FOREIGN KEY ([InscripcionId]) REFERENCES [Inscripciones] ([Id]) ON DELETE CASCADE,
+        CONSTRAINT [FK_ExcepcionesEconomicasInscripcion_MovimientosCaja_MovimientoCajaId] FOREIGN KEY ([MovimientoCajaId]) REFERENCES [MovimientosCaja] ([Id]) ON DELETE SET NULL,
+        CONSTRAINT [FK_ExcepcionesEconomicasInscripcion_TiposExcepcion_TipoExcepcionId] FOREIGN KEY ([TipoExcepcionId]) REFERENCES [TiposExcepcion] ([Id]) ON DELETE SET NULL
+    );
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221125443_AddExcepcionEconomicaInscripcion'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [IX_ExcepcionesEconomicasInscripcion_InscripcionId] ON [ExcepcionesEconomicasInscripcion] ([InscripcionId]) WHERE [Vigente] = 1');
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221125443_AddExcepcionEconomicaInscripcion'
+)
+BEGIN
+    CREATE INDEX [IX_ExcepcionesEconomicasInscripcion_MovimientoCajaId] ON [ExcepcionesEconomicasInscripcion] ([MovimientoCajaId]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221125443_AddExcepcionEconomicaInscripcion'
+)
+BEGIN
+    CREATE INDEX [IX_ExcepcionesEconomicasInscripcion_TipoExcepcionId] ON [ExcepcionesEconomicasInscripcion] ([TipoExcepcionId]);
+END;
+GO
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261221125443_AddExcepcionEconomicaInscripcion'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261221125443_AddExcepcionEconomicaInscripcion', N'8.0.31');
+END;
+GO
+
+COMMIT;
+GO
+

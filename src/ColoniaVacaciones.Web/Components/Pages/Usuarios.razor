@@ -11,6 +11,7 @@
 <MudText Typo="Typo.h5" Class="mb-2">Usuarios del sistema</MudText>
 <MudText Typo="Typo.body2" Class="mb-4">
     Creá usuarios con nombre de usuario (ej. <b>Diego2026</b>). La contraseña debe tener 8 a 15 caracteres, con mayúscula, minúscula, número y un símbolo.
+    Los usuarios con rol <b>Comisión Directiva</b> pueden operar excepciones económicas y abrir su propia caja.
 </MudText>
 
 <div class="d-flex justify-end mb-2">
@@ -21,13 +22,31 @@
     <HeaderContent>
         <MudTh>Usuario</MudTh>
         <MudTh>Rol</MudTh>
+        <MudTh>Reflejo en caja</MudTh>
         <MudTh></MudTh>
     </HeaderContent>
     <RowTemplate>
         <MudTd DataLabel="Usuario">@context.Usuario</MudTd>
-        <MudTd DataLabel="Rol">@context.Rol</MudTd>
+        <MudTd DataLabel="Rol">@context.RolesTexto</MudTd>
+        <MudTd DataLabel="Reflejo en caja">
+            @if (context.TieneComisionDirectiva)
+            {
+                <MudSwitch T="bool" Value="@context.ReflejarExcepcionesEnCaja"
+                           ValueChanged="@(v => CambiarReflejoAsync(context, v))"
+                           Color="Color.Primary" Size="Size.Small" />
+            }
+            else
+            {
+                <MudText Typo="Typo.body2" Color="Color.Secondary">—</MudText>
+            }
+        </MudTd>
         <MudTd Style="text-align:right">
-            <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" OnClick="@(() => Eliminar(context))" />
+            <MudTooltip Text="Editar usuario">
+                <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" Color="Color.Primary" OnClick="@(() => Editar(context))" />
+            </MudTooltip>
+            <MudTooltip Text="Eliminar usuario">
+                <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error" OnClick="@(() => Eliminar(context))" />
+            </MudTooltip>
         </MudTd>
     </RowTemplate>
 </MudTable>
@@ -43,37 +62,162 @@
     private async Task Recargar()
     {
         _usuarios = new();
-        foreach (var u in UserManager.Users.AsNoTracking().ToList())
+        foreach (var u in UserManager.Users.AsNoTracking().OrderBy(x => x.UserName).ToList())
         {
             var roles = await UserManager.GetRolesAsync(u);
             _usuarios.Add(new UsuarioFila
             {
                 Id = u.Id,
                 Usuario = u.UserName ?? "",
-                Rol = roles.Count == 0 ? "-" : string.Join(", ", roles)
+                Roles = roles.ToList(),
+                ReflejarExcepcionesEnCaja = u.ReflejarExcepcionesEnCaja
             });
         }
     }
 
     private async Task Agregar()
     {
-        var dialog = await DialogService.ShowAsync<UsuarioDialog>("Nuevo usuario");
-        var result = await dialog.Result;
-        if (result is { Canceled: false, Data: NuevoUsuario n })
+        var modelo = new NuevoUsuario
         {
-            var nuevo = new ApplicationUser { UserName = n.Usuario, EmailConfirmed = true };
-            var r = await UserManager.CreateAsync(nuevo, n.Password);
-            if (r.Succeeded)
+            Roles = new() { "Cargador" },
+            ReflejarExcepcionesEnCaja = true
+        };
+        var parametros = new DialogParameters
+        {
+            ["Modelo"] = modelo,
+            ["EsEdicion"] = false
+        };
+        var dialog = await DialogService.ShowAsync<UsuarioDialog>("Nuevo usuario", parametros);
+        var result = await dialog.Result;
+        if (result is not { Canceled: false, Data: NuevoUsuario n }) return;
+
+        var nuevo = new ApplicationUser
+        {
+            UserName = n.Usuario.Trim(),
+            EmailConfirmed = true,
+            ReflejarExcepcionesEnCaja = true
+        };
+        var r = await UserManager.CreateAsync(nuevo, n.Password);
+        if (!r.Succeeded)
+        {
+            Snackbar.Add(string.Join(" ", r.Errors.Select(e => e.Description)), Severity.Error);
+            return;
+        }
+
+        var roles = n.Roles.Distinct().ToList();
+        if (roles.Count > 0)
+        {
+            var rr = await UserManager.AddToRolesAsync(nuevo, roles);
+            if (!rr.Succeeded)
             {
-                await UserManager.AddToRoleAsync(nuevo, n.Rol);
-                Snackbar.Add("Usuario creado.", Severity.Success);
+                Snackbar.Add(string.Join(" ", rr.Errors.Select(e => e.Description)), Severity.Error);
                 await Recargar();
-            }
-            else
-            {
-                Snackbar.Add(string.Join(" ", r.Errors.Select(e => e.Description)), Severity.Error);
+                return;
             }
         }
+
+        Snackbar.Add("Usuario creado.", Severity.Success);
+        await Recargar();
+    }
+
+    private async Task Editar(UsuarioFila fila)
+    {
+        var u = await UserManager.FindByIdAsync(fila.Id);
+        if (u is null) return;
+
+        var roles = await UserManager.GetRolesAsync(u);
+        var modelo = new NuevoUsuario
+        {
+            Usuario = u.UserName ?? "",
+            Roles = roles.ToList(),
+            ReflejarExcepcionesEnCaja = u.ReflejarExcepcionesEnCaja
+        };
+        var parametros = new DialogParameters
+        {
+            ["Modelo"] = modelo,
+            ["EsEdicion"] = true
+        };
+        var dialog = await DialogService.ShowAsync<UsuarioDialog>("Editar usuario", parametros);
+        var result = await dialog.Result;
+        if (result is not { Canceled: false, Data: NuevoUsuario n }) return;
+
+        if (!string.Equals(u.UserName, n.Usuario.Trim(), StringComparison.Ordinal))
+        {
+            var ren = await UserManager.SetUserNameAsync(u, n.Usuario.Trim());
+            if (!ren.Succeeded)
+            {
+                Snackbar.Add(string.Join(" ", ren.Errors.Select(e => e.Description)), Severity.Error);
+                return;
+            }
+        }
+
+        var actuales = (await UserManager.GetRolesAsync(u)).ToList();
+        var nuevos = n.Roles.Distinct().ToList();
+        var quitar = actuales.Except(nuevos).ToList();
+        var agregar = nuevos.Except(actuales).ToList();
+
+        if (quitar.Count > 0)
+        {
+            var rq = await UserManager.RemoveFromRolesAsync(u, quitar);
+            if (!rq.Succeeded)
+            {
+                Snackbar.Add(string.Join(" ", rq.Errors.Select(e => e.Description)), Severity.Error);
+                return;
+            }
+        }
+
+        if (agregar.Count > 0)
+        {
+            var ra = await UserManager.AddToRolesAsync(u, agregar);
+            if (!ra.Succeeded)
+            {
+                Snackbar.Add(string.Join(" ", ra.Errors.Select(e => e.Description)), Severity.Error);
+                return;
+            }
+        }
+
+        u.ReflejarExcepcionesEnCaja = nuevos.Contains("ComisionDirectiva") && n.ReflejarExcepcionesEnCaja;
+
+        if (!string.IsNullOrWhiteSpace(n.Password))
+        {
+            var token = await UserManager.GeneratePasswordResetTokenAsync(u);
+            var rp = await UserManager.ResetPasswordAsync(u, token, n.Password);
+            if (!rp.Succeeded)
+            {
+                Snackbar.Add(string.Join(" ", rp.Errors.Select(e => e.Description)), Severity.Error);
+                return;
+            }
+        }
+
+        var ru = await UserManager.UpdateAsync(u);
+        if (!ru.Succeeded)
+        {
+            Snackbar.Add(string.Join(" ", ru.Errors.Select(e => e.Description)), Severity.Error);
+            return;
+        }
+
+        Snackbar.Add("Usuario actualizado.", Severity.Success);
+        await Recargar();
+    }
+
+    private async Task CambiarReflejoAsync(UsuarioFila fila, bool valor)
+    {
+        if (!fila.TieneComisionDirectiva) return;
+
+        var u = await UserManager.FindByIdAsync(fila.Id);
+        if (u is null) return;
+
+        u.ReflejarExcepcionesEnCaja = valor;
+        var r = await UserManager.UpdateAsync(u);
+        if (!r.Succeeded)
+        {
+            Snackbar.Add(string.Join(" ", r.Errors.Select(e => e.Description)), Severity.Error);
+            await Recargar();
+            return;
+        }
+
+        Snackbar.Add(valor ? "Las excepciones se reflejarán en su caja general." : "Las excepciones ya no se reflejarán en su caja general.", Severity.Success);
+        await Recargar();
     }
 
     private async Task Eliminar(UsuarioFila fila)
@@ -97,6 +241,9 @@
     {
         public string Id { get; set; } = "";
         public string Usuario { get; set; } = "";
-        public string Rol { get; set; } = "";
+        public List<string> Roles { get; set; } = new();
+        public bool ReflejarExcepcionesEnCaja { get; set; }
+        public bool TieneComisionDirectiva => Roles.Contains("ComisionDirectiva");
+        public string RolesTexto => Roles.Count == 0 ? "-" : string.Join(", ", Roles);
     }
 }

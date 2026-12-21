@@ -7,14 +7,23 @@
                 <MudTextField @bind-Value="_model.Usuario" Label="Usuario" Variant="Variant.Outlined" Margin="Margin.Dense" Required="true" Placeholder="Ej. Diego2026" />
             </MudItem>
             <MudItem xs="12">
-                <MudTextField @bind-Value="_model.Password" Label="Contraseña" Variant="Variant.Outlined" Margin="Margin.Dense" InputType="InputType.Password" Required="true" />
+                <MudTextField @bind-Value="_model.Password" Label="@(EsEdicion ? "Nueva contraseña (opcional)" : "Contraseña")"
+                              Variant="Variant.Outlined" Margin="Margin.Dense" InputType="InputType.Password" Required="@(!EsEdicion)" />
             </MudItem>
             <MudItem xs="12">
-                <MudSelect @bind-Value="_model.Rol" T="string" Label="Rol" Variant="Variant.Outlined" Margin="Margin.Dense">
-                    <MudSelectItem Value="@("Admin")">Administrador</MudSelectItem>
-                    <MudSelectItem Value="@("Cargador")">Cargador</MudSelectItem>
-                </MudSelect>
+                <MudText Typo="Typo.subtitle2" Class="mb-1">Roles</MudText>
+                <div class="d-flex flex-wrap gap-2">
+                    <MudCheckBox T="bool" @bind-Value="_esAdmin" Color="Color.Primary" Label="Administrador" />
+                    <MudCheckBox T="bool" @bind-Value="_esCargador" Color="Color.Primary" Label="Cargador" />
+                    <MudCheckBox T="bool" @bind-Value="_esComision" Color="Color.Primary" Label="Comisión Directiva" />
+                </div>
             </MudItem>
+            @if (_esComision)
+            {
+                <MudItem xs="12">
+                    <MudSwitch T="bool" @bind-Value="_reflejar" Color="Color.Primary" Label="Reflejar excepciones en mi caja general" />
+                </MudItem>
+            }
             <MudItem xs="12">
                 <MudText Typo="Typo.body2" Color="Color.Secondary">
                     8 a 15 caracteres, con al menos una mayúscula, una minúscula, un número y un símbolo (ej. # ! *).
@@ -24,15 +33,44 @@
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="Cancelar">Cancelar</MudButton>
-        <MudButton Color="Color.Primary" OnClick="Guardar" Disabled="@(!EsValido())">Crear</MudButton>
+        <MudButton Color="Color.Primary" OnClick="Guardar" Disabled="@(!EsValido())">@(EsEdicion ? "Guardar" : "Crear")</MudButton>
     </DialogActions>
 </MudDialog>
 
 @code {
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
-    private NuevoUsuario _model = new() { Rol = "Cargador" };
 
-    private bool EsValido() => !string.IsNullOrWhiteSpace(_model.Usuario) && PasswordValida(_model.Password);
+    [Parameter] public bool EsEdicion { get; set; }
+    [Parameter] public NuevoUsuario Modelo { get; set; } = new();
+
+    private NuevoUsuario _model = new() { Roles = new() { "Cargador" } };
+    private bool _esAdmin;
+    private bool _esCargador;
+    private bool _esComision;
+    private bool _reflejar = true;
+
+    protected override void OnInitialized()
+    {
+        _model = new NuevoUsuario
+        {
+            Usuario = Modelo.Usuario,
+            Password = "",
+            Roles = Modelo.Roles.ToList(),
+            ReflejarExcepcionesEnCaja = Modelo.ReflejarExcepcionesEnCaja
+        };
+        _esAdmin = _model.Roles.Contains("Admin");
+        _esCargador = _model.Roles.Contains("Cargador");
+        _esComision = _model.Roles.Contains("ComisionDirectiva");
+        _reflejar = _model.ReflejarExcepcionesEnCaja;
+    }
+
+    private bool EsValido()
+    {
+        if (string.IsNullOrWhiteSpace(_model.Usuario)) return false;
+        if (!_esAdmin && !_esCargador && !_esComision) return false;
+        if (EsEdicion && string.IsNullOrWhiteSpace(_model.Password)) return true;
+        return PasswordValida(_model.Password);
+    }
 
     private static bool PasswordValida(string p)
     {
@@ -45,5 +83,18 @@
     }
 
     private void Cancelar() => MudDialog.Cancel();
-    private void Guardar() => MudDialog.Close(DialogResult.Ok(_model));
+
+    private void Guardar()
+    {
+        var roles = new List<string>();
+        if (_esAdmin) roles.Add("Admin");
+        if (_esCargador) roles.Add("Cargador");
+        if (_esComision) roles.Add("ComisionDirectiva");
+
+        _model.Roles = roles;
+        // Los usuarios nuevos comienzan habilitados. Al editar, si se quita el rol
+        // ComisionDirectiva, la opción deja de estar activa.
+        _model.ReflejarExcepcionesEnCaja = EsEdicion ? (_esComision && _reflejar) : true;
+        MudDialog.Close(DialogResult.Ok(_model));
+    }
 }

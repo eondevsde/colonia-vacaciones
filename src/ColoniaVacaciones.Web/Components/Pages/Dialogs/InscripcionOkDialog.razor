@@ -4,24 +4,51 @@
     <DialogContent>
         <div class="ok-insc">
             <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" Class="ok-insc-icono" />
-            <MudText Typo="Typo.h6" Align="Align.Center" Class="ok-insc-titulo">
-                ¡Finalizaste con éxito la inscripción!
+            <MudText Typo="Typo.h5" Align="Align.Center" Class="ok-insc-titulo">
+                ¡Inscripción registrada!
             </MudText>
             <MudText Typo="Typo.body1" Align="Align.Center" Class="ok-insc-texto">
-                Podés hacer la transferencia y luego cargar el comprobante.
+                La inscripción quedó guardada correctamente.
             </MudText>
 
-            <div class="ok-alias">
-                <span class="dato-label">Alias</span>
-                <span class="dato-valor grande">sec.comercio.sgo</span>
+            @if (Ninos.Count > 0)
+            {
+                <div class="ok-insc-ninos">
+                    <div class="ok-insc-bloque-titulo">Niños inscriptos</div>
+                    @foreach (var nino in Ninos)
+                    {
+                        <div class="ok-insc-nino">
+                            <MudIcon Icon="@Icons.Material.Filled.ChildCare" Size="Size.Small" />
+                            <span>@nino</span>
+                        </div>
+                    }
+                </div>
+            }
+
+            <div class="ok-insc-total">
+                <span>Total</span>
+                <strong>@Formatos.Monto(Total)</strong>
+            </div>
+
+            <div class="ok-pago-pendiente">
+                <div class="ok-pago-titulo">Pago pendiente</div>
+                <div class="ok-pago-texto">
+                    La inscripción no queda paga hasta que el Sindicato confirme el pago.
+                </div>
+                <div class="ok-pago-alias">
+                    <span class="ok-pago-alias-label">Alias</span>
+                    <span class="ok-pago-alias-valor">sec.comercio.sgo</span>
+                </div>
             </div>
         </div>
     </DialogContent>
     <DialogActions>
-        <MudButton Variant="Variant.Text" Color="Color.Default" OnClick="Salir">Salir</MudButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Success" Size="Size.Large" StartIcon="@Icons.Material.Filled.CloudUpload"
-                   OnClick="CargarComprobante">
-            Cargar comprobante
+        <MudButton Variant="Variant.Text" Color="Color.Default" OnClick="InscribirOtro" Class="ok-btn-secundario">
+            Inscribir otro niño
+        </MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" StartIcon="@Icons.Material.Filled.CloudUpload"
+                   OnClick="SubirComprobante" Class="ok-btn-primario">
+            Subir comprobante de pago
         </MudButton>
     </DialogActions>
 </MudDialog>
@@ -29,8 +56,10 @@
 @code {
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
     [Parameter] public string? Dni { get; set; }
+    [Parameter] public IReadOnlyList<string> Ninos { get; set; } = Array.Empty<string>();
+    [Parameter] public decimal Total { get; set; }
 
-    private void CargarComprobante()
+    private void SubirComprobante()
     {
         MudDialog.Close();
         Nav.NavigateTo(string.IsNullOrWhiteSpace(Dni)
@@ -38,9 +67,11 @@
             : $"inscripcion-colonia/comprobante?dni={Uri.EscapeDataString(Dni)}");
     }
 
-    private void Salir()
+    private void InscribirOtro()
     {
         MudDialog.Close();
-        Nav.NavigateTo("inscripcion-colonia");
+        Nav.NavigateTo(string.IsNullOrWhiteSpace(Dni)
+            ? "inscripcion-colonia/formulario"
+            : $"inscripcion-colonia/formulario?dni={Uri.EscapeDataString(Dni)}");
     }
 }

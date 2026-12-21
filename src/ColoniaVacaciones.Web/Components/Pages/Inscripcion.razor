@@ -535,7 +535,7 @@ else
     private Dictionary<long, List<InscResumen>> _inscritosSocio = new();
     private Dictionary<int, List<InscResumen>> _inscritosParticular = new();
 
-    private sealed record InscResumen(int Id, int ContingenteId, string Contingente, EstadoPago Pago, decimal? Precio, bool EsExcepcion, string? MotivoExcepcion, int? ComprobanteId = null);
+    private sealed record InscResumen(int Id, int ContingenteId, string Contingente, EstadoPago Pago, decimal? Precio, bool EsExcepcion, string? MotivoExcepcion, int? ComprobanteId = null, bool EsSocio = false);
 
     private string TextoAutorizaciones =>
         $"Autorizaciones de edad ({_autorizaciones.Count(a => a.Estado == EstadoAutorizacionEdad.Pendiente)})";
@@ -751,7 +751,7 @@ else
 
     private async Task CobrarPendienteAsync(PendienteItem p)
     {
-        var ins = new InscResumen(p.InscripcionId, p.ContingenteId, p.Contingente, EstadoPago.Pendiente, p.Precio, false, null, p.ComprobanteId);
+        var ins = new InscResumen(p.InscripcionId, p.ContingenteId, p.Contingente, EstadoPago.Pendiente, p.Precio, false, null, p.ComprobanteId, p.EsSocio);
         var titularCobro = string.IsNullOrWhiteSpace(p.Titular) ? p.Nino : p.Titular;
         await CobrarAsync(ins, titularCobro, $"{p.Nino} ({EtiquetaContingente(p.ContingenteId)} conting.)");
     }
@@ -785,7 +785,7 @@ else
 
         foreach (var i in lista)
         {
-            var resumen = new InscResumen(i.Id, i.ContingenteId, i.Contingente.Nombre, i.EstadoPago, i.PrecioFinal, i.EsExcepcion, i.MotivoExcepcion, i.ComprobantePagoId);
+            var resumen = new InscResumen(i.Id, i.ContingenteId, i.Contingente.Nombre, i.EstadoPago, i.PrecioFinal, i.EsExcepcion, i.MotivoExcepcion, i.ComprobantePagoId, i.EsSocio);
 
             if (i.EsSocio && i.Nino.SocioCodFamiliar is not null)
             {
@@ -821,6 +821,14 @@ else
 
     private async Task CobrarAsync(InscResumen ins, string titular, string nino)
     {
+        var tieneExcepcionEconomica = await Db.ExcepcionesEconomicasInscripcion.AsNoTracking()
+            .AnyAsync(e => e.InscripcionId == ins.Id && e.Vigente);
+        if (tieneExcepcionEconomica)
+        {
+            Snackbar.Add("Esta inscripción tiene una excepción económica vigente. Cobrala desde Excepciones económicas.", Severity.Warning);
+            return;
+        }
+
         var auth = await AuthState.GetAuthenticationStateAsync();
         var usuarioId = auth.User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? "";
         var caja = await Cajas.ObtenerAbiertaAsync(usuarioId);
@@ -831,7 +839,12 @@ else
         }
 
         var contingente = _contingentes.FirstOrDefault(c => c.Id == ins.ContingenteId);
-        var sugerido = ins.Precio ?? contingente?.Precio ?? 0;
+        var precioLista = contingente is null
+            ? 0
+            : (ins.EsSocio
+                ? contingente.Precio
+                : (contingente.PrecioParticular is > 0 ? contingente.PrecioParticular.Value : contingente.Precio));
+        var sugerido = ins.Precio ?? precioLista;
 
         var parametros = new DialogParameters
         {
@@ -847,6 +860,12 @@ else
         var result = await dialog.Result;
         if (result is not { Canceled: false, Data: CobrarInscripcionDialog.CobroDato cobro })
             return;
+
+        if (cobro.Monto != sugerido)
+        {
+            Snackbar.Add("El monto del cobro no coincide con el precio vigente. Para un monto menor, autorizá una excepción económica.", Severity.Warning);
+            return;
+        }
 
         var ordenIds = _contingentes.Select(c => c.Id).ToList();
         var etiqueta = ContingenteEtiquetas.Lista(ordenIds, new[] { ins.ContingenteId });

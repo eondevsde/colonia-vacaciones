@@ -10,6 +10,7 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Evento> Eventos => Set<Evento>();
     public DbSet<Contingente> Contingentes => Set<Contingente>();
     public DbSet<ExcepcionPrecio> ExcepcionesPrecio => Set<ExcepcionPrecio>();
+    public DbSet<ExcepcionEconomicaInscripcion> ExcepcionesEconomicasInscripcion => Set<ExcepcionEconomicaInscripcion>();
     public DbSet<Particular> Particulares => Set<Particular>();
     public DbSet<Nino> Ninos => Set<Nino>();
     public DbSet<Inscripcion> Inscripciones => Set<Inscripcion>();
@@ -161,6 +162,35 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
             .HasForeignKey(e => e.TipoExcepcionId)
             .OnDelete(DeleteBehavior.SetNull);
 
+        // Excepción económica individual de una inscripción.
+        mb.Entity<ExcepcionEconomicaInscripcion>()
+            .HasOne(e => e.Inscripcion)
+            .WithMany(i => i.ExcepcionesEconomicas)
+            .HasForeignKey(e => e.InscripcionId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        mb.Entity<ExcepcionEconomicaInscripcion>()
+            .HasOne(e => e.MovimientoCaja)
+            .WithMany()
+            .HasForeignKey(e => e.MovimientoCajaId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        mb.Entity<ExcepcionEconomicaInscripcion>()
+            .HasOne(e => e.TipoExcepcion)
+            .WithMany()
+            .HasForeignKey(e => e.TipoExcepcionId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        mb.Entity<ExcepcionEconomicaInscripcion>()
+            .HasIndex(e => e.InscripcionId)
+            .IsUnique()
+            .HasFilter("[Vigente] = 1");
+
+        mb.Entity<ExcepcionEconomicaInscripcion>().Property(e => e.PrecioLista).HasPrecision(18, 2);
+        mb.Entity<ExcepcionEconomicaInscripcion>().Property(e => e.MontoAutorizado).HasPrecision(18, 2);
+        mb.Entity<ExcepcionEconomicaInscripcion>().Property(e => e.MontoBonificado).HasPrecision(18, 2);
+        mb.Entity<ExcepcionEconomicaInscripcion>().Property(e => e.MontoCobrado).HasPrecision(18, 2);
+
         mb.Entity<Inscripcion>()
             .HasOne(i => i.TipoExcepcion)
             .WithMany()
@@ -195,9 +225,16 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
         mb.Entity<Caja>()
             .HasIndex(c => new { c.UsuarioId, c.Estado });
 
+        mb.Entity<ApplicationUser>()
+            .Property(u => u.ReflejarExcepcionesEnCaja)
+            .HasDefaultValue(true);
+
         mb.Entity<Caja>().Property(c => c.MontoInicial).HasPrecision(18, 2);
         mb.Entity<Caja>().Property(c => c.MontoFinal).HasPrecision(18, 2);
         mb.Entity<MovimientoCaja>().Property(m => m.Monto).HasPrecision(18, 2);
+        mb.Entity<MovimientoCaja>().Property(m => m.MontoBonificado).HasPrecision(18, 2).HasDefaultValue(0m);
+        mb.Entity<MovimientoCaja>().Property(m => m.PrecioLista).HasPrecision(18, 2);
+        mb.Entity<MovimientoCaja>().Property(m => m.EsExcepcionEconomica).HasDefaultValue(false);
 
         mb.Entity<MovimientoCaja>()
             .HasOne(m => m.Caja)

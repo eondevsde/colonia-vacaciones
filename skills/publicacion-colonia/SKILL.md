@@ -1,11 +1,16 @@
-﻿---
+---
 name: publicacion-colonia
 description: Publicar o actualizar la app Colonia de Vacaciones en IIS (ZIP autocontenido para servidor con .NET 10, conexiones SQL de producción 192.168.1.240,1430, base, evento 2027, certificado HTTPS y diagnóstico de 500.30). Usar al preparar una nueva versión o al tocar el servidor de producción.
 ---
 
 # Publicación en producción — Colonia de Vacaciones
 
-## Datos de producción (verificados 2026-12-14)
+> **REGLA DE ORO — PRODUCCIÓN:** no publicar, migrar ni cambiar producción sin
+> preguntar al usuario al menos **2 veces** (idealmente 3) y obtener
+> confirmación explícita. Antes de confirmar, informar alcance, migraciones
+> pendientes, backup, impacto y rollback. Primero preguntar, después trabajar.
+
+## Datos de producción (referencia; última verificación 2026-12-14)
 
 | Dato | Valor |
 |---|---|
@@ -19,6 +24,9 @@ description: Publicar o actualizar la app Colonia de Vacaciones en IIS (ZIP auto
 
 El proyecto de desarrollo apunta a `DIEGOHP` (Windows auth); **el publish pisa**
 `appsettings.json` y `appsettings.Production.json` con la conexión de producción.
+
+> T11/T12 están publicadas en producción desde el 2026-12-21; la migración de
+> T11 está aplicada y el rol `ComisionDirectiva` quedó sembrado.
 
 ## Publicar
 
@@ -45,9 +53,13 @@ sqlcmd -S 192.168.1.240,1430 -U sqladmin -P '<clave>' -d ColoniaVacaciones -i .\
 sqlcmd -S 192.168.1.240,1430 -U sqladmin -P '<clave>' -d ColoniaVacaciones -i .\scripts\blanquear-inscripciones.sql
 ```
 
-La app, al arrancar, siembra roles/usuarios (`admin` / `Colonia2027!`,
-`cargador` / `Cargador2027!`), enfermedades, tipos de excepción, grupos de edad y
-barrios si faltan. **Cambiar la clave de admin en producción.**
+El script de esquema incluye las migraciones hasta T11 (29 en total); la
+migración de T11 es `20261221125443_AddExcepcionEconomicaInscripcion`.
+
+La app, al arrancar, siembra roles (`Admin`, `Cargador`, `ComisionDirectiva`) y
+usuarios (`admin` / `Colonia2027!`, `cargador` / `Cargador2027!`), enfermedades,
+tipos de excepción, grupos de edad y barrios si faltan. **Cambiar la clave de
+admin en producción.**
 
 ## Subir la app
 
@@ -92,4 +104,3 @@ email → TOS. Queda el binding https 443 y la renovación automática.
 - El evento de producción se creó con los datos de desarrollo: 1º contingente
   04–15/01/2027 cupo 50 y 2º 18–29/01/2027 cupo 100, $100.000 socio /
   $200.000 particular.
-

@@ -17,6 +17,14 @@
     <button class="btn-comprobante" @onclick="IrAlComprobante">
         ¿Ya pagaste? Subí el comprobante
     </button>
+
+    @* No hay un canal de ayuda configurado en la app: usamos el contacto oficial publicado por SEC Santiago,
+       sin agregar números ni modificar configuración. *@
+    <a class="landing-help" href="https://www.secsantiago.com.ar/contacto" target="_blank" rel="noopener"
+       aria-label="¿Necesitás ayuda? Abrir el canal oficial de contacto del Sindicato">
+        <MudIcon Icon="@Icons.Material.Filled.SupportAgent" Size="Size.Small" />
+        <span>¿Necesitás ayuda?</span>
+    </a>
 </div>
 
 @code {

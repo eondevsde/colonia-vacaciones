@@ -1,85 +1,121 @@
-# Cola de ejecución para DeepSeek Harness
+# DSHActions — Cola de ejecución
+
+> **Tarea vigente:** ninguna. **Última tanda cerrada:** Tanda 12.
+> El histórico de Tandas 1 a 11 está en `docs/historico/DSHActions_historico.md`.
+> Al cerrar una tanda nueva, mover la anterior al histórico y dejar aquí solo la última y la próxima.
 
 ## Instrucciones generales
 
-- Ejecutar las tareas en el orden indicado.
+- Ejecutar las tareas de la tanda activa en el orden indicado.
 - No inventar cambios de arquitectura fuera de este documento.
 - No modificar archivos fuera del alcance indicado.
 - Marcar cada tarea con `- [x]` únicamente cuando esté realmente terminada.
-- No aplicar migraciones ni modificar datos de producción.
-- Al finalizar ejecutar `dotnet build` sobre el proyecto real.
-- Si la compilación falla, corregir los errores antes de informar terminado.
-- Completar siempre el resumen de ejecución al final.
+- No aplicar migraciones ni modificar producción sin cumplir la **Regla de oro — Producción**: preguntar al usuario al menos 2 veces (idealmente 3), informar alcance, migraciones, backup, impacto y rollback, y obtener confirmación explícita. Primero preguntar, después trabajar.
+- Al finalizar, ejecutar `dotnet build` y corregir todos los errores.
+- Completar siempre el resumen de ejecución de la tanda.
+- Al cerrar la tanda, archivar la anterior y mantener este archivo compacto.
 
-## Objetivo actual
+---
 
-Rediseñar el flujo público de inscripción para que sea simple, mobile-first y
-comprensible para adultos con poca experiencia usando formularios.
+# Tanda 12 — Validar caja abierta al cobrar una excepción
 
-La solicitud debe permitir que un socio inscriba simultáneamente hijos propios,
-niños particulares y nietos. Cada niño debe conservar individualmente su
-condición, domicilio de retiro y transporte, contactos, salud, firma,
-contingente, precio y estado de pago.
+## Estado
 
-## Tareas
+Completada.
 
-- [ ] **Paso 1 - Revisión técnica:** leer `CONTEXTO.md`, revisar el estado del
-  repositorio y analizar las páginas y componentes actuales de inscripción
-  pública antes de editar.
+## Prompt para DeepSeek Harness
 
-- [ ] **Paso 2 - Estructura de la experiencia:** definir e implementar una
-  navegación mobile-first con una acción principal por pantalla, progreso
-  visible, textos simples y mensajes claros de campos pendientes.
+Corregir la rama de cobro de excepciones económicas de `ComisionDirectiva`.
+Actualmente, cuando la excepción está configurada para reflejarse en caja, el
+flujo permite continuar aunque el usuario no tenga una caja abierta. Debe
+validarse la caja antes de confirmar o registrar el movimiento.
 
-- [ ] **Paso 3 - Solicitud y niños:** permitir que una solicitud contenga uno o
-  varios niños, con condición individual: hijo de socio o niño particular.
-  Permitir explícitamente el caso de socio que inscribe hijos, nietos y otros
-  niños particulares en la misma solicitud.
+## Regla funcional
 
-- [ ] **Paso 4 - Ficha individual:** organizar la ficha de cada niño por
-  secciones claras: datos del niño, domicilio de retiro y transporte, contactos,
-  salud y autorización/firma. No tratar el domicilio como un dato común de toda
-  la familia.
+Para una excepción con monto autorizado mayor que `$0`:
 
-- [ ] **Paso 5 - Domicilio y transporte:** mostrar una explicación visible de
-  que el domicilio informado es donde el transporte buscará y dejará a ese
-  niño. Permitir domicilios distintos para hermanos y mantener cada dirección,
-  barrio, localidad, referencia y coordenadas asociadas al niño correcto.
+- Si el usuario tiene `ReflejarExcepcionesEnCaja = true`, consultar la caja
+  abierta del usuario autenticado antes de confirmar el cobro.
+- Si no tiene una caja abierta, bloquear el cobro y mostrar:
+  `Abrí tu caja antes de registrar una excepción.`
+- No guardar la excepción como cobrada.
+- No marcar la inscripción como pagada.
+- No crear movimiento ni número de recibo.
+- No mostrar confirmación de cobro exitoso.
+- Permitir volver para abrir la caja desde el menú `Caja`.
 
-- [ ] **Paso 6 - Resumen:** mostrar antes de confirmar, por cada niño, su
-  condición, relación, domicilio de transporte, contingente, precio y estado de
-  ficha/firma. Mostrar el total calculado y distinguir precio socio de precio
-  particular.
+La validación debe ejecutarse en la rama real que registra el cobro,
+inmediatamente antes de persistir, no solo al renderizar un botón. Debe usar el
+usuario autenticado actual y su propia caja; nunca una caja recibida desde la
+interfaz.
 
-- [ ] **Paso 7 - Validación responsive:** revisar el flujo en ancho de teléfono,
-  evitar formularios saturados y confirmar que los controles principales sean
-  fáciles de tocar y leer.
+## Excepciones a la validación
 
-- [ ] **Paso 8 - Compilación:** ejecutar `dotnet build` desde el proyecto
-  `src\ColoniaVacaciones.Web` y corregir todos los errores de compilación.
+- Un monto `$0` no necesita caja abierta: puede marcarse como exonerado/pagado,
+  sin movimiento financiero.
+- Si `ReflejarExcepcionesEnCaja = false`, no exigir caja general; conservar la
+  excepción, el monto cobrado, la auditoría y el estado de pago según el flujo
+  vigente sin crear movimiento en caja general.
 
-- [ ] **Paso 9 - Revisión final:** comprobar que no se hayan modificado datos,
-  credenciales o configuración de producción fuera del alcance aprobado.
+## Consistencia
+
+- Validar autorización, usuario, configuración y caja antes de persistir.
+- Si falla el guardado, no mostrar éxito ni dejar la inscripción pagada.
+- Evitar doble cobro ante doble clic.
+- Mantener consistentes excepción, estado de pago y movimiento de caja.
+
+## Archivos a revisar
+
+Modificar solo el circuito relacionado y verificar rutas actuales:
+
+- `src/ColoniaVacaciones.Web/Components/Pages/ExcepcionesEconomicas.razor`
+- `src/ColoniaVacaciones.Web/Components/Pages/Dialogs/ExcepcionEconomicaDialog.razor`
+- `src/ColoniaVacaciones.Web/Services/ExcepcionEconomicaService.cs`
+- `src/ColoniaVacaciones.Web/Services/CajaService.cs`
+- `src/ColoniaVacaciones.Web/Components/Pages/CajaPage.razor`, solo si es
+  necesario para mostrar el estado de caja.
+
+No modificar precios, roles, migraciones existentes, flujo público ni
+configuración de producción.
+
+## Casos de prueba obligatorios
+
+- Monto `$100`, reflejo habilitado y caja abierta: registra movimiento, marca
+  pago y genera recibo.
+- Monto `$100`, reflejo habilitado y sin caja abierta: bloquea, muestra el
+  mensaje, no registra movimiento y no marca pago.
+- Monto `$0`, reflejo habilitado y sin caja abierta: permite exonerar sin
+  movimiento.
+- Monto `$100`, reflejo deshabilitado y sin caja abierta: conserva registro y
+  cobro sin movimiento en caja general.
+- Intento de usar otra caja: solo se acepta la caja propia abierta.
+- Doble clic en confirmar: como máximo un movimiento.
+- Revisar 320, 360, 390 y 414 px.
+- Ejecutar `dotnet build -c Debug`.
 
 ## Criterios de aceptación
 
-- [ ] El usuario puede completar la inscripción desde un teléfono sin necesitar
-  conocer previamente si debe elegir socio o particular.
-- [ ] Un socio puede agregar en la misma solicitud un hijo socio, un nieto y un
-  niño particular.
-- [ ] Cada niño puede tener un domicilio de transporte diferente.
-- [ ] Cada niño puede tener contactos, salud y firma independientes.
-- [ ] El resumen muestra condición y precio por niño.
-- [ ] La interfaz identifica claramente qué dato falta completar.
-- [ ] No hay errores de compilación.
+- [x] La rama de excepción consulta la caja abierta antes de cobrar.
+- [x] Sin caja abierta, el cobro reflejado se bloquea sin cambios parciales.
+- [x] El mensaje indica que debe abrir la caja.
+- [x] `$0` no exige caja abierta.
+- [x] La configuración sin reflejo no exige caja general.
+- [x] No se generan recibos ni movimientos cuando falta caja.
+- [x] No se marca pagada la inscripción cuando el cobro se bloquea.
+- [x] `dotnet build -c Debug` termina con 0 errores.
 
-## Resumen de ejecución
+## Resumen de ejecución de la Tanda 12
 
-- **Estado de compilación (`dotnet build`):** Pendiente
-- **Archivos creados:** Pendiente
-- **Archivos modificados:** Pendiente
-- **Pruebas ejecutadas:** Pendiente
-- **Warnings restantes:** Pendiente
-- **Migraciones creadas o aplicadas:** Ninguna sin autorización explícita
-- **Observaciones técnicas:** Pendiente
+- **Estado:** Completada.
+- **Resultado de compilación:** `dotnet build -c Debug` finalizó con 0 errores; 14 advertencias NU1902/NU1903 de SixLabors.ImageSharp 2.1.9.
+- **Archivos modificados:** `src/ColoniaVacaciones.Web/Services/ExcepcionEconomicaService.cs`, `src/ColoniaVacaciones.Web/Components/Pages/ExcepcionesEconomicas.razor`, `DSHActions.md`.
+- **Warnings:** 14 advertencias NU1902/NU1903 de SixLabors.ImageSharp 2.1.9; sin advertencias de código.
+- **Pruebas:** Se validó el circuito usando una base temporal `ColoniaVacaciones_T12` (copia de desarrollo) con un usuario `ComisionDirectiva` sin caja abierta y con la caja de `admin` abierta como distractor. Para `$100` con reflejo habilitado y sin caja propia, el cobro se bloqueó con el mensaje exacto `Abrí tu caja antes de registrar una excepción.`, sin modal de pago, sin movimiento, sin recibo y sin marcar la inscripción pagada (inscripción 3060). Con `$0` y sin caja, la inscripción 2037 se marcó pagada/exonerada sin movimiento. Con reflejo deshabilitado y sin caja, la inscripción 3068 se cobró y quedó registrada en la excepción sin movimiento de caja. Con reflejo habilitado y caja propia abierta, la inscripción 3069 generó el movimiento REC-001031 en la caja de `comision12`; la caja de `admin` permaneció con total $0. Un doble clic en `Cobrar excepción` y otro en la confirmación produjo un único movimiento REC-001032 para la inscripción 3056. Se revisó la página a 320, 360, 390 y 414 px sin scroll horizontal. Las pruebas de datos se ejecutaron en la base temporal, que luego se eliminó.
+- **Observaciones:** La validación de caja se hace en la rama de servicio antes de iniciar la transacción, usando el usuario autenticado actual y consultando su propia caja; la página también hace una verificación previa con el usuario refrescado desde Identity. Se agregó un bloqueo por inscripción para evitar cobros concurrentes y se mantuvo el bloqueo existente por estado pagado. No se modificaron migraciones, precios, roles, flujo público ni configuración de producción; la app de desarrollo quedó en `http://localhost:5032`.
+- **Fecha:** 2026-12-21.
 
+---
+
+## Próxima tanda
+
+Pendiente de definir. Agregar aquí la próxima tanda con el formato habitual.

@@ -1,0 +1,92 @@
+@using ColoniaVacaciones.Web.Domain
+@using ColoniaVacaciones.Web.Services
+@inject ExcepcionEconomicaService Excepciones
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">Historial de excepciones · @NinoNombre</MudText>
+    </TitleContent>
+    <DialogContent>
+        @if (_cargando)
+        {
+            <MudProgressLinear Indeterminate="true" />
+        }
+        else if (_items.Count == 0)
+        {
+            <MudAlert Severity="Severity.Info">Esta inscripción no tiene excepciones registradas.</MudAlert>
+        }
+        else
+        {
+            <MudTable Items="_items" Dense="true" Hover="true" Elevation="0" Breakpoint="Breakpoint.Md">
+                <HeaderContent>
+                    <MudTh>Fecha</MudTh>
+                    <MudTh>Autorizó</MudTh>
+                    <MudTh>Precio original</MudTh>
+                    <MudTh>Monto autorizado</MudTh>
+                    <MudTh>Bonificación</MudTh>
+                    <MudTh>Motivo</MudTh>
+                    <MudTh>Estado</MudTh>
+                    <MudTh>Cobrado</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="Fecha">@context.FechaAutorizacion.ToString("dd/MM/yyyy HH:mm")</MudTd>
+                    <MudTd DataLabel="Autorizó">@context.NombreAutorizante</MudTd>
+                    <MudTd DataLabel="Precio original">@Monto(context.PrecioLista)</MudTd>
+                    <MudTd DataLabel="Monto autorizado">@Monto(context.MontoAutorizado)</MudTd>
+                    <MudTd DataLabel="Bonificación">@Monto(context.MontoBonificado)</MudTd>
+                    <MudTd DataLabel="Motivo">@context.Motivo</MudTd>
+                    <MudTd DataLabel="Estado">
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined"
+                                 Color="@(context.Vigente ? Color.Success : Color.Default)">
+                            @(context.Vigente ? "Vigente" : "Anterior")
+                        </MudChip>
+                    </MudTd>
+                    <MudTd DataLabel="Cobrado">
+                        @if (context.FechaCobro is not null)
+                        {
+                            <text>@Monto(context.MontoCobrado ?? 0)</text>
+                            <br />
+                            <small>@context.FechaCobro.Value.ToString("dd/MM/yyyy HH:mm")</small>
+                            @if (context.FormaPago is FormaPago fp)
+                            {
+                                <br />
+                                <small>@(fp == FormaPago.Transferencia ? "Transferencia" : "Efectivo")</small>
+                            }
+                            @if (context.MovimientoCajaId is null && (context.MontoCobrado ?? 0) > 0)
+                            {
+                                <br />
+                                <small>Sin movimiento de caja</small>
+                            }
+                        }
+                        else
+                        {
+                            <text>—</text>
+                        }
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Cerrar">Cerrar</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public int InscripcionId { get; set; }
+    [Parameter] public string NinoNombre { get; set; } = "";
+
+    private List<ExcepcionEconomicaInscripcion> _items = new();
+    private bool _cargando = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _items = await Excepciones.ListarHistorialAsync(InscripcionId);
+        _cargando = false;
+    }
+
+    private void Cerrar() => MudDialog.Close();
+
+    private static string Monto(decimal v) => Formatos.Monto(v);
+}

@@ -30,7 +30,7 @@ public class CajaService
         return caja;
     }
 
-    public async Task<MovimientoCaja> RegistrarAsync(Caja caja, string concepto, decimal monto, string? titular, string? nino, int? inscripcionId, FormaPago formaPago = FormaPago.Efectivo, int? contingenteId = null, int? eventoId = null, string? titularDni = null, string? titularNroSocio = null, int? comprobanteId = null)
+    public async Task<MovimientoCaja> RegistrarAsync(Caja caja, string concepto, decimal monto, string? titular, string? nino, int? inscripcionId, FormaPago formaPago = FormaPago.Efectivo, int? contingenteId = null, int? eventoId = null, string? titularDni = null, string? titularNroSocio = null, int? comprobanteId = null, bool esExcepcionEconomica = false, decimal montoBonificado = 0, decimal? precioLista = null)
     {
         var mov = new MovimientoCaja
         {
@@ -45,7 +45,10 @@ public class CajaService
             NinoNombre = nino,
             InscripcionId = inscripcionId,
             ContingenteId = contingenteId,
-            EventoId = eventoId
+            EventoId = eventoId,
+            EsExcepcionEconomica = esExcepcionEconomica,
+            MontoBonificado = montoBonificado,
+            PrecioLista = precioLista
         };
 
         _db.MovimientosCaja.Add(mov);

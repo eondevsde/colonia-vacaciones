@@ -75,7 +75,24 @@ No inventar una arquitectura distinta de la existente sin justificarla. No
 modificar archivos fuera del alcance indicado en `DSHActions.md`.
 
 No eliminar datos, migraciones, configuraciones de producción ni credenciales.
-No aplicar migraciones en producción sin autorización explícita.
+No aplicar migraciones ni publicar en producción sin cumplir la **Regla de oro — Producción**.
+
+### Regla de oro — Producción
+
+- Primero preguntar, después trabajar. Ninguna publicación, migración, cambio
+  de datos, configuración o credencial en producción se ejecuta sin preguntar
+  al usuario al menos **2 veces** (idealmente 3) y obtener confirmación
+  explícita en cada instancia.
+- Antes de pedir la confirmación final, informar:
+  - qué se publica o migra y qué tandas/versión incluye;
+  - migraciones pendientes y estado del esquema;
+  - backup que se realizará;
+  - impacto y plan de rollback.
+- La confirmación debe ser específica para esa operación. No alcanzan un
+  "hacelo", "dale" u "ok" ambiguo, una autorización anterior ni un pedido que
+  no aclare si es desarrollo o producción.
+- Si el pedido es ambiguo, preguntar primero si se refiere a producción.
+- Sin la última confirmación explícita, no ejecutar.
 
 ## 6. Revisión posterior
 
@@ -88,3 +105,18 @@ Cuando DeepSeek Harness termine, revisar:
 5. El flujo responsive y la experiencia en teléfono.
 6. Los riesgos antes de publicar en producción.
 
+## 7. Memoria compartida entre conversaciones
+
+Antes de analizar una nueva tarea, leer también:
+
+- `ContextoProyecto.md`: memoria técnica y funcional permanente del proyecto.
+- `HistorialCambios.md`: resumen de tandas ejecutadas y decisiones importantes.
+
+No analizar todo el repositorio por defecto. Identificar primero el módulo
+afectado en `ContextoProyecto.md` y revisar únicamente los archivos relacionados.
+Si el contexto está incompleto, ampliar la investigación de forma puntual y
+actualizar luego `ContextoProyecto.md`.
+
+Cuando una tanda termine, actualizar `HistorialCambios.md` y, si corresponde,
+`ContextoProyecto.md`. Mantener `DSHActions.md` enfocado en la tanda actual y no
+mezclar en ella módulos no relacionados.

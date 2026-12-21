@@ -1,5 +1,8 @@
 # BITÁCORA — Colonia de Vacaciones 2027
 
+> **DOCUMENTO HISTÓRICO.** Registro de funcionalidades hasta 2026-12-17. No usar como estado actual.
+> Estado vigente: `AGENTS.md`, `DSHActions.md` y `ContextoProyecto.md`.
+
 Registro de tareas y cambios. Estados: ✅ Hecha · 🟡 En curso · ⏳ Pendiente.
 
 ---
@@ -174,7 +177,7 @@ Registro de tareas y cambios. Estados: ✅ Hecha · 🟡 En curso · ⏳ Pendien
 | 164 | Encabezado de inscripción particular más claro y compacto | ✅ | El formulario particular oculta el buscador después de consultar el DNI (queda **Cambiar DNI**), reemplaza la leyenda larga y el botón grande por los chips **Tutor: Socio activo / Niño: Particular** y un enlace **Inscribir a mis hijos socios**, y comprime la tarjeta del tutor. El título visible pasa a **Inscripción particular 2027**. Verificado a 390 y 1024 px sin scroll horizontal |
 | 165 | Contexto para nueva sesión | ✅ | Se creó **`INICIO_SESION.md`** como punto de entrada y se actualizaron `CONTEXTO.md`, `BITACORA.md` y `PUBLICACION.md` al estado del 2026-12-17. Se incorporaron al repo `InstruccionesGPT.md` y `DSHActions.md` como guía y cola del próximo objetivo |
 | 166 | Publicar rama `rediseno` en producción | ⏳ | Pendiente de autorización del usuario. La versión publicada es la del 2026-12-14; incluye migraciones 25–28 y todos los cambios de UI posteriores |
-| 167 | Flujo público mixto socio/particular | ⏳ | Objetivo definido en `DSHActions.md`: que un socio inscriba hijos socios, nietos y otros particulares en una misma solicitud, con condición individual. Sin iniciar |
+| 167 | Flujo público mixto socio/particular | ✅ | Flujo público único en `/inscripcion-colonia/formulario` (y alias `/particular`) usando `InscripcionParticular.razor`. Un socio puede agregar hijos socios del legajo, nietos y otros niños particulares en la misma solicitud; condición, domicilio de retiro, contactos, salud, firma, contingente y precio por niño. Resumen detallado y pruebas en 390 px. Ver `DSHActions.md` |
 
 ---
 
@@ -241,6 +244,7 @@ Registro de tareas y cambios. Estados: ✅ Hecha · 🟡 En curso · ⏳ Pendien
 - Encabezado de inscripción particular compacto y claro (Tutor socio activo / Niño particular; Cambiar DNI; tarjeta reducida).
 - Identificación en el padrón de niños para probar autorización de edad: DNI 59641722 (1º contingente) y 59639996 (2º contingente).
 - Preparación del handoff (`INICIO_SESION.md`), actualización de contexto/publicación y incorporación de `DSHActions.md` como próximo objetivo.
+- Flujo público mixto socio/particular implementado: `InscripcionParticular.razor` concentra las rutas `/inscripcion-colonia/formulario` y `/inscripcion-colonia/particular`; se eliminó `InscripcionColonia.razor`. Hijos socios y niños particulares conviven en una solicitud con precio y condición individuales; se agregó relación con el titular, explicación del domicilio de transporte, resumen por niño y validaciones de precio/particulares cerrados. Probado con hijo socio + nieto particular en 390 px y con particular; datos temporales eliminados.
 
 ## Cómo retomar
 

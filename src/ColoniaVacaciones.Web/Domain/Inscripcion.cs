@@ -72,4 +72,6 @@ public class Inscripcion
     public int? GrupoEdadId { get; set; }
 
     public GrupoEdad? GrupoEdad { get; set; }
+
+    public List<ExcepcionEconomicaInscripcion> ExcepcionesEconomicas { get; set; } = new();
 }

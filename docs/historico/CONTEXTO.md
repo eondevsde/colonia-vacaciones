@@ -1,8 +1,11 @@
 # CONTEXTO — Sistema Colonia de Vacaciones 2027 (Sindicato Empleados de Comercio)
 
+> **DOCUMENTO HISTÓRICO.** Última actualización: 2026-12-17. No usar como estado actual.
+> Estado vigente: `AGENTS.md`, `DSHActions.md` y `ContextoProyecto.md`.
+
 > Archivo para retomar el trabajo en una **nueva sesión de chat** sin perder contexto.
 > **Punto de entrada recomendado:** `INICIO_SESION.md`.
-> Última actualización: **2026-12-17** (mejoras mobile en inscripción particular + preparación de handoff).
+> Última actualización: **2026-12-17** (flujo público unificado socio/particular + mejoras mobile).
 > Repo: `C:\Proyectos\Colonia de Vacaciones` — Git local + remoto `git@github.com:eondevsde/colonia-vacaciones.git` (rama `rediseno`; último commit de código `01d7058`).
 
 ---
@@ -118,8 +121,7 @@ src/ColoniaVacaciones.Web/
     CajaService.cs                   # apertura/cierre/movimientos
     EdadHelper.cs
   Components/Pages/
-    InscripcionColonia.razor         # flujo público SOCIO (5 pasos)
-    InscripcionParticular.razor      # flujo público PARTICULAR (mobile-first)
+    InscripcionParticular.razor      # flujo público único socios y particulares (rutas /formulario y /particular)
     Dialogs/InscripcionParticularDialog.razor  # diálogo viejo de particular (sin uso)
     CajaPage.razor                   # caja (/caja)
     ListadoBarrio.razor              # listado + hoja de ruta (/listado-barrio)
@@ -146,7 +148,7 @@ PUBLICACION.md                       # guía de publicación IIS
 - [x] **Inscripción SOCIO**: búsqueda por DNI del titular o del hijo, tarjeta del titular, árbol de hijos en edad (4–12).
 - [x] Stepper de **5 pasos**: Socio → **Contingentes** → Niños → Médica → Confirmar.
 - [x] Una inscripción por niño por contingente (multi-contingente permitido).
-- [x] **Inscripción PARTICULAR / no socio** (pantalla pública `/inscripcion-colonia/particular`): el formulario de socios redirige cuando el DNI no es socio activo. Reutiliza `Particular` y `Nino` por DNI, toma datos de ex socios/pasivos e hijos cargados (aunque estén inactivos), permite agregar hijos, usa la misma ficha que el socio, renueva la firma, muestra el **precio particular** y guarda los datos para próximas contingencias. El diálogo viejo `InscripcionParticularDialog` queda sin uso.
+- [x] **Inscripción PARTICULAR / no socio** (pantalla pública `/inscripcion-colonia/particular`, integrada al flujo único): reutiliza `Particular` y `Nino` por DNI, toma datos de ex socios/pasivos e hijos cargados (aunque estén inactivos), permite agregar hijos, usa la misma ficha, renueva la firma, muestra el **precio particular** y guarda los datos para próximas contingencias. El diálogo viejo `InscripcionParticularDialog` queda sin uso.
 - [x] **Fotos** (titular y niño) en particulares, recortadas 320×320.
 - [x] **Talla de remera** (socios y particulares) + se muestra en el PDF.
 - [x] **Domicilio**: calle/nro/manzana/lote/piso/dpto/edificio/referencia/barrio/localidad.
@@ -179,9 +181,9 @@ PUBLICACION.md                       # guía de publicación IIS
 - [x] **Comprobante de transferencia**: el socio puede adjuntarlo al terminar la inscripción **o después** desde `/inscripcion-colonia/comprobante` (busca por DNI, lista las inscripciones pendientes y sube un PDF/imagen de hasta 8 MB que cubre las seleccionadas). Se guarda en `ComprobantesPago` y el cajero lo ve con **"Ver comprobante"** en "Cobros pendientes" (`/api/comprobantes/{id}`, con autorización).
 - [x] **Excepciones de edad (solo Admin/Cargador)** en `/inscripcion`: la edad se mide al inicio del contingente. Se puede autorizar a un niño de 3 años que cumple 4 dentro del período del contingente (se asigna al grupo de 4) y a uno de 13 años (grupo de 12). El Cargador solicita y cualquier Admin autoriza; hay pestaña **Autorizaciones de edad** con estado y auditoría. Los formularios públicos no muestran estas opciones.
 - [x] **Condición Socio/Particular en la inscripción interna**: la búsqueda de socios, el listado, los cobros pendientes, la ficha del niño, el diálogo de inscripción y las autorizaciones de edad indican si el niño y el padre/tutor son **Socios o Particulares**. Se deriva de la inscripción: socio activo → Socio; particular o ex socio → Particular.
-- [x] **Socio activo inscribe particulares como tutor**: un socio activo puede inscribir a un nieto u otro particular desde el formulario público (enlace "Inscribir un particular" en el formulario de socios) y desde la inscripción interna (botón "Inscribir un particular (nietos, otros)" en la búsqueda de socios). El tutor queda como **Socio**, los niños como **Particular** con precio particular. Se busca cada niño por DNI (se reutiliza el registro o los datos del sindicato) o se carga manualmente. Ambos formularios y el flujo interno muestran **Niño: Particular / Padre/tutor: Socio**.
-- [x] **Habilitar/cerrar inscripción a particulares**: nuevo menú **Habilitar particulares** (solo Admin) con un interruptor que prende o apaga `Evento.AceptaParticulares` en el acto. Mientras está cerrada, la app pública particular no muestra el formulario, el enlace de tutor socio se oculta y la inscripción interna no permite inscribir particulares. Los socios activos pueden seguir inscribiendo a sus hijos socios.
-- [x] **Formulario público particular mobile-first**: titular con 6 campos visibles y el resto en **Más datos (opcional)**; un solo par Anterior/Siguiente; modal de faltantes con icono y botón **Volver a [sección]**; firma con aviso si se intenta firmar vacío; encabezado compacto con **Tutor: Socio activo / Niño: Particular** y enlace **Inscribir a mis hijos socios**; buscador oculto tras consultar el DNI con **Cambiar DNI**.
+- [x] **Socio activo inscribe particulares como tutor**: un socio activo puede inscribir en la misma solicitud a sus hijos socios, a un nieto u otro particular, tanto desde el formulario público como desde la inscripción interna (botón "Inscribir un particular (nietos, otros)" en la búsqueda de socios). Los hijos socios quedan como **Socio** con precio socio y los nietos/particulares como **Particular** con precio particular. Se busca cada niño por DNI (se reutiliza el registro o los datos del sindicato) o se carga manualmente. La condición se muestra por niño.
+- [x] **Habilitar/cerrar inscripción a particulares**: nuevo menú **Habilitar particulares** (solo Admin) con un interruptor que prende o apaga `Evento.AceptaParticulares` en el acto. Mientras está cerrada, la app pública no permite inscribir particulares ni agregar niños particulares (oculta las opciones y bloquea a los adultos no socios), y la inscripción interna no permite inscribir particulares. Los socios activos pueden seguir inscribiendo a sus hijos socios.
+- [x] **Formulario público único mobile-first**: un solo flujo para socios y particulares (rutas `/inscripcion-colonia/formulario` y `/inscripcion-colonia/particular`). Titular con 6 campos visibles y el resto en **Más datos (opcional)**; un solo par Anterior/Siguiente; modal de faltantes con icono y botón **Volver a [sección]**; firma con aviso si se intenta firmar vacío; encabezado compacto con **Tutor: Socio activo/Particular** y **Cada niño: Socio o Particular**; buscador oculto tras consultar el DNI con **Cambiar DNI**. Cada niño tiene condición, domicilio de retiro, contactos, salud, firma, contingente y precio propios; el resumen muestra todo por niño y distingue subtotales socio y particular.
 - [x] **Historial de cajas**: cada movimiento tiene ícono para descargar el recibo PDF (mismo `ReciboPdfService`, ahora con `GenerarDesdeMovimiento`).
 - [x] **Importes y tablas**: `Formatos.Monto` usa espacios duros (no se parten en dos líneas); tablas compactas por debajo de 1200 px y autorizaciones apiladas por debajo de 1280 px, sin scroll horizontal desde 1024 px.
 - [x] Migraciones aplicadas (28) — ver §9.
@@ -189,7 +191,7 @@ PUBLICACION.md                       # guía de publicación IIS
 ### ⏳ Pendiente / conocido
 - [ ] **Regla de firewall** TCP 5032 para acceso desde la LAN (requiere admin).
 - [ ] **Publicar la rama `rediseno` en producción**: la versión publicada es la del 2026-12-14. Incluye migraciones 25–28 y todos los cambios de UI posteriores.
-- [ ] Implementar el nuevo rediseño del **flujo público mixto** (socio inscribe hijos socios, nietos y particulares en una misma solicitud) descripto en **`DSHActions.md`**. Aún no iniciado.
+- [x] **Flujo público mixto** implementado según `DSHActions.md`: un socio puede inscribir hijos socios, nietos y otros particulares en una misma solicitud, con condición individual.
 - [ ] Typo pendiente en barrio `573 SAN FERNADO`.
 - [ ] Ruta: la hoja de ruta usa nombre de minibús/chofer en `-` (no toma el minibús asignado por zona todavía).
 - [ ] Las distancias OSRM son del servidor público demo (rate-limit); si falla, cae a distancia recta.
@@ -200,16 +202,16 @@ PUBLICACION.md                       # guía de publicación IIS
 
 1. **Una inscripción por niño por contingente** (puede haber varias, una por contingente).
 2. **Socio activo**: criterio `soccen.estado == 1 && despedido != 1` + `MAESOC_NROAFIL` no vacío/"0". No usar `MAESOC_ESTADO`.
-3. Si el titular **no es socio activo** (pasivo o no socio) → el formulario de socios redirige al flujo público de particulares (`/inscripcion-colonia/particular?dni=...`).
-4. **Precio**: `Contingente.Precio` base (socios); `Contingente.PrecioParticular` (particulares). En el flujo público particular se exige `PrecioParticular`; si no está cargado, ese contingente no se ofrece. `ExcepcionPrecio` (Socio/Particular, % hasta 100) → descuento; el diálogo interno de particulares conserva además la opción **Sin costo** o **Precio especial** manual.
-5. **Ficha completa** (para habilitar copia entre hermanos y avanzar): calle + barrio + coords verificadas + teléfonos (en socios, ambos; en el flujo público particular, al menos un contacto) + grupo sanguíneo + obra social + talla + sabe nadar + firma.
+3. Si el titular **no es socio activo** (pasivo o no socio), el flujo público único lo trata como particular; el formulario detecta el DNI y no hace falta elegir previamente el tipo de inscripción. Si `AceptaParticulares` está cerrado, un adulto no socio no puede avanzar.
+4. **Precio**: `Contingente.Precio` base (hijos socios); `Contingente.PrecioParticular` (niños particulares). Si falta el precio que corresponde a la condición de un niño seleccionado, no se puede avanzar/confirmar. `ExcepcionPrecio` (Socio/Particular, % hasta 100) → descuento por condición; el diálogo interno de particulares conserva además la opción **Sin costo** o **Precio especial** manual.
+5. **Ficha completa** (para avanzar): calle + barrio + al menos un contacto + grupo sanguíneo + obra social + talla + firma. En la inscripción interna de socios se piden ambos teléfonos y se mantiene la verificación de domicilio.
 6. **Cobro**: el cobro requiere caja abierta **si se cobra en el momento**; si no hay caja, la inscripción se registra igual y queda **pendiente de pago**. La forma de pago (Efectivo/Transferencia) se elige al cobrar.
 7. **Duplicados**: un niño no se inscribe dos veces en el mismo contingente; si ya está, se avisa y no se cobra. El control es **por niño + contingente** (puede inscribirse a otro hermano otro día, o el mismo niño a otro contingente).
 8. **Estados de pago**: `Inscripcion.EstadoPago` = Pendiente / Pagado (+ `FechaPago`). Se puede inscribir sin pagar; luego se cobra desde `Inscripción de niños` (`/inscripcion`) con el botón **Cobrar**.
 9. **Edad en inscripción interna**: se evalúa al inicio del contingente. Los casos excepcionales son (a) 3 años al inicio que cumple 4 dentro del período del contingente y (b) 13 años al inicio en el grupo de 12. Solo Admin/Cargador; el Cargador solicita autorización y cualquier Admin puede autorizarla. Los formularios públicos no muestran estas opciones.
 10. **Condición Socio/Particular**: se muestra la condición del niño y del padre/tutor. El niño surge de la inscripción (`EsSocio`); el tutor se marca como Socio si es socio activo (incluso cuando inscribe particulares como tutor) y Particular si es particular o ex socio. No se usa `Nino.Origen` para mostrarla. Un socio activo puede inscribir a un nieto/particular como tutor: el niño es Particular y el tutor Socio.
-11. **Inscripción a particulares**: se controla con `Evento.AceptaParticulares` desde el menú **Habilitar particulares** (Admin). Si está cerrada no se inscriben particulares ni desde la app pública ni desde la interna; los socios activos pueden seguir inscribiendo a sus hijos socios.
-12. **Formulario público particular**: si el tutor es socio activo, el tutor queda como **Socio** y el niño que se inscriba por este formulario como **Particular** (precio particular). Para los hijos del legajo del socio se usa el **formulario de socios**, no este. El formulario particular no gestiona excepciones de edad; esas se tramitan en `/inscripcion` (solo Admin/Cargador).
+11. **Inscripción a particulares**: se controla con `Evento.AceptaParticulares` desde el menú **Habilitar particulares** (Admin). Si está cerrada no se inscriben particulares ni se agregan niños particulares desde la app pública o la interna; los socios activos pueden seguir inscribiendo a sus hijos socios.
+12. **Flujo público único**: una solicitud puede incluir hijos socios del legajo del socio activo y niños particulares (nietos u otros) al mismo tiempo. Cada niño guarda su condición en `Inscripcion.EsSocio`, su precio (socio o particular), su domicilio de retiro, contactos, salud y firma. El domicilio no es un dato familiar común: se completa y conserva por niño. El flujo público no gestiona excepciones de edad; esas se tramitan en `/inscripcion` (solo Admin/Cargador).
 
 ---
 
@@ -259,8 +261,8 @@ Ambos existen en el padrón legacy, no tienen registro en `Ninos` ni inscripció
 - Los cambios de CSS (`app.css`) requieren **Ctrl+F5**.
 - **QuestPDF usa puntos**, no milímetros, en `Margin`, `Width`, `FontSize`, etc. La página térmica mide **72 mm de ancho útil** aunque el papel sea de 80 mm; no volver a poner 80 mm de página.
 - `Formatos.Monto` reemplaza los espacios por NBSP solo para mostrar; `Formatos.Cultura` mantiene los separadores normales para no afectar inputs/parseos.
-- En `InscripcionParticular.razor`, después de consultar un DNI el buscador queda oculto; el botón **Cambiar DNI** vuelve a mostrarlo. El tutor socio activo se muestra como **Tutor: Socio activo** y el niño como **Niño: Particular**; no volver a poner el cartel largo.
-- El formulario público particular **no** tramita excepciones de edad; esas se prueban y autorizan en `/inscripcion`. Para los hijos del legajo del socio se usa `/inscripcion-colonia/formulario` (o el botón **Inscribir a mis hijos socios**), no el formulario particular.
+- En `InscripcionParticular.razor` (flujo público único), después de consultar un DNI el buscador queda oculto; el botón **Cambiar DNI** vuelve a mostrarlo. El tutor se muestra como **Tutor: Socio activo/Particular** y la condición de cada niño como **Niño: Socio/Particular**; no volver a poner el cartel largo ni separar el flujo de socios del de particulares.
+- El formulario público único **no** tramita excepciones de edad; esas se prueban y autorizan en `/inscripcion`. Los hijos del legajo de un socio activo aparecen automáticamente como socios; si se busca un nieto u otro particular por DNI o se agrega manualmente, queda como particular.
 - Al modificar `wwwroot/js/firma.js`, subir el `?v=` en `Components/App.razor` para evitar caché. La firma vacía se detecta con `firma.estaVacia`.
 - `AvisoDialog` acepta `Icono` y `TextoBoton`; el modal de faltantes de la ficha usa el icono de la sección y el botón **Volver a [sección]**.
 
@@ -314,7 +316,8 @@ Ambos existen en el padrón legacy, no tienen registro en `Ninos` ni inscripció
 44. Diálogo de firma: si se intenta firmar sin trazo, muestra el aviso “Primero firmá dentro del recuadro.” y permanece abierto; al dibujar y firmar, guarda y cierra.
 45. Formulario particular: se quitó el cartel informativo grande de la parte superior para ahorrar espacio en el celular; el aviso de tutor socio activo queda solo como mensaje contextual después de buscar el DNI.
 46. Formulario particular: encabezado compacto; chips **Tutor: Socio activo** / **Niño: Particular**, enlace **Inscribir a mis hijos socios**, tarjeta del tutor reducida, buscador oculto tras consultar con **Cambiar DNI**, y título **Inscripción particular 2027**.
-47. Preparación de handoff: `INICIO_SESION.md` como punto de entrada; `CONTEXTO.md`/`BITACORA.md` actualizados; se incorporan `InstruccionesGPT.md` y `DSHActions.md` con el próximo objetivo (flujo público mixto socio/particular), aún sin ejecutar.
+47. Preparación de handoff: `INICIO_SESION.md` como punto de entrada; `CONTEXTO.md`/`BITACORA.md` actualizados; se incorporan `InstruccionesGPT.md` y `DSHActions.md` con el próximo objetivo (flujo público mixto socio/particular), ejecutado luego en el punto 48.
+48. Flujo público mixto socio/particular: `InscripcionParticular.razor` es el flujo único (rutas `/inscripcion-colonia/formulario` y `/inscripcion-colonia/particular`); se eliminó `InscripcionColonia.razor`. Hijos socios, nietos y otros particulares conviven en una solicitud con condición, domicilio de retiro, contactos, salud, firma, contingente y precio individuales; se agregaron relación con el titular, explicación del domicilio de transporte, resumen por niño con subtotales y validaciones de precio/particulares cerrados.
 
 ---
 
@@ -323,9 +326,9 @@ Ambos existen en el padrón legacy, no tienen registro en `Ninos` ni inscripció
 1. Leer **`INICIO_SESION.md`**; luego **`CONTEXTO.md`** (este archivo), **`BITACORA.md`**, **`InstruccionesGPT.md`** y **`DSHActions.md`**, en ese orden.
 2. Verificar la rama (`rediseno`) y el estado con `git status` / `git log --oneline -5`.
 3. Ejecutar la app con el comando de §3 y verificar que responde en `http://localhost:5032`.
-4. Revisar la sección **⏳ Pendiente** (§7) y el objetivo nuevo en `DSHActions.md`. Las tareas de `DSHActions.md` están sin ejecutar.
+4. Revisar la sección **⏳ Pendiente** (§7) y el resumen de `DSHActions.md`. Las tareas de `DSHActions.md` ya están ejecutadas.
 5. Para tocar la ficha PDF: `Services/FichaPdfService.cs`.
-6. Para el flujo de inscripción: `Components/Pages/InscripcionColonia.razor` (público socio), `Components/Pages/InscripcionParticular.razor` (público particular) y `Components/Pages/Inscripcion.razor` + `Dialogs/InscripcionDialog.razor` (inscripción interna con excepciones de edad).
+6. Para el flujo de inscripción: `Components/Pages/InscripcionParticular.razor` (flujo público único socio/particular) y `Components/Pages/Inscripcion.razor` + `Dialogs/InscripcionDialog.razor` (inscripción interna con excepciones de edad).
 7. Si se agrega una entidad/campo: crear migración con `dotnet ef migrations add <Nombre> --context ApplicationDbContext -o Data\Migrations` + `dotnet ef database update --context ApplicationDbContext`.
 8. Si se va a publicar, leer `PUBLICACION.md` y no hacerlo sin autorización explícita.
 
@@ -355,4 +358,4 @@ db-migraciones.sql          # crea ColoniaVacaciones si no existe + 28 migracion
   cuando en la base de producción **faltaba el evento/contingentes** (0
   contingencias = mensaje engañoso). Se creó el evento 2027 y se corrigió el
   mensaje a "No hay contingencias cargadas para este año".
-- **Pendiente al 2026-12-17**: cambiar la contraseña de `admin` en producción y subir el próximo ZIP con la rama `rediseno` (migraciones 25–28, recibo/cierre térmicos de 72 mm, cambios de UI y formulario particular). No publicar sin autorización.
+- **Pendiente al 2026-12-17**: cambiar la contraseña de `admin` en producción y subir el próximo ZIP con la rama `rediseno` (migraciones 25–28, recibo/cierre térmicos de 72 mm, cambios de UI y flujo público unificado). No publicar sin autorización.

@@ -68,28 +68,40 @@ else
     <!-- Recaudación -->
     <MudText Typo="Typo.h6" Class="mb-2">Recaudación</MudText>
     <MudGrid Class="mb-4">
-        <MudItem xs="6" sm="3">
+        <MudItem xs="6" sm="4">
             <MudPaper Elevation="0" Class="pa-3 dashboard-kpi dashboard-money">
-                <MudText Typo="Typo.caption" Color="Color.Secondary">Cobrado</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Total teórico</MudText>
+                <MudText Typo="Typo.h5">@Monto(TotalTeorico)</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="6" sm="4">
+            <MudPaper Elevation="0" Class="pa-3 dashboard-kpi">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Cobrado real</MudText>
                 <MudText Typo="Typo.h5">@Monto(Recaudado)</MudText>
             </MudPaper>
         </MudItem>
-        <MudItem xs="6" sm="3">
+        <MudItem xs="6" sm="4">
+            <MudPaper Elevation="0" Class="pa-3 dashboard-kpi">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Total bonificado</MudText>
+                <MudText Typo="Typo.h5">@Monto(TotalBonificado)</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="6" sm="4">
+            <MudPaper Elevation="0" Class="pa-3 dashboard-kpi">
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Total autorizado</MudText>
+                <MudText Typo="Typo.h5">@Monto(Esperado)</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="6" sm="4">
             <MudPaper Elevation="0" Class="pa-3 dashboard-kpi">
                 <MudText Typo="Typo.caption" Color="Color.Secondary">Pendiente de cobro</MudText>
                 <MudText Typo="Typo.h5">@Monto(Pendiente)</MudText>
             </MudPaper>
         </MudItem>
-        <MudItem xs="6" sm="3">
+        <MudItem xs="6" sm="4">
             <MudPaper Elevation="0" Class="pa-3 dashboard-kpi">
-                <MudText Typo="Typo.caption" Color="Color.Secondary">Total esperado</MudText>
-                <MudText Typo="Typo.h5">@Monto(Esperado)</MudText>
-            </MudPaper>
-        </MudItem>
-        <MudItem xs="6" sm="3">
-            <MudPaper Elevation="0" Class="pa-3 dashboard-kpi">
-                <MudText Typo="Typo.caption" Color="Color.Secondary">Exonerado (excepciones)</MudText>
-                <MudText Typo="Typo.h5">@Monto(Exonerado)</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">Excepciones económicas</MudText>
+                <MudText Typo="Typo.h5">@ExcepcionesEconomicasVigentes</MudText>
             </MudPaper>
         </MudItem>
     </MudGrid>
@@ -119,7 +131,7 @@ else
                     <HeaderContent>
                         <MudTh>Tipo</MudTh>
                         <MudTh>Cantidad</MudTh>
-                        <MudTh>Exonerado</MudTh>
+                        <MudTh>Bonificado</MudTh>
                     </HeaderContent>
                     <RowTemplate>
                         <MudTd>@context.Tipo</MudTd>
@@ -130,6 +142,41 @@ else
             </MudPaper>
         </MudItem>
     </MudGrid>
+
+    <MudPaper Elevation="0" Class="pa-3 mb-4">
+        <MudText Typo="Typo.subtitle1" Class="mb-2">Excepciones económicas (detalle)</MudText>
+        @if (_detalleExcepcionesEconomicas.Count == 0)
+        {
+            <MudAlert Severity="Severity.Info" Dense="true">No hay excepciones económicas vigentes para este filtro.</MudAlert>
+        }
+        else
+        {
+            <MudTable Items="_detalleExcepcionesEconomicas" Dense="true" Elevation="0" Hover="true" Breakpoint="Breakpoint.Md">
+                <HeaderContent>
+                    <MudTh>Niño</MudTh>
+                    <MudTh>Condición</MudTh>
+                    <MudTh>Tipo</MudTh>
+                    <MudTh>Autorizó</MudTh>
+                    <MudTh>Precio lista</MudTh>
+                    <MudTh>Autorizado</MudTh>
+                    <MudTh>Bonificado</MudTh>
+                    <MudTh>Cobrado</MudTh>
+                    <MudTh>Caja</MudTh>
+                </HeaderContent>
+                <RowTemplate>
+                    <MudTd DataLabel="Niño">@context.Nino</MudTd>
+                    <MudTd DataLabel="Condición">@context.Condicion</MudTd>
+                    <MudTd DataLabel="Tipo">@context.Tipo</MudTd>
+                    <MudTd DataLabel="Autorizó">@context.Autorizo</MudTd>
+                    <MudTd DataLabel="Precio lista">@Monto(context.PrecioLista)</MudTd>
+                    <MudTd DataLabel="Autorizado">@Monto(context.Autorizado)</MudTd>
+                    <MudTd DataLabel="Bonificado">@Monto(context.Bonificado)</MudTd>
+                    <MudTd DataLabel="Cobrado">@Monto(context.Cobrado)</MudTd>
+                    <MudTd DataLabel="Caja">@context.Caja</MudTd>
+                </RowTemplate>
+            </MudTable>
+        }
+    </MudPaper>
 
     <!-- Por contingente -->
     <MudText Typo="Typo.h6" Class="mb-2">Detalle por contingente</MudText>
@@ -333,6 +380,8 @@ else
     private List<Minibus> _minibuses = new();
     private List<PersonalTransporte> _personal = new();
     private List<MovimientoCaja> _movs = new();
+    private List<ExcepcionEconomicaInscripcion> _excepcionesEconomicas = new();
+    private List<FilaExcepcionEconomica> _detalleExcepcionesEconomicas = new();
     private int _contingenteFiltro;
 
     private readonly List<FilaFormaPago> _movimientos = new();
@@ -353,8 +402,10 @@ else
     private sealed record FilaFormaPago(FormaPago FormaPago, int Cantidad, decimal Total);
     private sealed record FilaConteo(string Nombre, int Cantidad);
     private sealed record FilaExcepcion(string Tipo, int Cantidad, decimal Monto);
+    private sealed record FilaExcepcionEconomica(string Nino, string Condicion, string Tipo, string Autorizo, decimal PrecioLista, decimal Autorizado, decimal Bonificado, decimal Cobrado, string Caja);
     private sealed record FilaMinibus(string Patente, string Chofer, string Ayudante, int Cantidad);
     private sealed record FilaPorContingente(string Nombre, int Ninos, int Socios, int Particulares, int Femenino, int Masculino, int Discapacidad, int Excepciones, decimal Cobrado, decimal Pendiente);
+    private sealed record CobroReal(FormaPago FormaPago, DateTime Fecha, decimal Monto, int? ContingenteId);
 
     private IEnumerable<Ins> Sel =>
         _contingenteFiltro == 0
@@ -374,10 +425,23 @@ else
         ? i.Contingente.Precio
         : (i.Contingente.PrecioParticular is > 0 ? i.Contingente.PrecioParticular.Value : i.Contingente.Precio);
 
-    private decimal Recaudado => MovsFiltrados.Sum(m => m.Monto);
+    private IEnumerable<ExcepcionEconomicaInscripcion> ExcepcionesEconomicasFiltradas
+        => _contingenteFiltro == 0
+            ? _excepcionesEconomicas
+            : _excepcionesEconomicas.Where(e => e.Inscripcion.ContingenteId == _contingenteFiltro);
+
+    private IEnumerable<CobroReal> CobrosReales
+        => MovsFiltrados.Select(m => new CobroReal(m.FormaPago, m.FechaHora, m.Monto, m.ContingenteId))
+            .Concat(ExcepcionesEconomicasFiltradas
+                .Where(e => e.FechaCobro is not null && e.MovimientoCajaId is null && (e.MontoCobrado ?? 0) > 0)
+                .Select(e => new CobroReal(e.FormaPago ?? FormaPago.Efectivo, e.FechaCobro!.Value, e.MontoCobrado ?? 0, e.Inscripcion.ContingenteId)));
+
+    private decimal TotalTeorico => Sel.Sum(PrecioLista);
     private decimal Esperado => Sel.Sum(PrecioEsperado);
     private decimal Pendiente => Math.Max(0, Esperado - Recaudado);
-    private decimal Exonerado => Sel.Where(i => i.EsExcepcion).Sum(i => Math.Max(0, PrecioLista(i) - (i.PrecioFinal ?? 0)));
+    private decimal TotalBonificado => Math.Max(0, TotalTeorico - Esperado);
+    private decimal Recaudado => CobrosReales.Sum(c => c.Monto);
+    private int ExcepcionesEconomicasVigentes => ExcepcionesEconomicasFiltradas.Count();
 
     private List<MovimientoCaja> MovsFiltrados => _contingenteFiltro == 0
         ? _movs
@@ -421,6 +485,16 @@ else
             .ToListAsync();
         _movs = movimientos;
 
+        _excepcionesEconomicas = await Db.ExcepcionesEconomicasInscripcion.AsNoTracking()
+            .Include(e => e.TipoExcepcion)
+            .Include(e => e.Inscripcion).ThenInclude(i => i.Nino)
+            .Include(e => e.Inscripcion).ThenInclude(i => i.Contingente)
+            .Where(e => e.Vigente
+                     && e.Inscripcion.Contingente.EventoId == _evento.Id
+                     && e.Inscripcion.Estado != EstadoInscripcion.Cancelada)
+            .OrderByDescending(e => e.FechaAutorizacion)
+            .ToListAsync();
+
         Recalcular();
 
         _cargando = false;
@@ -435,10 +509,10 @@ else
     private void Recalcular()
     {
         var sel = Sel.ToList();
-        var movs = MovsFiltrados;
+        var cobros = CobrosReales.ToList();
 
         _movimientos.Clear();
-        foreach (var g in movs.GroupBy(m => m.FormaPago))
+        foreach (var g in cobros.GroupBy(m => m.FormaPago))
             _movimientos.Add(new FilaFormaPago(g.Key, g.Count(), g.Sum(m => m.Monto)));
 
         _porContingente = _contingentes
@@ -446,7 +520,7 @@ else
             .Select(c =>
             {
                 var items = sel.Where(i => i.ContingenteId == c.Id).ToList();
-                var cobradoC = _movs.Where(m => m.ContingenteId == c.Id).Sum(m => m.Monto);
+                var cobradoC = cobros.Where(m => m.ContingenteId == c.Id).Sum(m => m.Monto);
                 var esperadoC = items.Sum(PrecioEsperado);
                 return new FilaPorContingente(
                     c.Nombre,
@@ -464,7 +538,7 @@ else
 
         if (_contingenteFiltro == 0)
         {
-            var sinAsignar = _movs.Where(m => m.ContingenteId is null).Sum(m => m.Monto);
+            var sinAsignar = cobros.Where(m => m.ContingenteId is null).Sum(m => m.Monto);
             if (sinAsignar > 0)
                 _porContingente.Add(new FilaPorContingente("(cobros sin contingente asignado)", 0, 0, 0, 0, 0, 0, 0, sinAsignar, 0));
         }
@@ -504,6 +578,20 @@ else
         if (fueraDeRango > 0)
             _excepcionesPorTipo.Add(new FilaExcepcion("Fuera de rango de edad", fueraDeRango, 0m));
 
+        _detalleExcepcionesEconomicas = ExcepcionesEconomicasFiltradas
+            .Select(e => new FilaExcepcionEconomica(
+                $"{e.Inscripcion.Nino.Apellido?.Trim()}, {e.Inscripcion.Nino.Nombre?.Trim()}",
+                e.Inscripcion.EsSocio ? "Socio" : "Particular",
+                e.TipoExcepcion?.Nombre ?? "Sin clasificar",
+                e.NombreAutorizante,
+                e.PrecioLista,
+                e.MontoAutorizado,
+                e.MontoBonificado,
+                e.MontoCobrado ?? 0,
+                e.MovimientoCajaId is not null ? "Sí" : (e.FechaCobro is not null ? "No" : "Pendiente")))
+            .OrderByDescending(f => f.Bonificado)
+            .ToList();
+
         _porEdad = sel
             .Select(i => i.Nino.FechaNacimiento is null
                 ? (int?)null
@@ -531,8 +619,8 @@ else
             .OrderByDescending(f => f.Cantidad)
             .ToList();
 
-        _evolucion = movs
-            .GroupBy(m => m.FechaHora.Date)
+        _evolucion = cobros
+            .GroupBy(m => m.Fecha.Date)
             .OrderBy(g => g.Key)
             .Select(g => new FilaEvolucion(g.Key, g.Count(), g.Sum(m => m.Monto)))
             .ToList();
@@ -578,11 +666,13 @@ else
                 Titulo = "Recaudación",
                 Campos = new()
                 {
-                    new() { Etiqueta = "Cobrado", Valor = Monto(Recaudado) },
+                    new() { Etiqueta = "Total teórico", Valor = Monto(TotalTeorico) },
+                    new() { Etiqueta = "Cobrado real", Valor = Monto(Recaudado) },
+                    new() { Etiqueta = "Total bonificado", Valor = Monto(TotalBonificado) },
+                    new() { Etiqueta = "Total autorizado", Valor = Monto(Esperado) },
                     new() { Etiqueta = "Pendiente de cobro", Valor = Monto(Pendiente) },
-                    new() { Etiqueta = "Total esperado", Valor = Monto(Esperado) },
-                    new() { Etiqueta = "Exonerado (excepciones)", Valor = Monto(Exonerado) },
-                    new() { Etiqueta = "Inscripciones con excepción", Valor = Sel.Count(i => i.EsExcepcion).ToString() }
+                    new() { Etiqueta = "Excepciones económicas", Valor = ExcepcionesEconomicasVigentes.ToString() },
+                    new() { Etiqueta = "Inscripciones con excepción (total)", Valor = Sel.Count(i => i.EsExcepcion).ToString() }
                 }
             });
 
@@ -622,10 +712,24 @@ else
                 Titulo = "Excepciones por tipo",
                 Tabla = new DashboardPdfTabla
                 {
-                    Columnas = new() { "Tipo", "Cantidad", "Exonerado" },
+                    Columnas = new() { "Tipo", "Cantidad", "Bonificado" },
                     Filas = _excepcionesPorTipo.Select(f => new List<string>
                     {
                         f.Tipo, f.Cantidad.ToString(), Monto(f.Monto)
+                    }).ToList()
+                }
+            });
+
+            datos.Secciones.Add(new DashboardPdfSeccion
+            {
+                Titulo = "Excepciones económicas (detalle)",
+                Tabla = new DashboardPdfTabla
+                {
+                    Columnas = new() { "Niño", "Condición", "Tipo", "Autorizó", "Precio lista", "Autorizado", "Bonificado", "Cobrado", "Caja" },
+                    Filas = _detalleExcepcionesEconomicas.Select(f => new List<string>
+                    {
+                        f.Nino, f.Condicion, f.Tipo, f.Autorizo, Monto(f.PrecioLista),
+                        Monto(f.Autorizado), Monto(f.Bonificado), Monto(f.Cobrado), f.Caja
                     }).ToList()
                 }
             });

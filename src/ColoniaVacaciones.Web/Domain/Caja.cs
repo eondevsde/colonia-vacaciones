@@ -70,4 +70,13 @@ public class MovimientoCaja
     public int? ComprobantePagoId { get; set; }
 
     public ComprobantePago? ComprobantePago { get; set; }
+
+    /// <summary>Marca los movimientos originados por una excepción económica.</summary>
+    public bool EsExcepcionEconomica { get; set; }
+
+    /// <summary>Parte bonificada, que no representa dinero cobrado.</summary>
+    public decimal MontoBonificado { get; set; }
+
+    /// <summary>Precio de lista del movimiento cuando corresponde a una excepción.</summary>
+    public decimal? PrecioLista { get; set; }
 }

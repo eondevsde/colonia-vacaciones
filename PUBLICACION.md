@@ -6,7 +6,12 @@ publicada en IIS en **https://colonia.secsantiago.com.ar**.
 > Guía ampliada y actualizada: [`scripts/README-PUBLICACION.md`](scripts/README-PUBLICACION.md).
 > Certificados: [`scripts/CERTIFICADOS-win-acme.md`](scripts/CERTIFICADOS-win-acme.md).
 
-## Estado actual (2026-12-17)
+> **REGLA DE ORO — PRODUCCIÓN:** no publicar, migrar ni cambiar producción sin
+> preguntar al usuario al menos **2 veces** (idealmente 3) y obtener
+> confirmación explícita. Antes de confirmar, informar alcance, migraciones
+> pendientes, backup, impacto y rollback. Primero preguntar, después trabajar.
+
+## Estado actual (2026-12-21)
 
 | Dato | Valor |
 |---|---|
@@ -16,7 +21,8 @@ publicada en IIS en **https://colonia.secsantiago.com.ar**.
 | SQL | `192.168.1.240,1430`, usuario `sqladmin`, bases `ColoniaVacaciones` + `Sindicato` |
 | Servidor | tiene **.NET 10** (sin .NET 8) → usar ZIP **autocontenido** |
 | Evento prod | 2027 con 2 contingencias (creado con `scripts/evento-2027.sql`) |
-| Versión publicada | **2026-12-14**. Los cambios de la rama `rediseno` (migraciones 25–28 y UI) todavía no están publicados |
+| Versión publicada | **2026-12-21**, con T11/T12. El publish se desplegó con el paquete autocontenido |
+| Esquema | **29 migraciones aplicadas** el 2026-12-21, incluida la de T11 |
 
 ## Paquetes
 
@@ -42,7 +48,7 @@ El script deja en el publish:
 ## Base de datos
 
 1. Backup.
-2. `scripts\db-migraciones.sql` (crea la base si no existe y aplica las 28 migraciones,
+2. `scripts\db-migraciones.sql` (crea la base si no existe y aplica las migraciones hasta T11, 29 en total,
    idempotente). Ejecutar conectado a `master`:
    ```
    sqlcmd -S 192.168.1.240,1430 -U sqladmin -P "..." -d master -i _scripts\db-migraciones.sql
@@ -68,4 +74,7 @@ El script deja en el publish:
 ## Pendiente
 
 - Cambiar la contraseña de `admin` en producción.
-- Subir el próximo ZIP con la rama `rediseno` (migraciones 25–28, térmicos de 72 mm, cambios de UI y formulario particular).
+- Verificar el estado del servidor antes de un nuevo despliegue.
+
+Backup previo a la migración de T11: `ColoniaVacaciones_ANTES_T11_20261221_120454.bak` en la carpeta `Backup` del SQL Server de producción.
+Backup de la app previa: `colonia_ANTES_T11T12_20261221_1215` en `C:\inetpub`.

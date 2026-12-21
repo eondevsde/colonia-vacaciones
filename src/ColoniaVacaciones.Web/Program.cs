@@ -86,6 +86,7 @@ builder.Services.AddSingleton<HojaRutaPdfService>();
 builder.Services.AddHttpClient<MapaImagenService>();
 builder.Services.AddHttpClient<RutaService>();
 builder.Services.AddScoped<CajaService>();
+builder.Services.AddScoped<ExcepcionEconomicaService>();
 builder.Services.AddSingleton<ReciboPdfService>();
 builder.Services.AddSingleton<CierreCajaPdfService>();
 builder.Services.AddSingleton<DashboardPdfService>();
@@ -330,7 +331,7 @@ static async Task SeedAsync(IServiceProvider services)
     var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
     var db = services.GetRequiredService<ApplicationDbContext>();
 
-    foreach (var rol in new[] { "Admin", "Cargador" })
+    foreach (var rol in new[] { "Admin", "Cargador", "ComisionDirectiva" })
     {
         if (!await roleManager.RoleExistsAsync(rol))
             await roleManager.CreateAsync(new IdentityRole(rol));

@@ -1,10 +1,14 @@
 @page "/inscripcion-colonia/particular"
+@page "/inscripcion-colonia/formulario"
 @attribute [AllowAnonymous]
 @using ColoniaVacaciones.Web.Models
 @using ColoniaVacaciones.Web.Services
+@using ColoniaVacaciones.Web.Data.Sindicato
 @using ColoniaVacaciones.Web.Components.Pages.Dialogs
 @using SixLabors.ImageSharp.Processing
+@using System.Globalization
 @inject ApplicationDbContext Db
+@inject SindicatoDbContext SindicatoDb
 @inject SindicatoService Sindicato
 @inject FichaPdfService Pdf
 @inject FotoService Fotos
@@ -13,25 +17,28 @@
 @inject IJSRuntime Js
 @inject NavigationManager Nav
 
-<PageTitle>Inscripción Colonia de Vacaciones @_anioEvento - Particular</PageTitle>
+<PageTitle>Inscripción Colonia de Vacaciones @_anioEvento</PageTitle>
+<NavigationLock OnBeforeInternalNavigation="OnBeforeInternalNavigation" ConfirmExternalNavigation="@HayDatosEnCurso" />
 
 @if (_inscripcionConfirmada)
 {
     <MudPaper Elevation="0" Class="pa-4 mb-4" Style="border:2px solid #2EC4B6; border-radius:16px; background:#F0FDFA;">
         <div class="d-flex align-center gap-2 mb-2">
             <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" Size="Size.Large" />
-            <MudText Typo="Typo.h5" Style="color:#0F766E;">¡Inscripción registrada!</MudText>
+            <MudText Typo="Typo.h5" Style="color:#18794E;">¡Inscripción registrada!</MudText>
         </div>
+        <MudText Typo="Typo.body1" Class="mb-2">La inscripción quedó guardada correctamente.</MudText>
         <MudText Typo="Typo.body1" Class="mb-2">@_confirmadaDetalle</MudText>
+        <MudText Typo="Typo.body2" Class="mb-2">Total: <b>@Monto(_totalConfirmado)</b></MudText>
         <MudAlert Severity="Severity.Warning" Dense="true" Icon="@Icons.Material.Filled.Storefront">
-            <b>Falta realizar el pago de la inscripción:</b> podés transferir y subir el comprobante.
+            <b>Pago pendiente:</b> La inscripción no queda paga hasta que el Sindicato confirme el pago.
         </MudAlert>
         <div class="d-flex flex-wrap gap-2 mt-3">
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="OtroHijoAsync">
-                Inscribir otro hijo
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.CloudUpload" OnClick="IrAlComprobante">
+                Subir comprobante de pago
             </MudButton>
-            <MudButton Variant="Variant.Outlined" Color="Color.Success" StartIcon="@Icons.Material.Filled.CloudUpload" OnClick="IrAlComprobante">
-                Cargar comprobante
+            <MudButton Variant="Variant.Outlined" Color="Color.Default" StartIcon="@Icons.Material.Filled.Add" OnClick="OtroHijoAsync">
+                Inscribir otro niño
             </MudButton>
         </div>
     </MudPaper>
@@ -39,35 +46,23 @@
 else
 {
     <div class="insc-title">
-        <MudIcon Icon="@Icons.Material.Rounded.WbSunny" Color="Color.Secondary" Size="Size.Small" />
-        <span>Inscripción particular @_anioEvento</span>
+        <MudIcon Icon="@Icons.Material.Rounded.WbSunny" Color="Color.Primary" Size="Size.Small" />
+        <span>Inscripción Colonia de Vacaciones @_anioEvento</span>
     </div>
 
     @if (_evento is null)
     {
         <MudAlert Severity="Severity.Warning">No hay un evento de colonia abierto para inscribirse.</MudAlert>
     }
-    else if (!_evento.AceptaParticulares)
-    {
-        <MudPaper Elevation="0" Class="pa-5" Style="border:2px solid #F59E0B; border-radius:16px; background:#FFFBEB;">
-            <div class="d-flex align-center gap-2 mb-2">
-                <MudIcon Icon="@Icons.Material.Filled.Lock" Color="Color.Warning" Size="Size.Large" />
-                <MudText Typo="Typo.h6">Inscripción a particulares cerrada</MudText>
-            </div>
-            <MudText Typo="Typo.body1" Class="mb-2">
-                La comisión todavía no habilitó la inscripción a particulares. Cuando la habilite, vas a poder inscribirte desde acá.
-            </MudText>
-            <MudText Typo="Typo.body2" Color="Color.Secondary">
-                Si sos socio activo y querés inscribir a tus hijos socios, podés usar el formulario de socios.
-            </MudText>
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-3"
-                       Href="inscripcion-colonia/formulario">
-                Ir al formulario de socios
-            </MudButton>
-        </MudPaper>
-    }
     else
     {
+        @if (!_evento.AceptaParticulares)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3" Icon="@Icons.Material.Filled.Lock">
+                La inscripción a particulares está cerrada. Si sos <b>socio activo</b>, todavía podés inscribir a tus hijos socios en este formulario.
+            </MudAlert>
+        }
+
         <div class="stepper-indicator mb-3">
             @for (int i = 0; i < _pasos.Length; i++)
             {
@@ -82,212 +77,154 @@ else
                 }
             }
         </div>
+        <div class="stepper-mobile mb-3" role="status" aria-label="Paso @(_activeStep + 1) de 5: @_pasos[_activeStep]">
+            <div class="stepper-mobile-top">
+                <span class="stepper-mobile-paso">Paso @(_activeStep + 1) de 5</span>
+                <span class="stepper-mobile-nombre">@_pasos[_activeStep]</span>
+            </div>
+            <div class="stepper-mobile-barra" role="progressbar" aria-valuemin="1" aria-valuemax="5" aria-valuenow="@(_activeStep + 1)">
+                <span style="width:@((_activeStep + 1) * 20)%"></span>
+            </div>
+        </div>
 
         <MudStepper @bind-ActiveIndex="_activeStep" NonLinear="true" ShowResetButton="false" ActionsClass="d-none" NavClass="d-none">
             <MudStep Title="Titular">
-                <MudStack Spacing="3" Class="pt-4">
+                <MudStack Spacing="2" Class="pt-3">
                     @if (!_buscado)
                     {
+                        <div class="adulto-ayuda">Ingresá el DNI del adulto responsable para comenzar.</div>
                         <MudTextField @bind-Value="_dni" @bind-Value:after="OnDniChanged"
                                       Label="DNI del titular" Variant="Variant.Outlined" Margin="Margin.Dense"
                                       Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Badge"
                                       OnKeyDown="OnDniKeyDown" />
-                        <MudButton Variant="Variant.Filled" Color="Color.Secondary" OnClick="BuscarAsync" Disabled="_buscando">
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="BuscarAsync" Disabled="_buscando">
                             @(_buscando ? "Buscando..." : "Buscar")
                         </MudButton>
                     }
-
-                    @if (_buscado)
+                    else
                     {
-                        @if (_buscado)
+                        <div class="adulto-ayuda">Revisá tus datos y continuá para elegir los niños.</div>
+
+                        @if (_errorBusqueda is not null)
                         {
-                            @if (_errorBusqueda is not null)
-                            {
-                                <MudAlert Severity="Severity.Error" Dense="true">@_errorBusqueda</MudAlert>
-                            }
-                            @if (_mensajeBusqueda is not null)
-                            {
-                                <MudAlert Severity="Severity.Info" Dense="true">@_mensajeBusqueda</MudAlert>
-                            }
+                            <MudAlert Severity="Severity.Error" Dense="true">@_errorBusqueda</MudAlert>
+                        }
+                        @if (_mensajeBusqueda is not null)
+                        {
+                            <MudAlert Severity="Severity.Info" Dense="true">@_mensajeBusqueda</MudAlert>
+                        }
 
-                            <div class="d-flex flex-wrap align-center gap-2">
-                                <MudChip T="string" Size="Size.Small" Variant="Variant.Filled"
-                                         Color="@(_tutorSocio ? Color.Success : Color.Secondary)">
-                                    @(_tutorSocio ? "Tutor: Socio activo" : "Tutor: Particular")
-                                </MudChip>
-                                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Info">
-                                    Niño: Particular
-                                </MudChip>
-                                @if (_tutorSocio)
-                                {
-                                    <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
-                                               OnClick="IrFormularioSocio">
-                                        Inscribir a mis hijos socios
-                                    </MudButton>
-                                }
-                                <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
-                                           OnClick="CambiarDni">
-                                    Cambiar DNI
-                                </MudButton>
-                            </div>
-
-                            <div class="socio-card compact-socio-card">
-                                <div class="pa-3">
-                                    <div class="d-flex gap-3 align-center">
-                                        <div class="socio-avatar" style="display:flex;align-items:center;justify-content:center;color:#0096C7;">
-                                            @if (!string.IsNullOrWhiteSpace(FotoAdultoSrc))
-                                            {
-                                                <img src="@FotoAdultoSrc" alt="Titular" onerror="this.style.visibility='hidden'" />
-                                            }
-                                            else
-                                            {
-                                                <MudIcon Icon="@Icons.Material.Filled.Person" Size="Size.Large" />
-                                            }
-                                        </div>
-                                        <div class="flex-grow-1" style="min-width:0;">
-                                            <MudText Typo="Typo.subtitle1" Class="socio-name" Style="overflow-wrap:anywhere;">
-                                                @(string.IsNullOrWhiteSpace(NombreAdulto) ? "Datos del titular" : NombreAdulto)
-                                            </MudText>
-                                            <div class="d-flex flex-wrap gap-2 mt-2">
-                                                @if (!string.IsNullOrWhiteSpace(_adulto.NumDoc))
-                                                {
-                                                    <span class="socio-pill">DNI @_adulto.NumDoc</span>
-                                                }
-                                                @if (!string.IsNullOrWhiteSpace(_adulto.Cuil))
-                                                {
-                                                    <span class="socio-pill">CUIL @_adulto.Cuil</span>
-                                                }
-                                                @if (!_tutorSocio && !string.IsNullOrWhiteSpace(_adulto.NroSocioAnterior))
-                                                {
-                                                    <span class="socio-pill">N° socio anterior @_adulto.NroSocioAnterior</span>
-                                                }
-                                            </div>
-                                        </div>
+                        <div class="adulto-card adulto-card-compacta">
+                            <div class="adulto-card-titulo">Adulto responsable</div>
+                            <div class="adulto-card-contenido">
+                                <div class="adulto-card-foto">
+                                    <MudIcon Icon="@Icons.Material.Filled.Person" Size="Size.Medium" />
+                                    @if (!string.IsNullOrWhiteSpace(FotoAdultoSrc))
+                                    {
+                                        <img src="@FotoAdultoSrc" alt="Foto del adulto responsable" onerror="this.style.display='none'" />
+                                    }
+                                </div>
+                                <div class="adulto-card-info">
+                                    <div class="adulto-card-nombre">
+                                        @(string.IsNullOrWhiteSpace(NombreAdulto) ? "Datos del adulto responsable" : NombreAdulto)
                                     </div>
-                                    <div class="d-flex flex-wrap gap-2 mt-3">
+                                    <div class="adulto-card-dni">DNI @_adulto.NumDoc</div>
+                                    @if (!string.IsNullOrWhiteSpace(_adulto.NroSocioAnterior))
+                                    {
+                                        <div class="adulto-card-socio">N.º de socio: @_adulto.NroSocioAnterior</div>
+                                    }
+                                    <span class="adulto-card-condicion">@CondicionResponsable</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        @if (AdultoValido())
+                        {
+                            <div class="adulto-datos-estado ok" role="status">Datos de contacto completos ✓</div>
+                        }
+                        else
+                        {
+                            <div class="adulto-datos-estado falta" role="status">Faltan datos de contacto</div>
+                            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Large"
+                                       StartIcon="@Icons.Material.Filled.Edit" OnClick="AbrirDatosAdulto"
+                                       Class="adulto-completar-btn">
+                                Completar datos del adulto
+                            </MudButton>
+                        }
+
+                        <div class="adulto-acciones-secundarias">
+                            <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
+                                       OnClick="CambiarDni" Class="adulto-cambiar-dni">
+                                Cambiar DNI
+                            </MudButton>
+                        </div>
+
+                        <MudExpansionPanels Class="mt-1">
+                            <MudExpansionPanel MaxHeight="2000" @bind-Expanded="_adultoMasDatos">
+                                <TitleContent>
+                                    <MudText Typo="Typo.subtitle2">Más datos (opcional)</MudText>
+                                </TitleContent>
+                                <ChildContent>
+                                    <div class="adulto-secundario-chips">
                                         @if (_particularExistente)
                                         {
-                                            <MudChip T="string" Size="Size.Small" Color="Color.Info" Variant="Variant.Filled">
-                                                @(_tutorSocio ? "Tutor ya registrado" : "Particular registrado")
-                                            </MudChip>
+                                            <span class="adulto-dato-secundario">@(_tutorSocio ? "Responsable ya registrado" : "Particular registrado")</span>
                                         }
                                         @if (_fichaAnteriorEncontrada)
                                         {
-                                            <MudChip T="string" Size="Size.Small" Color="Color.Info" Variant="Variant.Outlined">Datos de colonia anterior</MudChip>
-                                        }
-                                        @if (!_tutorSocio && _legacySocio is not null && _legacySocio.EsSocio)
-                                        {
-                                            <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Filled">Ex socio / sin cuota activa</MudChip>
-                                        }
-                                        else if (!_tutorSocio && _legacySocio is not null)
-                                        {
-                                            <MudChip T="string" Size="Size.Small" Color="Color.Warning" Variant="Variant.Filled">Figura en el sistema, sin socio activo</MudChip>
+                                            <span class="adulto-dato-secundario">Datos de colonia anterior</span>
                                         }
                                         @if (!_particularExistente && _legacySocio is null && !_fichaAnteriorEncontrada)
                                         {
-                                            <MudChip T="string" Size="Size.Small" Color="Color.Default" Variant="Variant.Filled">Nuevo particular</MudChip>
+                                            <span class="adulto-dato-secundario">Nuevo particular</span>
                                         }
                                     </div>
-                                </div>
-                            </div>
-
-                            @if (_adultoEncontrado && _hijos.Count > 0)
-                            {
-                                <MudAlert Severity="Severity.Info" Dense="true">
-                                    Encontramos @_hijos.Count hijo(s) en edad de colonia en el sistema. Los vas a ver en el paso <b>Hijos</b>.
-                                </MudAlert>
-                            }
-
-                            @if (_mostrarBuscarHijo)
-                            {
-                                <MudPaper Elevation="0" Class="pa-3" Style="border:1px solid #D9EBF5; border-radius:12px;">
-                                    <MudText Typo="Typo.body2" Class="mb-2">
-                                        ¿No aparecés por tu DNI? Podés buscar por el DNI de un hijo ya registrado en la colonia.
-                                    </MudText>
-                                    <MudTextField @bind-Value="_dniHijo" Label="DNI del hijo ya registrado" Variant="Variant.Outlined" Margin="Margin.Dense" />
-                                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="BuscarPorDniHijoAsync" Disabled="_buscandoHijo">
-                                        @(_buscandoHijo ? "Buscando..." : "Buscar por DNI del hijo")
-                                    </MudButton>
-                                </MudPaper>
-                            }
-
-                            <MudGrid>
-                                <MudItem xs="12" sm="6"><MudTextField @bind-Value="_adulto.Apellido" Label="Apellido" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                <MudItem xs="12" sm="6"><MudTextField @bind-Value="_adulto.Nombre" Label="Nombre" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                <MudItem xs="12" sm="6"><MudTextField @bind-Value="_adulto.NumDoc" Label="DNI" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                <MudItem xs="12" sm="6"><MudTextField @bind-Value="_adulto.TelefonoPadre" Label="Teléfono de contacto" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Phone" /></MudItem>
-                                <MudItem xs="12" sm="8"><MudTextField @bind-Value="_adulto.Calle" Label="Calle" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Home" /></MudItem>
-                                <MudItem xs="12" sm="4">
-                                    <div class="d-flex gap-2 align-start">
-                                        <MudAutocomplete T="Barrio" @bind-Value="_adulto.BarrioSel" Label="Barrio" Variant="Variant.Outlined" Margin="Margin.Dense" Class="flex-grow-1"
-                                                         SearchFunc="@BuscarBarrio" ToStringFunc="@(b => b?.Nombre ?? "")"
-                                                         Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Place" />
-                                        <MudIconButton Icon="@Icons.Material.Filled.Add" Color="Color.Primary" OnClick="NuevoBarrioAdultoAsync"
-                                                       Title="Agregar un barrio nuevo" Class="mt-2" />
+                                    <MudGrid>
+                                        <MudItem xs="6" sm="3">
+                                            <MudSelect @bind-Value="_adulto.TipoDoc" T="string" Label="Tipo doc." Variant="Variant.Outlined" Margin="Margin.Dense">
+                                                <MudSelectItem Value="@("DNI")">DNI</MudSelectItem>
+                                                <MudSelectItem Value="@("Pasaporte")">Pasaporte</MudSelectItem>
+                                                <MudSelectItem Value="@("DNI DIGITAL")">DNI DIGITAL</MudSelectItem>
+                                            </MudSelect>
+                                        </MudItem>
+                                        <MudItem xs="6" sm="3"><MudTextField @bind-Value="_adulto.Cuil" Label="CUIL" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                                        <MudItem xs="12" sm="3"><MudDatePicker @bind-Date="_adulto.FechaNacimiento" Label="Fecha nac." Variant="Variant.Outlined" Margin="Margin.Dense" Editable="true" DateFormat="dd/MM/yyyy" Placeholder="dd/mm/aaaa" Mask="@(new DateMask("dd/MM/yyyy"))" /></MudItem>
+                                        <MudItem xs="12" sm="3">
+                                            <MudSelect @bind-Value="_adulto.Sexo" T="string" Label="Sexo" Variant="Variant.Outlined" Margin="Margin.Dense">
+                                                <MudSelectItem Value="@("")">-</MudSelectItem>
+                                                <MudSelectItem Value="@("F")">Femenino</MudSelectItem>
+                                                <MudSelectItem Value="@("M")">Masculino</MudSelectItem>
+                                            </MudSelect>
+                                        </MudItem>
+                                        <MudItem xs="12" sm="6"><MudTextField @bind-Value="_adulto.TelefonoMadre" Label="Teléfono alternativo (opcional)" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Phone" /></MudItem>
+                                        <MudItem xs="12" sm="6"><MudTextField @bind-Value="_adulto.Email" Label="Email (opcional)" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                                        <MudItem xs="6" sm="2"><MudTextField @bind-Value="_adulto.Numero" Label="Número" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                                        <MudItem xs="6" sm="2"><MudTextField @bind-Value="_adulto.Manzana" Label="Manzana" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                                        <MudItem xs="6" sm="2"><MudTextField @bind-Value="_adulto.Lote" Label="Lote" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                                        <MudItem xs="6" sm="2"><MudTextField @bind-Value="_adulto.Piso" Label="Piso" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                                        <MudItem xs="6" sm="2"><MudTextField @bind-Value="_adulto.Dpto" Label="Dpto" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                                        <MudItem xs="6" sm="2"><MudTextField @bind-Value="_adulto.Edificio" Label="Edificio" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                                        <MudItem xs="12" sm="6">
+                                            <MudSelect @bind-Value="_adulto.Localidad" T="string" Label="Localidad" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                                       Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.LocationCity">
+                                                <MudSelectItem Value="@("Santiago del Estero")">Santiago del Estero</MudSelectItem>
+                                                <MudSelectItem Value="@("La Banda")">La Banda</MudSelectItem>
+                                                <MudSelectItem Value="@("Añatuya")">Añatuya</MudSelectItem>
+                                                <MudSelectItem Value="@("Otra")">Otra</MudSelectItem>
+                                            </MudSelect>
+                                        </MudItem>
+                                        <MudItem xs="12" sm="6"><MudTextField @bind-Value="_adulto.Referencia" Label="Referencia" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                                    </MudGrid>
+                                    <div class="d-flex align-center gap-2 flex-wrap mt-2">
+                                        <span class="campo-label">Foto del titular (opcional)</span>
+                                        <InputFile OnChange="OnFotoAdultoAsync" accept="image/*" class="file-upload" />
                                     </div>
-                                </MudItem>
-                            </MudGrid>
-
-                            <MudExpansionPanels Class="mt-2">
-                                <MudExpansionPanel MaxHeight="2000">
-                                    <TitleContent>
-                                        <MudText Typo="Typo.subtitle2">Más datos (opcional)</MudText>
-                                    </TitleContent>
-                                    <ChildContent>
-                                        <MudGrid>
-                                            <MudItem xs="6" sm="3">
-                                                <MudSelect @bind-Value="_adulto.TipoDoc" T="string" Label="Tipo doc." Variant="Variant.Outlined" Margin="Margin.Dense">
-                                                    <MudSelectItem Value="@("DNI")">DNI</MudSelectItem>
-                                                    <MudSelectItem Value="@("Pasaporte")">Pasaporte</MudSelectItem>
-                                                    <MudSelectItem Value="@("DNI DIGITAL")">DNI DIGITAL</MudSelectItem>
-                                                </MudSelect>
-                                            </MudItem>
-                                            <MudItem xs="6" sm="3"><MudTextField @bind-Value="_adulto.Cuil" Label="CUIL" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                            <MudItem xs="6" sm="3"><MudDatePicker @bind-Date="_adulto.FechaNacimiento" Label="Fecha nac." Variant="Variant.Outlined" Margin="Margin.Dense" Editable="true" DateFormat="dd/MM/yyyy" Placeholder="dd/mm/aaaa" Mask="@(new DateMask("dd/MM/yyyy"))" /></MudItem>
-                                            <MudItem xs="6" sm="3">
-                                                <MudSelect @bind-Value="_adulto.Sexo" T="string" Label="Sexo" Variant="Variant.Outlined" Margin="Margin.Dense">
-                                                    <MudSelectItem Value="@("")">-</MudSelectItem>
-                                                    <MudSelectItem Value="@("F")">Femenino</MudSelectItem>
-                                                    <MudSelectItem Value="@("M")">Masculino</MudSelectItem>
-                                                </MudSelect>
-                                            </MudItem>
-                                            <MudItem xs="12" sm="6"><MudTextField @bind-Value="_adulto.TelefonoMadre" Label="Teléfono alternativo (opcional)" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Phone" /></MudItem>
-                                            <MudItem xs="12" sm="6"><MudTextField @bind-Value="_adulto.Email" Label="Email (opcional)" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                            <MudItem xs="6" sm="2"><MudTextField @bind-Value="_adulto.Numero" Label="Número" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                            <MudItem xs="6" sm="2"><MudTextField @bind-Value="_adulto.Manzana" Label="Manzana" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                            <MudItem xs="6" sm="2"><MudTextField @bind-Value="_adulto.Lote" Label="Lote" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                            <MudItem xs="6" sm="2"><MudTextField @bind-Value="_adulto.Piso" Label="Piso" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                            <MudItem xs="6" sm="2"><MudTextField @bind-Value="_adulto.Dpto" Label="Dpto" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                            <MudItem xs="6" sm="2"><MudTextField @bind-Value="_adulto.Edificio" Label="Edificio" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                            <MudItem xs="12" sm="6">
-                                                <MudSelect @bind-Value="_adulto.Localidad" T="string" Label="Localidad" Variant="Variant.Outlined" Margin="Margin.Dense"
-                                                           Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.LocationCity">
-                                                    <MudSelectItem Value="@("Santiago del Estero")">Santiago del Estero</MudSelectItem>
-                                                    <MudSelectItem Value="@("La Banda")">La Banda</MudSelectItem>
-                                                    <MudSelectItem Value="@("Añatuya")">Añatuya</MudSelectItem>
-                                                    <MudSelectItem Value="@("Otra")">Otra</MudSelectItem>
-                                                </MudSelect>
-                                            </MudItem>
-                                            <MudItem xs="12" sm="6"><MudTextField @bind-Value="_adulto.Referencia" Label="Referencia" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                        </MudGrid>
-                                        <div class="d-flex align-center gap-2 flex-wrap mt-2">
-                                            <span class="campo-label">Foto del titular (opcional)</span>
-                                            <InputFile OnChange="OnFotoAdultoAsync" accept="image/*" class="file-upload" />
-                                        </div>
-                                    </ChildContent>
-                                </MudExpansionPanel>
-                            </MudExpansionPanels>
-                            <MudText Typo="Typo.caption" Color="Color.Secondary">
-                                ¿Vivís en otra localidad? Cambiala en “Más datos (opcional)”.
-                            </MudText>
-                            <MudText Typo="Typo.caption" Color="Color.Secondary">
-                                Los datos del adulto y de los hijos quedan guardados para las próximas colonias.
-                            </MudText>
-                        }
+                                </ChildContent>
+                            </MudExpansionPanel>
+                        </MudExpansionPanels>
                     }
                 </MudStack>
             </MudStep>
-
             <MudStep Title="Contingentes">
                 <MudStack Spacing="3" Class="pt-4">
                     @if (!_buscado)
@@ -298,13 +235,13 @@ else
                     {
                         <div class="hint-banner hint-grande mb-2">
                             <MudIcon Icon="@Icons.Material.Filled.CalendarMonth" Size="Size.Medium" />
-                            <span>Elegí el contingente. Para particulares se cobra el <b>precio particular</b>.</span>
+                            <span>Elegí cuándo querés que asista el niño.</span>
                         </div>
 
-                        @if (!_contingentes.Any(c => c.PrecioParticular is > 0))
+                        @if (!_contingentes.Any(ContingenteHabilitado))
                         {
                             <MudAlert Severity="Severity.Warning">
-                                No hay contingencias con precio particular configurado. Comunicate con la sede.
+                                No hay contingencias con precio configurado para esta inscripción. Comunicate con la sede.
                             </MudAlert>
                         }
 
@@ -313,8 +250,8 @@ else
                             {
                                 var sel = _contingentesSel.Contains(c.Id);
                                 var completo = TodosInscriptosEn(c.Id);
-                                var tienePrecio = c.PrecioParticular is > 0;
-                                <div class="contingente-card @(sel ? "sel" : "") @(!tienePrecio || completo ? "completo" : "")"
+                                var habilitado = ContingenteHabilitado(c);
+                                <div class="contingente-card @(sel ? "sel" : "") @(!habilitado || completo ? "completo" : "")"
                                      @onclick="@(() => ToggleContingente(c.Id))">
                                     <div class="contingente-check">
                                         <MudIcon Icon="@(sel ? Icons.Material.Filled.CheckBox : Icons.Material.Filled.CheckBoxOutlineBlank)"
@@ -335,13 +272,37 @@ else
                                         </div>
                                         <div class="contingente-fechas">
                                             <MudIcon Icon="@Icons.Material.Filled.Payments" Size="Size.Small" />
-                                            @if (tienePrecio)
+                                            @if (_tutorSocio)
                                             {
-                                                <span>Precio particular: @Monto(PrecioUnitario(c))</span>
+                                                <div class="d-flex flex-column">
+                                                    @if (c.Precio > 0)
+                                                    {
+                                                        <span>Precio para niños socios: @Monto(PrecioUnitario(c, true))</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span>Precio para niños socios no configurado</span>
+                                                    }
+                                                    @if (!ParticularesCerrados)
+                                                    {
+                                                        @if (c.PrecioParticular is > 0)
+                                                        {
+                                                            <span>Precio para niños particulares: @Monto(PrecioUnitario(c, false))</span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span>Precio para niños particulares no configurado</span>
+                                                        }
+                                                    }
+                                                </div>
+                                            }
+                                            else if (c.PrecioParticular is > 0)
+                                            {
+                                                <span>Precio para niños particulares: @Monto(PrecioUnitario(c, false))</span>
                                             }
                                             else
                                             {
-                                                <span>Precio particular no configurado</span>
+                                                <span>Precio para niños particulares no configurado</span>
                                             }
                                         </div>
                                     </div>
@@ -351,349 +312,265 @@ else
 
                         @if (_contingentesSel.Any())
                         {
-                            <MudText Typo="Typo.body2" Color="Color.Secondary">
+                            <MudText Typo="Typo.body2" Class="cv-muted">
                                 Seleccionados: <b>@ContingentesNombres</b>
                             </MudText>
                         }
+                        <MudText Typo="Typo.caption" Class="cv-muted">
+                            El total final se calcula después de seleccionar los niños.
+                        </MudText>
                     }
                 </MudStack>
             </MudStep>
 
-            <MudStep Title="Hijos">
-                <MudStack Spacing="3" Class="pt-4">
+            <MudStep Title="Niños">
+                <MudStack Spacing="2" Class="pt-3">
                     @if (!_buscado)
                     {
                         <MudAlert Severity="Severity.Info">Primero buscá y validá al titular en el paso anterior.</MudAlert>
                     }
                     else
                     {
-                        <div class="hijo-hint hint-grande mb-2">
-                            <MudIcon Icon="@Icons.Material.Filled.TouchApp" Size="Size.Medium" />
-                            <span>Marcá los hijos que querés inscribir. Si no están, agregalos uno por uno.</span>
-                        </div>
+                        var hijosLigados = _hijos.Where(h => h.VinculadoInicial).ToList();
+                        var otrosNinos = _hijos.Where(h => !h.VinculadoInicial).ToList();
+                        var grupos = new List<(bool EsAgregar, List<HijoItem> Hijos)>();
+                        if (hijosLigados.Any())
+                            grupos.Add((false, hijosLigados));
+                        if (!ParticularesCerrados || otrosNinos.Any())
+                            grupos.Add((true, otrosNinos));
 
-                        @if (_tutorSocio)
+                        @if (!hijosLigados.Any())
                         {
-                            <MudPaper Elevation="0" Class="pa-3" Style="border:1px solid #D9EBF5; border-radius:12px;">
-                                <MudText Typo="Typo.body2" Class="mb-2">
-                                    Buscá al niño particular por DNI. Si ya está en el sistema, se reutiliza; si no, cargalo con <b>Agregar hijo</b>.
-                                </MudText>
-                                <div class="d-flex gap-2 flex-wrap align-start">
-                                    <MudTextField @bind-Value="_dniNinoAgregar" Label="DNI del niño" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width:280px" />
-                                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Search"
-                                               OnClick="BuscarAgregarHijoParticularAsync" Disabled="_buscandoNinoAgregar">
-                                        @(_buscandoNinoAgregar ? "Buscando..." : "Buscar y agregar")
-                                    </MudButton>
-                                </div>
-                                @if (_mensajeNinoAgregar is not null)
-                                {
-                                    <MudAlert Severity="Severity.Success" Dense="true" Class="mt-2">@_mensajeNinoAgregar</MudAlert>
-                                }
-                                @if (_errorNinoAgregar is not null)
-                                {
-                                    <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-2">@_errorNinoAgregar</MudAlert>
-                                }
-                            </MudPaper>
+                            <div class="hijos-sin-socios">No encontramos hijos ligados a este titular en edad de colonia.</div>
                         }
 
-                        @if (_hijos.Count == 0)
+                        @foreach (var grupo in grupos)
                         {
-                            <MudAlert Severity="Severity.Info" Icon="@Icons.Material.Filled.ChildCare">
-                                No hay hijos en edad de colonia cargados. Usá <b>Agregar hijo</b> para cargarlos.
-                            </MudAlert>
-                        }
-
-                        @foreach (var h in _hijos)
-                        {
-                            <div class="part-hijo-card @(h.Seleccionado ? "sel" : "")">
-                                <div class="d-flex align-center gap-2 flex-wrap">
-                                    <MudCheckBox @bind-Value="h.Seleccionado" Color="Color.Primary"
-                                                 Disabled="@(YaEnTodosSeleccionados(h) || FechaFueraDeRango(h.Nino))" />
-                                    <div class="hijo-avatar" style="display:flex;align-items:center;justify-content:center;color:#0096C7;">
-                                        @if (!string.IsNullOrWhiteSpace(FotoHijoSrc(h)))
-                                        {
-                                            <img src="@FotoHijoSrc(h)" alt="Hijo" onerror="this.style.visibility='hidden'" />
-                                        }
-                                        else
-                                        {
-                                            <MudIcon Icon="@Icons.Material.Filled.ChildCare" Size="Size.Medium" />
-                                        }
+                            <div class="hijos-grupo @(grupo.EsAgregar ? "hijos-grupo-agregar" : "hijos-grupo-sistema")">
+                                @if (!grupo.EsAgregar)
+                                {
+                                    <div class="hijos-grupo-titulo">Hijos ligados a este titular</div>
+                                    <div class="hijos-grupo-ayuda">Seleccioná los hijos que querés inscribir.</div>
+                                    <div class="hijos-grupo-nota">Estos datos ya los tenemos registrados. Revisalos y corregilos si es necesario.</div>
+                                }
+                                else if (!ParticularesCerrados)
+                                {
+                                    <div class="hijos-ingreso-accion">
+                                        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PersonAdd"
+                                                   OnClick="AbrirIngresoNino">
+                                            Ingresar datos del niño
+                                        </MudButton>
                                     </div>
-                                    <div class="flex-grow-1" style="min-width:0;">
-                                        <MudText Typo="Typo.body1" Class="hijo-name" Style="overflow-wrap:anywhere;">
-                                            @(string.IsNullOrWhiteSpace(h.Nino.Apellido + h.Nino.Nombre) ? "Nuevo hijo" : $"{h.Nino.Apellido}, {h.Nino.Nombre}")
-                                        </MudText>
-                                        <div class="d-flex flex-wrap gap-1 mt-1">
-                                            @if (h.Nino.Id > 0)
+                                }
+
+                                @foreach (var h in grupo.Hijos)
+                                {
+                                    <div class="part-hijo-card @(h.Seleccionado ? "sel" : "")">
+                                        <div class="hijo-card-principal">
+                                            <MudCheckBox @bind-Value="h.Seleccionado" Color="Color.Primary"
+                                                         Disabled="@(YaEnTodosSeleccionados(h) || FechaFueraDeRango(h.Nino))" />
+                                            <div class="hijo-lista-foto">
+                                                <MudIcon Icon="@Icons.Material.Filled.ChildCare" />
+                                                @if (!string.IsNullOrWhiteSpace(FotoHijoSrc(h)))
+                                                {
+                                                    <img src="@FotoHijoSrc(h)" alt="Foto de @NombreHijo(h)"
+                                                         onerror="this.style.display='none'" />
+                                                }
+                                            </div>
+                                            <div class="flex-grow-1" style="min-width:0;">
+                                                <MudText Typo="Typo.body1" Class="hijo-name" Style="overflow-wrap:anywhere;">
+                                                    @NombreHijo(h)
+                                                </MudText>
+                                                <div class="d-flex flex-wrap gap-1 mt-1">
+                                                    <span class="hijo-pill" style="@(h.EsSocio ? "background:#E3F6EC;color:#18794E;font-weight:700;" : "background:#E8F1FB;color:#0B5CAD;font-weight:700;")">@EtiquetaNino(h)</span>
+                                                    <span class="hijo-pill">Relación: @h.Relacion</span>
+                                                    @if (h.Nino.FechaNacimiento.HasValue)
+                                                    {
+                                                        <span class="hijo-pill" style="@(FechaFueraDeRango(h.Nino) ? "background:#FDE8E8;color:#B91C1C;font-weight:700;" : "")">@EdadDe(h.Nino.FechaNacimiento) años</span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="hijo-pill">Edad sin definir</span>
+                                                    }
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="hijo-card-estado">
+                                            @if (h.Inscripciones.Count == 0)
                                             {
-                                                <span class="hijo-pill" style="background:#E3F6EC;color:#1B7F4B;">Guardado</span>
-                                            }
-                                            @if (h.Nino.SocioCodFamiliar is > 0)
-                                            {
-                                                <span class="hijo-pill">Datos del sistema</span>
-                                            }
-                                            <span class="hijo-pill" style="background:#E8F1FB;color:#0B5CAD;font-weight:700;">Niño: Particular</span>
-                                            @if (h.Nino.FechaNacimiento.HasValue)
-                                            {
-                                                <span class="hijo-pill" style="@(FechaFueraDeRango(h.Nino) ? "background:#FDE8E8;color:#B91C1C;font-weight:700;" : "")">@EdadDe(h.Nino.FechaNacimiento) años</span>
+                                                <span class="hijo-pill">Sin inscripciones previas</span>
                                             }
                                             @foreach (var ins in h.Inscripciones)
                                             {
                                                 var pagada = ins.Pago == EstadoPago.Pagado;
-                                                <span class="hijo-pill" style="@(pagada ? "background:#E3F6EC;color:#1B7F4B;font-weight:700;" : "background:#FFF1E0;color:#B26A00;font-weight:700;")">
+                                                <span class="hijo-pill" style="@(pagada ? "background:#E3F6EC;color:#18794E;font-weight:700;" : "background:#FFF3E0;color:#A85A00;font-weight:700;")">
                                                     @ins.Contingente · @(pagada ? "Pagada" : "Pendiente de pago")
                                                 </span>
                                             }
                                         </div>
+                                        <div class="hijo-card-acciones">
+                                            <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" Color="Color.Primary"
+                                                           aria-label="Editar datos del niño" OnClick="@(() => AbrirEdicionNino(h))" />
+                                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error"
+                                                           aria-label="Quitar de esta inscripción" OnClick="@(() => QuitarHijo(h))" />
+                                        </div>
                                     </div>
-                                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error"
-                                                   Title="Quitar de esta inscripción" OnClick="@(() => QuitarHijo(h))" />
-                                </div>
-
-                                <MudGrid Class="mt-2">
-                                    <MudItem xs="12" sm="6"><MudTextField @bind-Value="h.Nino.Apellido" Label="Apellido" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                    <MudItem xs="12" sm="6"><MudTextField @bind-Value="h.Nino.Nombre" Label="Nombre" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                    <MudItem xs="12" sm="4"><MudTextField @bind-Value="h.Nino.NumDoc" Label="DNI" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                    <MudItem xs="12" sm="4">
-                                        <MudDatePicker Date="h.Nino.FechaNacimiento" DateChanged="@((DateTime? fecha) => OnFechaNacimientoChanged(h, fecha))"
-                                                       Label="Fecha de nacimiento" Variant="Variant.Outlined" Margin="Margin.Dense"
-                                                       Editable="true" DateFormat="dd/MM/yyyy" Placeholder="dd/mm/aaaa" Mask="@(new DateMask("dd/MM/yyyy"))" />
-                                    </MudItem>
-                                    <MudItem xs="12" sm="4">
-                                        <MudSelect @bind-Value="h.Nino.Sexo" T="string" Label="Sexo" Variant="Variant.Outlined" Margin="Margin.Dense">
-                                            <MudSelectItem Value="@("F")">Femenino</MudSelectItem>
-                                            <MudSelectItem Value="@("M")">Masculino</MudSelectItem>
-                                        </MudSelect>
-                                    </MudItem>
-                                </MudGrid>
-
-                                @if (FechaFueraDeRango(h.Nino))
-                                {
-                                    <MudAlert Severity="Severity.Error" Dense="true" Class="mt-2">
-                                        <b>No puede inscribirse:</b> la edad para la colonia @_anioEvento es de @EdadMinima a @EdadMaxima años.
-                                        Con la fecha de nacimiento ingresada, @h.Nino.Nombre tendría @EdadDe(h.Nino.FechaNacimiento) años.
-                                    </MudAlert>
                                 }
-
-                                <div class="d-flex align-center gap-2 flex-wrap mt-2">
-                                    <span class="campo-label">Foto del hijo (opcional)</span>
-                                    <InputFile OnChange="@(e => OnFotoHijoAsync(h, e))" accept="image/*" class="file-upload" />
-                                </div>
                             </div>
                         }
 
-                        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" OnClick="AgregarHijo">
-                            Agregar hijo
-                        </MudButton>
-                        <MudText Typo="Typo.caption" Color="Color.Secondary">
-                            Edad para colonia: @EdadMinima a @EdadMaxima años.
+                        <MudText Typo="Typo.caption" Class="cv-muted">
+                            Edad permitida: @EdadMinima a @EdadMaxima años.
                         </MudText>
                     }
                 </MudStack>
             </MudStep>
-
-            <MudStep Title="Ficha">
+            <MudStep Title="Datos de cada niño">
                 <MudStack Spacing="2" Class="pt-2">
-                    @{ var seleccionados = _hijos.Where(x => x.Seleccionado).ToList(); }
+                    @{
+                        var seleccionados = NinosSeleccionados;
+                        var ninoActivo = NinoFichaActivo;
+                    }
                     @if (!seleccionados.Any())
                     {
-                        <MudAlert Severity="Severity.Info">Seleccioná al menos un hijo en el paso anterior.</MudAlert>
+                        <MudAlert Severity="Severity.Info">Seleccioná al menos un niño en el paso anterior.</MudAlert>
                     }
                     else
                     {
                         <div class="hint-banner hint-compacta">
-                            <MudIcon Icon="@Icons.Material.Filled.MedicalServices" Size="Size.Small" />
-                            <span>Completá las pestañas Domicilio, Teléfonos, Salud y Firma.</span>
+                            <MudIcon Icon="@Icons.Material.Filled.ChildCare" Size="Size.Small" />
+                            <span>Cada niño tiene su propia ficha. Elegí un niño para completar sus datos.</span>
                         </div>
 
-                        <MudExpansionPanels MultiExpansion="true" Class="ficha-panels">
-                            @foreach (var h in seleccionados)
-                            {
-                                <MudExpansionPanel MaxHeight="2000" Expanded="h.Expandido" ExpandedChanged="@((bool v) => h.Expandido = v)">
-                                    <TitleContent>
-                                        <div class="ficha-head">
-                                            <div class="ficha-head-foto" style="display:flex;align-items:center;justify-content:center;">
-                                                @if (!string.IsNullOrWhiteSpace(FotoHijoSrc(h)))
-                                                {
-                                                    <img src="@FotoHijoSrc(h)" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;" onerror="this.style.visibility='hidden'" />
-                                                }
-                                                else
-                                                {
-                                                    <MudIcon Icon="@Icons.Material.Filled.ChildCare" />
-                                                }
-                                            </div>
-                                            <div class="ficha-head-col">
-                                                <span class="ficha-head-nombre">@h.Nino.Apellido, @h.Nino.Nombre</span>
-                                                @if (FichaCompleta(h))
-                                                {
-                                                    <span class="ficha-completa">Ficha Completa</span>
-                                                }
-                                                else
-                                                {
-                                                    <span class="ficha-completar">Completar ficha</span>
-                                                }
-                                            </div>
-                                            @if (!FichaCompleta(h))
+                        @if (ninoActivo is null)
+                        {
+                            <MudText Typo="Typo.subtitle2" Class="ficha-lista-titulo">
+                                Elegí un niño para completar su ficha
+                            </MudText>
+                            <div class="ninos-ficha-lista">
+                                @foreach (var h in seleccionados)
+                                {
+                                    var completo = FichaCompleta(h);
+                                    <button type="button" class="nino-ficha-card @(completo ? "completa" : "pendiente")"
+                                            @onclick="@(() => AbrirFichaNino(h))"
+                                            aria-label="Abrir ficha de @h.Nino.Apellido, @h.Nino.Nombre. @(completo ? "Completo" : "Falta completar")">
+                                        <div class="nino-ficha-avatar">
+                                            <MudIcon Icon="@Icons.Material.Filled.ChildCare" />
+                                            @if (!string.IsNullOrWhiteSpace(FotoHijoSrc(h)))
                                             {
-                                                <MudIcon Icon="@Icons.Material.Filled.ErrorOutline" Color="Color.Warning" Size="Size.Small" Title="Ficha pendiente" />
+                                                <img src="@FotoHijoSrc(h)" alt="Foto de @NombreCompletoNino(h)"
+                                                     onerror="this.style.display='none'" />
                                             }
                                         </div>
-                                    </TitleContent>
-                                    <ChildContent>
-                                        <div class="ficha-secciones">
-                                            <button type="button" class="ficha-sec @(h.SeccionFicha == 0 ? "on" : "")" @onclick="@(() => h.SeccionFicha = 0)"><MudIcon Icon="@Icons.Material.Filled.Home" Size="Size.Small" /><span>Domicilio</span>@(DomicilioOk(h) ? " ✓" : "")</button>
-                                            <button type="button" class="ficha-sec @(h.SeccionFicha == 1 ? "on" : "")" @onclick="@(() => h.SeccionFicha = 1)"><MudIcon Icon="@Icons.Material.Filled.Phone" Size="Size.Small" /><span>Teléfonos</span>@(TelefonosOk(h) ? " ✓" : "")</button>
-                                            <button type="button" class="ficha-sec @(h.SeccionFicha == 2 ? "on" : "")" @onclick="@(() => h.SeccionFicha = 2)"><MudIcon Icon="@Icons.Material.Filled.MonitorHeart" Size="Size.Small" /><span>Salud</span>@(SaludOk(h) ? " ✓" : "")</button>
-                                            <button type="button" class="ficha-sec @(h.SeccionFicha == 3 ? "on" : "")" @onclick="@(() => h.SeccionFicha = 3)"><MudIcon Icon="@Icons.Material.Filled.Draw" Size="Size.Small" /><span>Firma</span>@(h.Nino.Firma is not null ? " ✓" : "")</button>
+                                        <div class="nino-ficha-info">
+                                            <span class="nino-ficha-nombre">@h.Nino.Apellido, @h.Nino.Nombre</span>
+                                            <div class="d-flex flex-wrap gap-1 mt-1">
+                                                <span class="hijo-pill" style="@(h.EsSocio ? "background:#E3F6EC;color:#18794E;font-weight:700;" : "background:#E8F1FB;color:#0B5CAD;font-weight:700;")">@EtiquetaNino(h)</span>
+                                                <span class="hijo-pill">Relación: @h.Relacion</span>
+                                            </div>
+                                            <span class="nino-ficha-estado @(completo ? "ok" : "falta")">
+                                                @(completo ? "Completo ✓" : "Falta completar")
+                                            </span>
+                                            @if (!completo)
+                                            {
+                                                <span class="nino-ficha-falta">Falta @DescripcionFaltantesHijo(h).</span>
+                                            }
                                         </div>
+                                        <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Class="nino-ficha-chevron" />
+                                    </button>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            var h = ninoActivo!;
+                            var indice = seleccionados.IndexOf(h);
+                            <div class="ficha-progreso">
+                                <span class="ficha-progreso-pill">Niño @(indice + 1) de @seleccionados.Count</span>
+                            </div>
 
-                                        @if (h.SeccionFicha == 0)
-                                        {
-                                            <div class="ficha-seccion-titulo">
-                                                <MudIcon Icon="@Icons.Material.Filled.Home" />
-                                                <span>Domicilio</span>
+                            <div class="ficha-activa-card">
+                                <div class="ficha-activa-head">
+                                    <div class="ficha-head">
+                                        <div class="ficha-head-foto" style="display:flex;align-items:center;justify-content:center;">
+                                            <MudIcon Icon="@Icons.Material.Filled.ChildCare" />
+                                            @if (!string.IsNullOrWhiteSpace(FotoHijoSrc(h)))
+                                            {
+                                                <img src="@FotoHijoSrc(h)" alt="Foto de @NombreCompletoNino(h)"
+                                                     style="width:100%;height:100%;object-fit:cover;border-radius:50%;"
+                                                     onerror="this.style.display='none'" />
+                                            }
+                                        </div>
+                                        <div class="ficha-head-col">
+                                            <span class="ficha-head-nombre">Ficha de @NombreCompletoNino(h)</span>
+                                            <div class="d-flex flex-wrap gap-1 mt-1">
+                                                <span class="hijo-pill" style="@(h.EsSocio ? "background:#E3F6EC;color:#18794E;font-weight:700;" : "background:#E8F1FB;color:#0B5CAD;font-weight:700;")">@EtiquetaNino(h)</span>
+                                                <span class="hijo-pill">Relación: @h.Relacion</span>
                                             </div>
-                                            <MudGrid>
-                                                <MudItem xs="8" sm="6"><MudTextField @bind-Value="h.Nino.Calle" Label="Calle" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Home" /></MudItem>
-                                                <MudItem xs="4" sm="3"><MudTextField @bind-Value="h.Nino.Numero" Label="Número" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                                <MudItem xs="6" sm="3"><MudTextField @bind-Value="h.Nino.Manzana" Label="Manzana" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                                <MudItem xs="6" sm="3"><MudTextField @bind-Value="h.Nino.Lote" Label="Lote" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                                <MudItem xs="6" sm="3"><MudTextField @bind-Value="h.Nino.Piso" Label="Piso" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                                <MudItem xs="6" sm="3"><MudTextField @bind-Value="h.Nino.Dpto" Label="Dpto" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                                <MudItem xs="6" sm="3"><MudTextField @bind-Value="h.Nino.Edificio" Label="Edificio" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                                <MudItem xs="12" sm="6">
-                                                    <div class="d-flex gap-2 align-start">
-                                                        <MudAutocomplete T="Barrio" @bind-Value="h.BarrioSel" Label="Barrio" Variant="Variant.Outlined" Margin="Margin.Dense" Class="flex-grow-1"
-                                                                         SearchFunc="@BuscarBarrio" ToStringFunc="@(b => b?.Nombre ?? "")"
-                                                                         Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Place" />
-                                                        <MudIconButton Icon="@Icons.Material.Filled.Add" Color="Color.Primary" OnClick="@(() => NuevoBarrioHijoAsync(h))"
-                                                                       Title="Agregar un barrio nuevo" Class="mt-2" />
-                                                    </div>
-                                                </MudItem>
-                                                <MudItem xs="12" sm="6">
-                                                    <MudSelect @bind-Value="h.Nino.Localidad" T="string" Label="Localidad" Variant="Variant.Outlined" Margin="Margin.Dense"
-                                                               Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.LocationCity">
-                                                        <MudSelectItem Value="@("Santiago del Estero")">Santiago del Estero</MudSelectItem>
-                                                        <MudSelectItem Value="@("La Banda")">La Banda</MudSelectItem>
-                                                        <MudSelectItem Value="@("Añatuya")">Añatuya</MudSelectItem>
-                                                        <MudSelectItem Value="@("Otra")">Otra</MudSelectItem>
-                                                    </MudSelect>
-                                                </MudItem>
-                                                <MudItem xs="12"><MudTextField @bind-Value="h.Nino.Referencia" Label="Referencia" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                            </MudGrid>
-                                        }
+                                        </div>
+                                    </div>
+                                    <MudButton Variant="Variant.Outlined" Color="Color.Default"
+                                               StartIcon="@Icons.Material.Filled.List" OnClick="VolverAListaNinos">
+                                        Volver a la lista de niños
+                                    </MudButton>
+                                </div>
 
-                                        @if (h.SeccionFicha == 1)
-                                        {
-                                            <div class="ficha-seccion-titulo">
-                                                <MudIcon Icon="@Icons.Material.Filled.Phone" />
-                                                <span>Teléfonos de contacto</span>
-                                            </div>
-                                            <MudGrid>
-                                                <MudItem xs="12" sm="6"><MudTextField @bind-Value="h.Nino.TelefonoPadre" Label="Teléfono de contacto" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Phone" /></MudItem>
-                                                <MudItem xs="12" sm="6"><MudTextField @bind-Value="h.Nino.TelefonoMadre" Label="Teléfono alternativo (opcional)" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Phone" /></MudItem>
-                                            </MudGrid>
-                                        }
+                                @if (FichaCompleta(h))
+                                {
+                                    <div class="ficha-completa-banner" role="status">
+                                        <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Size="Size.Medium" />
+                                        <div>
+                                            <strong>Ficha completa</strong>
+                                            @if (h.Nino.Firma is not null)
+                                            {
+                                                <div class="ficha-completa-firma">Autorización firmada: @h.Nino.FirmadoEn?.ToString("dd/MM/yyyy HH:mm")</div>
+                                            }
+                                        </div>
+                                    </div>
+                                }
 
-                                        @if (h.SeccionFicha == 2)
-                                        {
-                                            <div class="ficha-seccion-titulo">
-                                                <MudIcon Icon="@Icons.Material.Filled.MedicalServices" />
-                                                <span>Salud</span>
-                                            </div>
-                                            <MudGrid>
-                                                <MudItem xs="12" sm="6">
-                                                    <MudSelect @bind-Value="h.Nino.GrupoSanguineo" T="string" Label="Grupo sanguíneo" Variant="Variant.Outlined" Margin="Margin.Dense">
-                                                        @foreach (var g in new[] { "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-", "No sé" })
-                                                        {
-                                                            <MudSelectItem Value="@g">@g</MudSelectItem>
-                                                        }
-                                                    </MudSelect>
-                                                </MudItem>
-                                                <MudItem xs="12" sm="6">
-                                                    <MudTextField @bind-Value="h.Nino.ObraSocial" Label="Obra social" Variant="Variant.Outlined" Margin="Margin.Dense"
-                                                                  OnBlur="@((FocusEventArgs e) => NormalizarObraSocial(h.Nino))" />
-                                                </MudItem>
-                                                <MudItem xs="12" sm="6"><SiNoCard @bind-Value="h.SabeNadarSi" Label="¿Sabe nadar?" Icono="@Icons.Material.Filled.Pool" /></MudItem>
-                                                <MudItem xs="12" sm="6"><SiNoCard @bind-Value="h.Nino.EsDiabetico" Label="Diabético" Icono="@Icons.Material.Filled.Bloodtype" /></MudItem>
-                                                <MudItem xs="12" sm="6"><SiNoCard @bind-Value="h.Nino.EsAsmatico" Label="Asmático" Icono="@Icons.Material.Filled.Air" /></MudItem>
-                                                <MudItem xs="12" sm="6"><SiNoCard @bind-Value="h.Nino.EsAlergico" Label="Alérgico" Icono="@Icons.Material.Filled.WarningAmber" /></MudItem>
-                                                @if (h.Nino.EsAlergico)
+                                <div class="ficha-seccion-botones">
+                                    @for (int s = 0; s < 4; s++)
+                                    {
+                                        var sec = s;
+                                        var completa = SeccionCompleta(h, sec);
+                                        <button type="button"
+                                                class="ficha-seccion-btn @(completa ? "completa" : "pendiente")"
+                                                @onclick="@(() => AbrirSeccionFicha(h, sec))"
+                                                aria-label="Sección @(sec + 1) de 4: @NombreSeccion(sec). @(completa ? "Completo" : "Pendiente")">
+                                            <span class="ficha-seccion-num">@(sec + 1)</span>
+                                            <MudIcon Icon="@IconoSeccion(sec)" Size="Size.Small" />
+                                            <span class="ficha-seccion-texto">@NombreSeccion(sec)</span>
+                                            <span class="ficha-seccion-estado">
+                                                @if (completa)
                                                 {
-                                                    <MudItem xs="12"><MudTextField @bind-Value="h.Nino.Alergias" Label="¿A qué es alérgico?" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                                }
-                                                <MudItem xs="12" sm="6"><SiNoCard @bind-Value="h.Nino.TieneOtraEnfermedad" Label="Otra enfermedad" Icono="@Icons.Material.Filled.Coronavirus" /></MudItem>
-                                                @if (h.Nino.TieneOtraEnfermedad)
-                                                {
-                                                    <MudItem xs="12" sm="6"><MudTextField @bind-Value="h.Nino.OtraEnfermedadDetalle" Label="¿Cuál?" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                                }
-                                                <MudItem xs="12"><SiNoCard @bind-Value="h.Nino.EstaMedicado" Label="Medicado" Icono="@Icons.Material.Filled.Medication" /></MudItem>
-                                                @if (h.Nino.EstaMedicado)
-                                                {
-                                                    <MudItem xs="12"><MudTextField @bind-Value="h.Nino.MedicacionDetalle" Label="¿Qué medicamento?" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                                    <MudItem xs="6" sm="6"><MudTextField @bind-Value="h.Nino.MedicacionHorario" Label="Horario de la dosis" Placeholder="Ej.: 12:00" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                                    <MudItem xs="6" sm="6"><MudTextField @bind-Value="h.Nino.MedicacionDosis" Label="Cantidad de dosis" Placeholder="Ej.: 1 comprimido" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                                }
-                                                <MudItem xs="12"><SiNoCard @bind-Value="h.Nino.UsaAnteojos" Label="Usa anteojos" Icono="@Icons.Material.Filled.Visibility" /></MudItem>
-                                                <MudItem xs="12"><SiNoCard @bind-Value="h.Nino.TieneDiscapacidad" Label="Capacidad diferente" Icono="@Icons.Material.Filled.Accessibility" /></MudItem>
-                                                @if (h.Nino.TieneDiscapacidad)
-                                                {
-                                                    <MudItem xs="12" sm="6"><MudTextField @bind-Value="h.Nino.DiscapacidadDetalle" Label="Detalle / cuidados" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
-                                                    <MudItem xs="12" sm="6"><SiNoCard @bind-Value="h.Nino.CertificadoDiscapacidad" Label="Certificado de discapacidad" Icono="@Icons.Material.Filled.AssignmentInd" /></MudItem>
-                                                }
-                                                <MudItem xs="12"><MudTextField @bind-Value="h.Nino.ObservacionesMedicas" Label="Observaciones importantes" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2" /></MudItem>
-                                                <MudItem xs="12" sm="6">
-                                                    <MudText Typo="Typo.caption" Class="campo-label">Talle de remera</MudText>
-                                                    <div class="talle-grid">
-                                                        @foreach (var t in new[] { "2", "4", "6", "8", "10", "12", "14", "16", "S", "M", "L", "XL" })
-                                                        {
-                                                            <button type="button" class="talle-op @(h.Nino.TallaRemera == t ? "on" : "")" @onclick="@(() => h.Nino.TallaRemera = t)">
-                                                                <MudIcon Icon="@Icons.Material.Filled.Checkroom" />
-                                                                <span>@t</span>
-                                                            </button>
-                                                        }
-                                                    </div>
-                                                </MudItem>
-                                            </MudGrid>
-                                        }
-
-                                        @if (h.SeccionFicha == 3)
-                                        {
-                                            <div class="ficha-seccion-titulo">
-                                                <MudIcon Icon="@Icons.Material.Filled.Draw" />
-                                                <span>Firma de la ficha</span>
-                                            </div>
-                                            <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-2 firma-indicacion">
-                                                Firmar la ficha con el dedo o el mouse
-                                            </MudText>
-                                            <div class="firma-col">
-                                                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Draw"
-                                                           Class="@(h.Nino.Firma is null ? "pulso-firma" : "")" OnClick="@(() => FirmarAsync(h))">
-                                                    @(h.Nino.Firma is null ? "Firmar ficha" : "Volver a firmar")
-                                                </MudButton>
-                                                @if (h.Nino.Firma is not null)
-                                                {
-                                                    <div class="chip-firmada">
-                                                        <MudIcon Icon="@Icons.Material.Filled.Verified" />
-                                                        <div class="chip-firmada-texto">
-                                                            <strong>Ficha firmada</strong>
-                                                            <small>@h.Nino.FirmadoEn</small>
-                                                        </div>
-                                                    </div>
+                                                    <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Size="Size.Small" />
+                                                    <span>Completo</span>
                                                 }
                                                 else
                                                 {
-                                                    <MudAlert Severity="Severity.Warning" Dense="true">Todavía no está firmada.</MudAlert>
+                                                    <MudIcon Icon="@Icons.Material.Filled.ErrorOutline" Size="Size.Small" />
+                                                    <span>Pendiente</span>
                                                 }
-                                                <MudButton Variant="Variant.Outlined" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.PictureAsPdf" OnClick="@(() => DescargarPdfAsync(h))">
-                                                    Descargar ficha
-                                                </MudButton>
-                                            </div>
-                                        }
-                                    </ChildContent>
-                                </MudExpansionPanel>
-                            }
-                        </MudExpansionPanels>
+                                            </span>
+                                        </button>
+                                    }
+                                </div>
+                                <MudText Typo="Typo.caption" Class="cv-muted ficha-control-ayuda">
+                                    Tocá una sección para completarla o revisarla. Al volver, la ficha se actualiza.
+                                </MudText>
+                            </div>
+                            <div class="nino-nav-botones">
+                                <MudButton Variant="Variant.Outlined" Color="Color.Default" StartIcon="@Icons.Material.Filled.ArrowBack"
+                                           OnClick="IrANinoAnterior" Disabled="@(!HayNinoAnterior(h))">
+                                    Niño anterior
+                                </MudButton>
+                                <MudButton Variant="Variant.Filled" Color="Color.Primary" EndIcon="@Icons.Material.Filled.ArrowForward"
+                                           OnClick="GuardarYContinuarSiguiente">
+                                    @(indice == seleccionados.Count - 1 ? "Guardar y ver resumen" : "Guardar y continuar con el siguiente")
+                                </MudButton>
+                            </div>
+                        }
                     }
                 </MudStack>
             </MudStep>
@@ -702,84 +579,146 @@ else
                 <MudStack Spacing="3" Class="pt-4">
                     @if (!_buscado || !_contingentesSel.Any() || !_hijos.Any(h => h.Seleccionado))
                     {
-                        <MudAlert Severity="Severity.Warning">Faltan datos: titular validado, contingente y al menos un hijo seleccionado.</MudAlert>
+                        <MudAlert Severity="Severity.Warning">Faltan datos: titular validado, contingente y al menos un niño seleccionado.</MudAlert>
                     }
                     else
                     {
                         <div class="resumen-card">
                             <div class="resumen-head">
                                 <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Size="Size.Small" />
-                                <span>Resumen de inscripción particular</span>
+                                <span>Resumen de inscripción</span>
                             </div>
-                            <div class="pa-4">
-                                <div class="d-flex align-center gap-2 mb-3">
-                                    <div class="socio-avatar" style="width:48px;height:48px;display:flex;align-items:center;justify-content:center;color:#0096C7;">
+                            <div class="resumen-body">
+                                <div class="resumen-subtitulo">Responsable</div>
+                                <div class="resumen-responsable">
+                                    <div class="socio-avatar resumen-responsable-avatar">
+                                        <MudIcon Icon="@Icons.Material.Filled.Person" />
                                         @if (!string.IsNullOrWhiteSpace(FotoAdultoSrc))
                                         {
-                                            <img src="@FotoAdultoSrc" alt="Titular" onerror="this.style.visibility='hidden'" />
-                                        }
-                                        else
-                                        {
-                                            <MudIcon Icon="@Icons.Material.Filled.Person" />
+                                            <img src="@FotoAdultoSrc" alt="Foto del adulto responsable"
+                                                 onerror="this.style.display='none'" />
                                         }
                                     </div>
-                                    <div class="flex-grow-1" style="min-width:0;">
-                                        <MudText Typo="Typo.subtitle2" Class="socio-name" Style="overflow-wrap:anywhere;">@NombreAdulto</MudText>
-                                        <MudText Typo="Typo.caption" Color="Color.Secondary">@(_tutorSocio ? "Tutor socio" : "Titular particular") · DNI @_adulto.NumDoc</MudText>
+                                    <div class="resumen-responsable-info">
+                                        <div class="resumen-responsable-nombre">@NombreAdulto</div>
+                                        <div class="resumen-responsable-meta">@EtiquetaResponsable</div>
+                                        <div class="resumen-responsable-meta">DNI @_adulto.NumDoc</div>
                                     </div>
                                 </div>
 
-                                <div class="d-flex flex-wrap gap-2 mb-3">
+                                <div class="resumen-contingentes">
                                     @foreach (var c in _contingentes.Where(c => _contingentesSel.Contains(c.Id)))
                                     {
-                                        <MudChip T="string" Color="Color.Primary" Variant="Variant.Filled" Size="Size.Small">@c.Nombre</MudChip>
+                                        <span class="resumen-contingente-chip">@c.Nombre</span>
                                     }
                                 </div>
-
-                                <MudDivider Class="my-2" />
 
                                 @foreach (var h in _hijos.Where(h => h.Seleccionado))
                                 {
-                                    <div class="resumen-hijo">
-                                        <div class="hijo-avatar" style="width:40px;height:40px;display:flex;align-items:center;justify-content:center;color:#0096C7;">
+                                    var contsNuevos = _contingentes
+                                        .Where(c => _contingentesSel.Contains(c.Id) && !h.Inscripciones.Any(i => i.ContingenteId == c.Id))
+                                        .ToList();
+                                    var precioHijo = contsNuevos.Sum(c => PrecioUnitario(c, h.EsSocio));
+                                    var faltanDatosFicha = FaltantesFicha(h).Where(f => f != "Firma").ToList();
+                                    var fichaOk = faltanDatosFicha.Count == 0;
+                                    var firmaOk = h.Nino.Firma is not null;
+                                    <div class="resumen-nino-card">
+                                        <div class="resumen-nino-head">
+                                            <div class="hijo-avatar resumen-nino-avatar">
+                                            <MudIcon Icon="@Icons.Material.Filled.ChildCare" />
                                             @if (!string.IsNullOrWhiteSpace(FotoHijoSrc(h)))
                                             {
-                                                <img src="@FotoHijoSrc(h)" alt="Hijo" onerror="this.style.visibility='hidden'" />
+                                                <img src="@FotoHijoSrc(h)" alt="Foto de @h.Nino.Apellido, @h.Nino.Nombre"
+                                                     onerror="this.style.display='none'" />
                                             }
-                                            else
-                                            {
-                                                <MudIcon Icon="@Icons.Material.Filled.ChildCare" />
-                                            }
+                                            </div>
+                                            <div class="resumen-nino-head-info">
+                                                <div class="resumen-nino-nombre">@h.Nino.Apellido, @h.Nino.Nombre</div>
+                                            </div>
                                         </div>
-                                        <div class="flex-grow-1" style="min-width:0;">
-                                            <MudText Typo="Typo.body2" Class="socio-name resumen-hijo-nombre" Style="overflow-wrap:anywhere;">@h.Nino.Apellido, @h.Nino.Nombre</MudText>
-                                            <MudText Typo="Typo.caption" Color="Color.Secondary">DNI @h.Nino.NumDoc · @(h.Nino.FechaNacimiento.HasValue ? EdadDe(h.Nino.FechaNacimiento.Value) : -1) años</MudText>
+                                        <div class="resumen-nino-bloque">
+                                            <div class="resumen-dato-fila">
+                                                <span class="resumen-dato-etiqueta">DNI</span>
+                                                <span class="resumen-dato-valor">@h.Nino.NumDoc</span>
+                                            </div>
+                                            <div class="resumen-dato-fila">
+                                                <span class="resumen-dato-etiqueta">Edad</span>
+                                                <span class="resumen-dato-valor">@(h.Nino.FechaNacimiento.HasValue ? EdadDe(h.Nino.FechaNacimiento.Value) : -1) años</span>
+                                            </div>
+                                        </div>
+                                        <div class="resumen-nino-bloque resumen-nino-condicion">
+                                            <span class="resumen-chip @(h.EsSocio ? "socio" : "particular")">@EtiquetaNino(h)</span>
+                                            <span class="resumen-chip">Relación: @h.Relacion</span>
+                                        </div>
+                                        <div class="resumen-nino-bloque">
+                                            <div class="resumen-estado @(fichaOk ? "ok" : "pendiente")">
+                                                @(fichaOk ? "Ficha: Completa ✓" : $"Ficha: Falta {DescripcionFaltantesHijo(h, incluirFirma: false)}")
+                                            </div>
+                                            <div class="resumen-estado @(firmaOk ? "ok" : "pendiente")">
+                                                @(firmaOk ? "Firma: Firmada ✓" : "Firma: Pendiente")
+                                            </div>
+                                        </div>
+                                        <div class="resumen-nino-bloque resumen-nino-domicilio">
+                                            <div class="resumen-bloque-etiqueta">DOMICILIO DE RETIRO Y TRANSPORTE</div>
+                                            <div class="resumen-domicilio-linea">@DireccionCalleHijo(h)</div>
+                                            <div class="resumen-domicilio-linea">Barrio: @BarrioHijo(h)</div>
+                                            <div class="resumen-domicilio-linea">Localidad: @LocalidadHijo(h)</div>
+                                            <div class="resumen-domicilio-nota">
+                                                Este es el domicilio donde el transporte buscará y dejará a este niño.
+                                            </div>
+                                        </div>
+                                        <div class="resumen-nino-bloque">
+                                            <div class="resumen-dato-fila">
+                                                <span class="resumen-dato-etiqueta">Contingente</span>
+                                                <span class="resumen-dato-valor">@TextoContingenteHijo(h)</span>
+                                            </div>
+                                        </div>
+                                        <div class="resumen-nino-bloque resumen-nino-precio">
+                                            <div class="resumen-dato-fila">
+                                                <span class="resumen-dato-etiqueta">Precio individual</span>
+                                                <span class="resumen-dato-valor resumen-precio-valor">@Monto(precioHijo)</span>
+                                            </div>
                                         </div>
                                     </div>
                                 }
-
-                                <div class="resumen-costo mt-3">
-                                    <div class="d-flex justify-space-between align-center">
-                                        <MudText Typo="Typo.body2"><b>Precio particular</b></MudText>
-                                        <MudText Typo="Typo.h6" Style="color:#0096C7; font-weight:800;">@Monto(TotalInscripcion)</MudText>
-                                    </div>
-                                    @foreach (var c in _contingentes.Where(c => _contingentesSel.Contains(c.Id)))
-                                    {
-                                        <MudText Typo="Typo.caption" Color="Color.Secondary">@c.Nombre: @Monto(PrecioUnitario(c)) por niño</MudText>
-                                    }
-                                    @if (DescuentoPorcentaje > 0)
-                                    {
-                                        <MudText Typo="Typo.caption" Color="Color.Success">Descuento particular aplicado: @DescuentoPorcentaje%</MudText>
-                                    }
-                                    <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-2">
-                                        El pago queda pendiente. Al confirmar podés transferir y subir el comprobante.
-                                    </MudText>
-                                </div>
                             </div>
                         </div>
 
+                        <div class="resumen-total-card">
+                            <div class="resumen-total-etiqueta">TOTAL A PAGAR</div>
+                            <div class="resumen-total-importe">@Monto(TotalInscripcion)</div>
+                            @if (HaySociosSeleccionados && HayParticularesSeleccionados)
+                            {
+                                <div class="resumen-total-subtotales">
+                                    <div class="resumen-dato-fila">
+                                        <span class="resumen-dato-etiqueta">Subtotal socios</span>
+                                        <span class="resumen-dato-valor">@Monto(TotalPorCondicion(true))</span>
+                                    </div>
+                                    <div class="resumen-dato-fila">
+                                        <span class="resumen-dato-etiqueta">Subtotal particulares</span>
+                                        <span class="resumen-dato-valor">@Monto(TotalPorCondicion(false))</span>
+                                    </div>
+                                </div>
+                            }
+                            @if (DescuentoSocio > 0)
+                            {
+                                <div class="resumen-descuento">Descuento socio aplicado: @DescuentoSocio%</div>
+                            }
+                            @if (DescuentoPorcentaje > 0)
+                            {
+                                <div class="resumen-descuento">Descuento particular aplicado: @DescuentoPorcentaje%</div>
+                            }
+                            <div class="resumen-total-nota">
+                                El pago queda pendiente hasta que el Sindicato lo confirme. Al confirmar podés transferir y subir el comprobante.
+                            </div>
+                        </div>
+
+                        <MudAlert Severity="Severity.Info" Dense="true" Class="mt-3" Icon="@Icons.Material.Filled.DirectionsBus">
+                            Revisá los domicilios: el transporte utilizará el domicilio declarado para cada niño.
+                        </MudAlert>
+
                         <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" StartIcon="@Icons.Material.Filled.CheckCircle"
-                                   Class="pulso-confirmar" OnClick="ConfirmarAsync" Disabled="_guardando">
+                                   Class="pulso-confirmar resumen-confirmar" OnClick="ConfirmarAsync" Disabled="_guardando">
                             @(_guardando ? "Guardando..." : "Confirmar inscripción")
                         </MudButton>
                     }
@@ -787,17 +726,451 @@ else
             </MudStep>
         </MudStepper>
 
-        @if (_buscado)
+        @if (_buscado && _activeStep != 3)
         {
-            <div class="d-flex justify-space-between align-center mt-4">
-                <MudButton Variant="Variant.Outlined" Color="Color.Default" OnClick="Anterior" Disabled="@(_activeStep == 0)">Anterior</MudButton>
+            <div class="insc-pie-nav @(_activeStep == 0 ? "solo-principal" : "")">
+                @if (_activeStep > 0)
+                {
+                    <MudButton Variant="Variant.Outlined" Color="Color.Default" OnClick="Anterior">Anterior</MudButton>
+                }
                 @if (_activeStep < 4)
                 {
-                    <MudButton Variant="Variant.Filled" Color="Color.Secondary" EndIcon="@Icons.Material.Filled.ArrowForward" OnClick="Siguiente"
-                               Disabled="@_buscando">Siguiente</MudButton>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" EndIcon="@Icons.Material.Filled.ArrowForward" OnClick="Siguiente"
+                               Disabled="@_buscando">
+                        @(_activeStep == 0 ? "Continuar con los niños" : "Siguiente")
+                    </MudButton>
                 }
             </div>
         }
+
+        @if (_seccionFichaAbierta && _activeStep == 3 && NinoFichaActivo is not null)
+        {
+            var h = NinoFichaActivo;
+            var seleccionados = NinosSeleccionados;
+            var indice = seleccionados.IndexOf(h);
+            <div class="ficha-seccion-overlay" role="dialog" aria-modal="true" aria-labelledby="ficha-seccion-titulo">
+                <div class="ficha-seccion-modal">
+                    <div class="ficha-seccion-modal-head">
+                        <div class="ficha-modal-contexto">Niño @(indice + 1) de @seleccionados.Count · @h.Nino.Apellido, @h.Nino.Nombre</div>
+                        <h2 id="ficha-seccion-titulo" class="ficha-modal-titulo">@TituloSeccionFicha(h, h.SeccionFicha)</h2>
+                    </div>
+                    <div class="ficha-seccion-modal-body">
+                        @if (h.SeccionFicha == 0)
+                        {
+                            <div class="transporte-importante">
+                                <div class="transporte-importante-titulo">
+                                    <MudIcon Icon="@Icons.Material.Filled.DirectionsBus" Size="Size.Small" />
+                                    <span>IMPORTANTE PARA EL TRANSPORTE</span>
+                                </div>
+                                <div>Este es el domicilio donde se buscará y dejará a este niño.</div>
+                                <div>Si tenés más de un niño, cada uno puede tener un domicilio diferente.</div>
+                            </div>
+                            <MudGrid Class="ficha-seccion-grid">
+                                <MudItem xs="8" sm="6"><MudTextField @bind-Value="h.Nino.Calle" Label="Calle" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Home" /></MudItem>
+                                <MudItem xs="4" sm="3"><MudTextField @bind-Value="h.Nino.Numero" Label="Número" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                                <MudItem xs="6" sm="3"><MudTextField @bind-Value="h.Nino.Manzana" Label="Manzana" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                                <MudItem xs="6" sm="3"><MudTextField @bind-Value="h.Nino.Lote" Label="Lote" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                                <MudItem xs="6" sm="3"><MudTextField @bind-Value="h.Nino.Piso" Label="Piso" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                                <MudItem xs="6" sm="3"><MudTextField @bind-Value="h.Nino.Dpto" Label="Dpto" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                                <MudItem xs="6" sm="3"><MudTextField @bind-Value="h.Nino.Edificio" Label="Edificio" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                                <MudItem xs="12" sm="6">
+                                    <MudAutocomplete T="Barrio" @bind-Value="h.BarrioSel" Label="Barrio" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                                     SearchFunc="@BuscarBarrio" ToStringFunc="@(b => b?.Nombre ?? "")"
+                                                     Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Place" />
+                                    <MudText Typo="Typo.caption" Class="cv-muted barrio-ayuda">
+                                        Si no encontrás tu barrio, consultá en la sede.
+                                    </MudText>
+                                </MudItem>
+                                <MudItem xs="12" sm="6">
+                                    <MudSelect @bind-Value="h.Nino.Localidad" T="string" Label="Localidad" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                               Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.LocationCity">
+                                        <MudSelectItem Value="@("Santiago del Estero")">Santiago del Estero</MudSelectItem>
+                                        <MudSelectItem Value="@("La Banda")">La Banda</MudSelectItem>
+                                        <MudSelectItem Value="@("Añatuya")">Añatuya</MudSelectItem>
+                                        <MudSelectItem Value="@("Otra")">Otra</MudSelectItem>
+                                    </MudSelect>
+                                </MudItem>
+                                <MudItem xs="12"><MudTextField @bind-Value="h.Nino.Referencia" Label="Referencia" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                            </MudGrid>
+                            <div class="domicilio-resumen">
+                                <div class="domicilio-resumen-titulo">Domicilio informado</div>
+                                <div class="domicilio-resumen-linea">
+                                    <span>Dirección</span>
+                                    <strong>@DireccionCalleHijo(h)</strong>
+                                </div>
+                                <div class="domicilio-resumen-linea">
+                                    <span>Barrio</span>
+                                    <strong>@BarrioHijo(h)</strong>
+                                </div>
+                                <div class="domicilio-resumen-linea">
+                                    <span>Localidad</span>
+                                    <strong>@LocalidadHijo(h)</strong>
+                                </div>
+                                <div class="domicilio-resumen-linea">
+                                    <span>Ubicación / verificación</span>
+                                    <strong>@(UbicacionVerificada(h) ? "Verificada" : "Sin verificar")</strong>
+                                </div>
+                                @if (h.Nino.Latitud is not null && h.Nino.Longitud is not null)
+                                {
+                                    <div class="domicilio-resumen-coords">
+                                        Coordenadas: @h.Nino.Latitud.Value.ToString("0.######", CultureInfo.InvariantCulture), @h.Nino.Longitud.Value.ToString("0.######", CultureInfo.InvariantCulture).
+                                        <a href="@UrlMapaNino(h)" target="_blank" rel="noopener">Ver en mapa</a>
+                                    </div>
+                                }
+                            </div>
+                        }
+                        else if (h.SeccionFicha == 1)
+                        {
+                            @if (string.IsNullOrWhiteSpace(h.Nino.TelefonoPadre))
+                            {
+                                <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3" Icon="@Icons.Material.Filled.Phone">
+                                    Falta completar el teléfono principal de este niño.
+                                </MudAlert>
+                            }
+                            <MudGrid Class="ficha-seccion-grid">
+                                <MudItem xs="12" sm="6"><MudTextField @bind-Value="h.Nino.TelefonoPadre" Label="Teléfono principal" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Phone" /></MudItem>
+                                <MudItem xs="12" sm="6"><MudTextField @bind-Value="h.Nino.TelefonoMadre" Label="Teléfono alternativo (opcional)" Variant="Variant.Outlined" Margin="Margin.Dense" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Phone" /></MudItem>
+                            </MudGrid>
+                            <MudText Typo="Typo.caption" Class="cv-muted">
+                                Los teléfonos se guardan en la ficha de este niño.
+                            </MudText>
+                        }
+                        else if (h.SeccionFicha == 2)
+                        {
+                            <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3" Icon="@Icons.Material.Filled.MedicalServices">
+                                Estos datos corresponden únicamente a este niño.
+                            </MudAlert>
+                            <MudGrid Class="ficha-seccion-grid">
+                                <MudItem xs="12" sm="6">
+                                    <MudSelect @bind-Value="h.Nino.GrupoSanguineo" T="string" Label="Grupo sanguíneo" Variant="Variant.Outlined" Margin="Margin.Dense">
+                                        @foreach (var g in new[] { "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-", "No sé" })
+                                        {
+                                            <MudSelectItem Value="@g">@g</MudSelectItem>
+                                        }
+                                    </MudSelect>
+                                </MudItem>
+                                <MudItem xs="12" sm="6">
+                                    <MudTextField @bind-Value="h.Nino.ObraSocial" Label="Obra social" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                                  OnBlur="@((FocusEventArgs e) => NormalizarObraSocial(h.Nino))" />
+                                </MudItem>
+                                <MudItem xs="12" sm="6"><SiNoCard @bind-Value="h.SabeNadarSi" Label="¿Sabe nadar?" Icono="@Icons.Material.Filled.Pool" /></MudItem>
+                                <MudItem xs="12" sm="6"><SiNoCard @bind-Value="h.Nino.EsDiabetico" Label="Diabético" Icono="@Icons.Material.Filled.Bloodtype" /></MudItem>
+                                <MudItem xs="12" sm="6"><SiNoCard @bind-Value="h.Nino.EsAsmatico" Label="Asmático" Icono="@Icons.Material.Filled.Air" /></MudItem>
+                                <MudItem xs="12" sm="6"><SiNoCard @bind-Value="h.Nino.EsAlergico" Label="Alérgico" Icono="@Icons.Material.Filled.WarningAmber" /></MudItem>
+                                @if (h.Nino.EsAlergico)
+                                {
+                                    <MudItem xs="12"><MudTextField @bind-Value="h.Nino.Alergias" Label="¿A qué es alérgico?" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                                }
+                                <MudItem xs="12" sm="6"><SiNoCard @bind-Value="h.Nino.TieneOtraEnfermedad" Label="Otra enfermedad" Icono="@Icons.Material.Filled.Coronavirus" /></MudItem>
+                                @if (h.Nino.TieneOtraEnfermedad)
+                                {
+                                    <MudItem xs="12" sm="6"><MudTextField @bind-Value="h.Nino.OtraEnfermedadDetalle" Label="¿Cuál?" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                                }
+                                <MudItem xs="12"><SiNoCard @bind-Value="h.Nino.EstaMedicado" Label="Medicado" Icono="@Icons.Material.Filled.Medication" /></MudItem>
+                                @if (h.Nino.EstaMedicado)
+                                {
+                                    <MudItem xs="12"><MudTextField @bind-Value="h.Nino.MedicacionDetalle" Label="¿Qué medicamento?" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                                    <MudItem xs="6" sm="6"><MudTextField @bind-Value="h.Nino.MedicacionHorario" Label="Horario de la dosis" Placeholder="Ej.: 12:00" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                                    <MudItem xs="6" sm="6"><MudTextField @bind-Value="h.Nino.MedicacionDosis" Label="Cantidad de dosis" Placeholder="Ej.: 1 comprimido" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                                }
+                                <MudItem xs="12"><SiNoCard @bind-Value="h.Nino.UsaAnteojos" Label="Usa anteojos" Icono="@Icons.Material.Filled.Visibility" /></MudItem>
+                                <MudItem xs="12"><SiNoCard @bind-Value="h.Nino.TieneDiscapacidad" Label="Capacidad diferente" Icono="@Icons.Material.Filled.Accessibility" /></MudItem>
+                                @if (h.Nino.TieneDiscapacidad)
+                                {
+                                    <MudItem xs="12" sm="6"><MudTextField @bind-Value="h.Nino.DiscapacidadDetalle" Label="Detalle / cuidados" Variant="Variant.Outlined" Margin="Margin.Dense" /></MudItem>
+                                    <MudItem xs="12" sm="6"><SiNoCard @bind-Value="h.Nino.CertificadoDiscapacidad" Label="Certificado de discapacidad" Icono="@Icons.Material.Filled.AssignmentInd" /></MudItem>
+                                }
+                                <MudItem xs="12"><MudTextField @bind-Value="h.Nino.ObservacionesMedicas" Label="Observaciones importantes" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2" /></MudItem>
+                                <MudItem xs="12" sm="6">
+                                    <MudText Typo="Typo.caption" Class="campo-label">Talle de remera</MudText>
+                                    <div class="talle-grid">
+                                        @foreach (var t in new[] { "2", "4", "6", "8", "10", "12", "14", "16", "S", "M", "L", "XL" })
+                                        {
+                                            <button type="button" class="talle-op @(h.Nino.TallaRemera == t ? "on" : "")" @onclick="@(() => h.Nino.TallaRemera = t)">
+                                                <MudIcon Icon="@Icons.Material.Filled.Checkroom" />
+                                                <span>@t</span>
+                                            </button>
+                                        }
+                                    </div>
+                                </MudItem>
+                            </MudGrid>
+                        }
+                        else
+                        {
+                            <div class="firma-control-resumen">
+                                @for (int s = 0; s < 3; s++)
+                                {
+                                    var sec = s;
+                                    var ok = SeccionCompleta(h, sec);
+                                    var nombre = sec == 0 ? "Domicilio" : sec == 1 ? "Teléfonos" : "Salud";
+                                    <div class="firma-control-fila @(ok ? "ok" : "pendiente")">
+                                        <div class="firma-control-nombre">
+                                            <MudIcon Icon="@IconoSeccion(sec)" Size="Size.Small" />
+                                            <span>@nombre</span>
+                                        </div>
+                                        <div class="firma-control-estado">
+                                            @if (ok)
+                                            {
+                                                <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Size="Size.Small" />
+                                                <span>Completo</span>
+                                            }
+                                            else
+                                            {
+                                                <MudIcon Icon="@Icons.Material.Filled.ErrorOutline" Size="Size.Small" />
+                                                <span>Pendiente</span>
+                                            }
+                                        </div>
+                                        @if (!ok)
+                                        {
+                                            <MudButton Variant="Variant.Text" Color="Color.Primary" Size="Size.Small"
+                                                       OnClick="@(() => AbrirSeccionFicha(h, sec))">
+                                                Completar @nombre
+                                            </MudButton>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                            @if (!DomicilioOk(h) || !TelefonosOk(h) || !SaludOk(h))
+                            {
+                                <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2">
+                                    Completá las secciones pendientes para poder firmar la autorización.
+                                </MudAlert>
+                            }
+                            else
+                            {
+                                <MudText Typo="Typo.body2" Class="mb-2 firma-indicacion cv-muted">
+                                    Firmá la autorización de este niño con el dedo o el mouse.
+                                </MudText>
+                                <div class="firma-col">
+                                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" StartIcon="@Icons.Material.Filled.Draw"
+                                               Class="@(h.Nino.Firma is null ? "pulso-firma" : "")" OnClick="@(() => FirmarAsync(h))">
+                                        @(h.Nino.Firma is null ? "Firmar autorización" : "Volver a firmar")
+                                    </MudButton>
+                                    @if (h.Nino.Firma is not null)
+                                    {
+                                        <div class="chip-firmada">
+                                            <MudIcon Icon="@Icons.Material.Filled.Verified" />
+                                            <div class="chip-firmada-texto">
+                                                <strong>Autorización firmada</strong>
+                                                <small>@h.Nino.FirmadoEn?.ToString("dd/MM/yyyy HH:mm")</small>
+                                            </div>
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <MudAlert Severity="Severity.Warning" Dense="true">Todavía no está firmada la autorización de este niño.</MudAlert>
+                                    }
+                                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PictureAsPdf" OnClick="@(() => DescargarPdfAsync(h))">
+                                        Descargar ficha
+                                    </MudButton>
+                                </div>
+                            }
+                        }
+                    </div>
+                    <div class="ficha-seccion-modal-footer">
+                        @if (h.SeccionFicha == 0)
+                        {
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" FullWidth="true" OnClick="CerrarSeccionFicha">
+                                @(DomicilioConCambios ? "Guardar y volver a la ficha" : $"Volver a la ficha de {NombreCompletoNino(h)}")
+                            </MudButton>
+                        }
+                        else if (h.SeccionFicha == 1 || h.SeccionFicha == 2)
+                        {
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" FullWidth="true" OnClick="CerrarSeccionFicha">
+                                Guardar y volver a la ficha
+                            </MudButton>
+                        }
+                        else
+                        {
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" FullWidth="true" OnClick="CerrarSeccionFicha">
+                                Volver a la ficha de @NombreCompletoNino(h)
+                            </MudButton>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    }
+
+    @if (_buscado && _activeStep == 0 && _adultoEditando)
+    {
+        <div class="ficha-seccion-overlay adulto-edit-overlay" role="dialog" aria-modal="true" aria-labelledby="adulto-edit-titulo">
+            <div class="ficha-seccion-modal adulto-edit-modal">
+                <div class="ficha-seccion-modal-head">
+                    <div class="ficha-modal-contexto">Adulto responsable</div>
+                    <h2 id="adulto-edit-titulo" class="ficha-modal-titulo">Completar datos del adulto</h2>
+                </div>
+                <div class="ficha-seccion-modal-body">
+                    <MudGrid>
+                        <MudItem xs="12" sm="6">
+                            <MudTextField @bind-Value="_adulto.Apellido" Label="Apellido" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                        </MudItem>
+                        <MudItem xs="12" sm="6">
+                            <MudTextField @bind-Value="_adulto.Nombre" Label="Nombre" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                        </MudItem>
+                        <MudItem xs="12" sm="4">
+                            <MudTextField @bind-Value="_adulto.NumDoc" Label="DNI" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                        </MudItem>
+                        <MudItem xs="12" sm="8">
+                            <MudTextField @bind-Value="_adulto.TelefonoPadre" Label="Teléfono de contacto" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                          Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Phone" />
+                        </MudItem>
+                        <MudItem xs="12" sm="6">
+                            <MudTextField @bind-Value="_adulto.Calle" Label="Calle" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                        </MudItem>
+                        <MudItem xs="12" sm="6">
+                            <MudAutocomplete T="Barrio" @bind-Value="_adulto.BarrioSel" Label="Barrio" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                             SearchFunc="@BuscarBarrio" ToStringFunc="@(b => b?.Nombre ?? "")"
+                                             Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Place" />
+                            <MudText Typo="Typo.caption" Class="cv-muted barrio-ayuda">
+                                Si no encontrás tu barrio, consultá en la sede.
+                            </MudText>
+                        </MudItem>
+                    </MudGrid>
+                </div>
+                <div class="ficha-seccion-modal-footer">
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" FullWidth="true" OnClick="CerrarDatosAdulto">
+                        Guardar y volver
+                    </MudButton>
+                </div>
+            </div>
+        </div>
+    }
+
+    @if (_activeStep == 2 && _ninoBasicoForm is not null)
+    {
+        <div class="ficha-seccion-overlay nino-basico-overlay" role="dialog" aria-modal="true" aria-labelledby="nino-basico-titulo">
+            <div class="ficha-seccion-modal nino-basico-modal">
+                <div class="ficha-seccion-modal-head">
+                    <div class="ficha-modal-contexto">
+                        @if (!_ninoIngresoDesdeBoton)
+                        {
+                            @("Datos del niño")
+                        }
+                        else if (_ninoIngresoFase == 0)
+                        {
+                            @("Agregar un niño")
+                        }
+                        else
+                        {
+                            @(_ninoIngresoEsSocio ? "Niño socio" : "Niño particular")
+                        }
+                    </div>
+                    <h2 id="nino-basico-titulo" class="ficha-modal-titulo">
+                        @if (!_ninoIngresoDesdeBoton)
+                        {
+                            @($"Editar datos de {(_ninoBasicoEditando is null ? "niño" : NombreHijo(_ninoBasicoEditando))}")
+                        }
+                        else if (_ninoIngresoFase == 0)
+                        {
+                            @("Ingresar datos del niño")
+                        }
+                        else
+                        {
+                            @("Datos del niño")
+                        }
+                    </h2>
+                </div>
+                <div class="ficha-seccion-modal-body">
+                    @if (_ninoIngresoDesdeBoton && _ninoIngresoFase == 0)
+                    {
+                        <MudTextField @bind-Value="_ninoBasicoForm.NumDoc" Label="DNI del niño" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                        @if (_ninoBasicoError is not null)
+                        {
+                            <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-2">@_ninoBasicoError</MudAlert>
+                        }
+                    }
+                    else
+                    {
+                        @if (_ninoBasicoError is not null)
+                        {
+                            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2">@_ninoBasicoError</MudAlert>
+                        }
+                        @if (_ninoIngresoMensaje is not null)
+                        {
+                            <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2">@_ninoIngresoMensaje</MudAlert>
+                        }
+                        <div class="mb-2">
+                            <span class="hijo-pill" style="@(_ninoIngresoEsSocio ? "background:#E3F6EC;color:#18794E;font-weight:700;" : "background:#E8F1FB;color:#0B5CAD;font-weight:700;")">
+                                @(_ninoIngresoEsSocio ? "Niño socio" : "Niño particular")
+                            </span>
+                        </div>
+                        <MudGrid>
+                            <MudItem xs="12" sm="6">
+                                <MudTextField @bind-Value="_ninoBasicoForm.Apellido" Label="Apellido" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                            </MudItem>
+                            <MudItem xs="12" sm="6">
+                                <MudTextField @bind-Value="_ninoBasicoForm.Nombre" Label="Nombre" Variant="Variant.Outlined" Margin="Margin.Dense" />
+                            </MudItem>
+                            <MudItem xs="12" sm="4">
+                                <MudTextField @bind-Value="_ninoBasicoForm.NumDoc" Label="DNI" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                              Disabled="@(_ninoIngresoDesdeBoton && _ninoIngresoFase == 1)" />
+                            </MudItem>
+                            <MudItem xs="12" sm="4">
+                                <MudDatePicker @bind-Date="_ninoBasicoForm.FechaNacimiento" Label="Fecha de nacimiento" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                               Editable="true" DateFormat="dd/MM/yyyy" Placeholder="dd/mm/aaaa" Mask="@(new DateMask("dd/MM/yyyy"))" />
+                            </MudItem>
+                            <MudItem xs="12" sm="4">
+                                <MudSelect @bind-Value="_ninoBasicoForm.Sexo" T="string" Label="Sexo" Variant="Variant.Outlined" Margin="Margin.Dense">
+                                    <MudSelectItem Value="@("")">-</MudSelectItem>
+                                    <MudSelectItem Value="@("F")">Femenino</MudSelectItem>
+                                    <MudSelectItem Value="@("M")">Masculino</MudSelectItem>
+                                </MudSelect>
+                            </MudItem>
+                            <MudItem xs="12" sm="6">
+                                <MudSelect @bind-Value="_ninoBasicoRelacion" T="string" Label="Relación con el titular" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                           Disabled="@(_ninoIngresoEsSocio || _ninoIngresoEsVinculado || (!_ninoBasicoEsNuevo && _ninoBasicoEditando?.EsSocio == true))">
+                                    <MudSelectItem Value="@("Hijo/a")">Hijo/a</MudSelectItem>
+                                    <MudSelectItem Value="@("Nieto/a")">Nieto/a</MudSelectItem>
+                                    <MudSelectItem Value="@("Otro")">Otro</MudSelectItem>
+                                </MudSelect>
+                            </MudItem>
+                        </MudGrid>
+                        <div class="d-flex align-center gap-2 flex-wrap mt-2">
+                            <span class="campo-label">Foto del niño (opcional)</span>
+                            <InputFile OnChange="OnFotoNinoBasicoAsync" accept="image/*" class="file-upload" />
+                        </div>
+                    }
+                </div>
+                <div class="ficha-seccion-modal-footer">
+                    <div class="hijos-basico-acciones">
+                        <MudButton Variant="Variant.Outlined" Color="Color.Default" Size="Size.Large" OnClick="CancelarNinoBasico">
+                            Cancelar
+                        </MudButton>
+                        @if (_ninoIngresoDesdeBoton && _ninoIngresoFase == 0)
+                        {
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" OnClick="BuscarNinoIngresoAsync"
+                                       Disabled="_buscandoNinoAgregar">
+                                @(_buscandoNinoAgregar ? "Buscando..." : "Buscar")
+                            </MudButton>
+                        }
+                        else
+                        {
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" OnClick="GuardarNinoBasico">
+                                @(_ninoBasicoEsNuevo ? "Agregar este niño" : (_ninoIngresoDesdeBoton ? "Continuar con este niño" : "Guardar"))
+                            </MudButton>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    @if (_confirmarSalida)
+    {
+        <div class="salida-overlay" role="dialog" aria-modal="true" aria-labelledby="salida-titulo">
+            <div class="salida-modal">
+                <h2 id="salida-titulo" class="salida-titulo">Tenés una inscripción en curso</h2>
+                <p class="salida-texto">Si salís, podés perder los datos cargados.</p>
+                <div class="salida-acciones">
+                    <MudButton Variant="Variant.Outlined" Color="Color.Default" Size="Size.Large" OnClick="SalirSinGuardar">
+                        Salir sin guardar
+                    </MudButton>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" OnClick="QuedarmeEnElFormulario">
+                        Quedarme
+                    </MudButton>
+                </div>
+            </div>
+        </div>
     }
 }
 
@@ -805,28 +1178,47 @@ else
     [SupplyParameterFromQuery(Name = "dni")]
     private string? DniQuery { get; set; }
 
-    private readonly string[] _pasos = { "Titular", "Contingentes", "Hijos", "Ficha", "Listo" };
+    private readonly string[] _pasos = { "Titular", "Contingentes", "Niños", "Datos de cada niño", "Listo" };
 
     private Evento? _evento;
     private List<ContingenteCupo> _contingentes = new();
     private List<GrupoEdad> _gruposEdad = new();
     private List<Barrio> _barrios = new();
     private List<HijoItem> _hijos = new();
+    private HijoItem? _ninoFichaActivo;
+    private bool _seccionFichaAbierta;
+    private string? _snapshotDomicilio;
+    private bool _confirmarSalida;
+    private string? _destinoSalida;
+    private bool _permitirSalida;
     private List<int> _contingentesSel = new();
     private ExcepcionPrecio? _excepcionParticular;
+    private ExcepcionPrecio? _excepcionSocio;
     private List<HijoDto> _legacyHijos = new();
     private List<HijoDto> _legacyHijosEnEdad = new();
 
     private int _activeStep;
     private bool _buscando;
-    private bool _buscandoHijo;
     private bool _guardando;
     private bool _buscado;
     private bool _tutorSocio;
+    private bool _adultoJubilado;
     private bool _adultoEncontrado;
     private bool _particularExistente;
     private bool _fichaAnteriorEncontrada;
-    private bool _mostrarBuscarHijo;
+    private bool _adultoMasDatos;
+    private bool _adultoEditando;
+    private int _modoAgregarNino;
+    private Nino? _ninoBasicoForm;
+    private HijoItem? _ninoBasicoEditando;
+    private string _ninoBasicoRelacion = "Hijo/a";
+    private bool _ninoBasicoEsNuevo;
+    private string? _ninoBasicoError;
+    private int _ninoIngresoFase;
+    private bool _ninoIngresoEsSocio;
+    private bool _ninoIngresoEsVinculado;
+    private string? _ninoIngresoMensaje;
+    private bool _ninoIngresoDesdeBoton;
     private bool _inscripcionConfirmada;
     private string _dni = "";
     private string? _dniBuscado;
@@ -842,6 +1234,7 @@ else
     private SocioConHijos? _legacySocio;
     private AdultoForm _adulto = new();
     private string? _confirmadaDetalle;
+    private decimal _totalConfirmado;
     private string? _titularConfirmado;
     private string? _dniConfirmado;
 
@@ -855,14 +1248,63 @@ else
         ? string.Join(" · ", _contingentes.Where(c => _contingentesSel.Contains(c.Id)).Select(c => c.Nombre))
         : "-";
     private decimal DescuentoPorcentaje => _excepcionParticular?.PorcentajeDescuento ?? 0;
+    private decimal DescuentoSocio => _excepcionSocio?.PorcentajeDescuento ?? 0;
+    private bool ParticularesCerrados => _evento is not null && !_evento.AceptaParticulares;
+    private bool HaySociosSeleccionados => _hijos.Any(h => h.Seleccionado && h.EsSocio);
+    private bool HayParticularesSeleccionados => _hijos.Any(h => h.Seleccionado && !h.EsSocio);
+    private string CondicionResponsable => _tutorSocio
+        ? (_adultoJubilado ? "Socio activo jubilado" : "Socio activo")
+        : _legacySocio is not null
+        ? "Socio inactivo"
+        : "Particular / no socio";
+
+    private async Task<bool> EsSocioJubiladoAsync(double cuil)
+    {
+        try
+        {
+            await SindicatoDb.Database.OpenConnectionAsync();
+            try
+            {
+                var conexion = SindicatoDb.Database.GetDbConnection();
+                using var comando = conexion.CreateCommand();
+                comando.CommandText = "SELECT ISNULL(MAX(CASE WHEN MAESOC_JUBIL = 1 THEN 1 ELSE 0 END), 0) FROM fotos_.maesoc WHERE MAESOC_CUIL = @cuil";
+                var parametro = comando.CreateParameter();
+                parametro.ParameterName = "@cuil";
+                parametro.Value = cuil;
+                comando.Parameters.Add(parametro);
+                var valor = await comando.ExecuteScalarAsync();
+                return valor is int v && v == 1;
+            }
+            finally
+            {
+                await SindicatoDb.Database.CloseConnectionAsync();
+            }
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private string EtiquetaResponsable => $"Responsable: {CondicionResponsable}";
+    private bool HayDatosEnCurso
+        => !_inscripcionConfirmada
+           && (_buscado
+               || _activeStep > 0
+               || _contingentesSel.Any()
+               || _hijos.Any(h => h.Seleccionado));
+    private static string EtiquetaNino(HijoItem h) => h.EsSocio ? "Niño socio" : "Niño particular";
+    private List<HijoItem> NinosSeleccionados => _hijos.Where(h => h.Seleccionado).ToList();
+    private HijoItem? NinoFichaActivo => _ninoFichaActivo is not null && _ninoFichaActivo.Seleccionado ? _ninoFichaActivo : null;
     private string? FotoAdultoSrc => _adulto.Foto is { Length: > 0 }
         ? $"data:image/jpeg;base64,{Convert.ToBase64String(_adulto.Foto)}"
         : (!string.IsNullOrWhiteSpace(_cuilLegacy) ? $"/api/fotos/titular/{Uri.EscapeDataString(_cuilLegacy)}" : null);
     private bool PuedeAvanzar => _activeStep switch
     {
-        0 => _buscado && AdultoValido(),
-        1 => _contingentesSel.Any(),
-        2 => _hijos.Any(h => h.Seleccionado && !YaEnTodosSeleccionados(h) && DatosBasicosOk(h.Nino)),
+        0 => _buscado && AdultoValido() && (_tutorSocio || !ParticularesCerrados),
+        1 => _contingentesSel.Any(id => _contingentes.Any(c => c.Id == id && ContingenteHabilitado(c))),
+        2 => _hijos.Any(h => h.Seleccionado && !YaEnTodosSeleccionados(h) && DatosBasicosOk(h.Nino) && !FechaFueraDeRango(h.Nino))
+             && PreciosOkParaSeleccionados(),
         3 => _hijos.Where(h => h.Seleccionado).All(FichaCompleta),
         _ => true
     };
@@ -923,8 +1365,9 @@ else
         _buscando = true;
         _errorBusqueda = null;
         _mensajeBusqueda = null;
-        _mostrarBuscarHijo = false;
+        _adultoMasDatos = false;
         _tutorSocio = false;
+        _adultoJubilado = false;
         _adultoEncontrado = false;
         _particularExistente = false;
         _fichaAnteriorEncontrada = false;
@@ -938,8 +1381,23 @@ else
         _mensajeNinoAgregar = null;
         _errorNinoAgregar = null;
         _hijos = new();
+        _ninoFichaActivo = null;
+        _seccionFichaAbierta = false;
+        _snapshotDomicilio = null;
+        _adultoEditando = false;
+        _modoAgregarNino = 0;
+        _ninoBasicoForm = null;
+        _ninoBasicoEditando = null;
+        _ninoBasicoEsNuevo = false;
+        _ninoBasicoError = null;
+        _ninoIngresoFase = 0;
+        _ninoIngresoEsSocio = false;
+        _ninoIngresoEsVinculado = false;
+        _ninoIngresoMensaje = null;
+        _ninoIngresoDesdeBoton = false;
         _contingentesSel = new();
         _excepcionParticular = null;
+        _excepcionSocio = null;
         _adulto = new AdultoForm();
         _activeStep = 0;
 
@@ -983,18 +1441,22 @@ else
             if (_legacySocio is not null)
             {
                 _cuilLegacy = _legacySocio.Socio.CuilStr?.Trim() ?? _legacySocio.Socio.Cuil.ToString("0");
-                if (!_tutorSocio)
-                    _legacyHijos = await Sindicato.BuscarHijosTodosAsync(_legacySocio.Socio.Cuil);
+                _legacyHijos = _tutorSocio
+                    ? await Sindicato.BuscarHijosAsync(_legacySocio.Socio.Cuil)
+                    : await Sindicato.BuscarHijosTodosAsync(_legacySocio.Socio.Cuil);
             }
 
+            if (_tutorSocio && _legacySocio is not null)
+                _adultoJubilado = await EsSocioJubiladoAsync(_legacySocio.Socio.Cuil);
+
             _adultoEncontrado = _particularExistente || _legacySocio is not null || _fichaAnteriorEncontrada;
-            _mostrarBuscarHijo = !_adultoEncontrado;
             _buscado = true;
             _dniBuscado = term;
+            if (ParticularesCerrados && !_tutorSocio)
+                _errorBusqueda = "La inscripción a particulares está cerrada. Solo un socio activo puede inscribir a sus hijos socios.";
 
             await CargarHijosAsync(particular);
-            if (_particularId is not null)
-                await CargarExcepcionAsync();
+            await CargarExcepcionesAsync();
         }
         catch (Exception ex)
         {
@@ -1012,7 +1474,6 @@ else
         {
             _buscado = false;
             _fichaAnteriorEncontrada = false;
-            _mostrarBuscarHijo = false;
             _mensajeBusqueda = null;
             _errorBusqueda = null;
             _activeStep = 0;
@@ -1025,15 +1486,39 @@ else
             await BuscarAsync();
     }
 
-    private void IrFormularioSocio() => Nav.NavigateTo("inscripcion-colonia/formulario");
-
     private void CambiarDni()
     {
         _buscado = false;
         _errorBusqueda = null;
         _mensajeBusqueda = null;
-        _mostrarBuscarHijo = false;
+        _adultoMasDatos = false;
+        _ninoFichaActivo = null;
+        _seccionFichaAbierta = false;
+        _snapshotDomicilio = null;
+        _adultoEditando = false;
+        _adultoJubilado = false;
+        _modoAgregarNino = 0;
+        _ninoBasicoForm = null;
+        _ninoBasicoEditando = null;
+        _ninoBasicoEsNuevo = false;
+        _ninoBasicoError = null;
+        _ninoIngresoFase = 0;
+        _ninoIngresoEsSocio = false;
+        _ninoIngresoEsVinculado = false;
+        _ninoIngresoMensaje = null;
+        _ninoIngresoDesdeBoton = false;
         _activeStep = 0;
+    }
+
+    private void AbrirDatosAdulto()
+    {
+        if (_buscado)
+            _adultoEditando = true;
+    }
+
+    private void CerrarDatosAdulto()
+    {
+        _adultoEditando = false;
     }
 
     private async Task<Particular?> BuscarParticularAsync(string term, SocioConHijos? legacy)
@@ -1256,7 +1741,6 @@ else
             return;
         }
 
-        _buscandoHijo = true;
         _errorBusqueda = null;
         _mensajeBusqueda = null;
         try
@@ -1300,14 +1784,17 @@ else
         {
             _errorBusqueda = "No se pudo buscar por DNI del hijo: " + ex.Message;
         }
-        finally
-        {
-            _buscandoHijo = false;
-        }
     }
 
     private async Task BuscarAgregarHijoParticularAsync()
     {
+        if (ParticularesCerrados)
+        {
+            _mensajeNinoAgregar = null;
+            _errorNinoAgregar = "La inscripción a particulares está cerrada.";
+            return;
+        }
+
         var term = (_dniNinoAgregar ?? "").Trim();
         if (term.Length == 0)
         {
@@ -1333,6 +1820,8 @@ else
                 }
 
                 var item = CrearItem(existente);
+                item.EsSocio = EsHijoPropioSocio(existente);
+                item.Relacion = item.EsSocio ? "Hijo/a" : (_tutorSocio ? "Nieto/a" : "Hijo/a");
                 CompletarItemHijo(item);
                 item.Seleccionado = !FechaFueraDeRango(item.Nino);
                 _hijos.Add(item);
@@ -1351,22 +1840,31 @@ else
 
             if (coincidencias.Count > 1)
             {
-                _errorNinoAgregar = "Hay más de un titular en el sistema para ese DNI de niño. Cargalo manualmente.";
+                _errorNinoAgregar = "Hay más de un titular en el sistema para ese DNI de niño. Usá “Cargar otro niño manualmente”.";
                 return;
             }
 
             if (coincidencias.Count == 0)
             {
-                _errorNinoAgregar = "No se encontró ese DNI en el sistema. Si es un niño nuevo, usá “Agregar hijo”.";
+                _errorNinoAgregar = "No encontramos ese DNI en el sistema. Si es un niño nuevo, usá “Cargar otro niño manualmente”.";
                 return;
             }
 
             var match = coincidencias[0];
+            if (_hijos.Any(h => string.Equals(h.Nino.NumDoc?.Trim(), term, StringComparison.OrdinalIgnoreCase)
+                                || h.Nino.SocioCodFamiliar == match.Hijo.CodFamiliar))
+            {
+                _errorNinoAgregar = "Ese niño ya está en la lista.";
+                return;
+            }
+
             var cuilSocio = string.IsNullOrWhiteSpace(match.Familia.Socio.CuilStr)
                 ? match.Familia.Socio.Cuil.ToString("0")
                 : match.Familia.Socio.CuilStr!.Trim();
             var nino = NuevoNinoDesdeLegado(match.Hijo, cuilSocio);
             var itemNuevo = CrearItem(nino);
+            itemNuevo.EsSocio = _tutorSocio && CuilIgual(cuilSocio, _cuilLegacy);
+            itemNuevo.Relacion = itemNuevo.EsSocio ? "Hijo/a" : (_tutorSocio ? "Nieto/a" : "Hijo/a");
             CompletarItemHijo(itemNuevo);
             itemNuevo.Seleccionado = !FechaFueraDeRango(itemNuevo.Nino);
             _hijos.Add(itemNuevo);
@@ -1387,7 +1885,28 @@ else
     private async Task CargarHijosAsync(Particular? particular)
     {
         _hijos = new();
-        var yaAgregados = new HashSet<int>();
+        var idsAgregados = new HashSet<int>();
+        var dnisAgregados = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var codsAgregados = new HashSet<long>();
+
+        void Registrar(HijoItem item)
+        {
+            if (item.Nino.Id > 0) idsAgregados.Add(item.Nino.Id);
+            var dni = item.Nino.NumDoc?.Trim();
+            if (!string.IsNullOrWhiteSpace(dni)) dnisAgregados.Add(dni);
+            if (item.Nino.SocioCodFamiliar is > 0) codsAgregados.Add(item.Nino.SocioCodFamiliar.Value);
+            item.VinculadoInicial = true;
+            _hijos.Add(item);
+        }
+
+        bool YaEsta(Nino n)
+        {
+            if (n.Id > 0 && idsAgregados.Contains(n.Id)) return true;
+            var dni = n.NumDoc?.Trim();
+            if (!string.IsNullOrWhiteSpace(dni) && dnisAgregados.Contains(dni)) return true;
+            if (n.SocioCodFamiliar is > 0 && codsAgregados.Contains(n.SocioCodFamiliar.Value)) return true;
+            return false;
+        }
 
         if (particular is not null)
         {
@@ -1399,16 +1918,16 @@ else
             foreach (var n in ninos)
             {
                 if (!FechaNacimientoPermitida(n.FechaNacimiento)) continue;
+                if (YaEsta(n)) continue;
                 var item = CrearItem(n);
+                item.EsSocio = EsHijoPropioSocio(n);
+                item.Relacion = item.EsSocio ? "Hijo/a" : (_tutorSocio ? "Nieto/a" : "Hijo/a");
                 CompletarItemHijo(item);
-                _hijos.Add(item);
-                yaAgregados.Add(n.Id);
+                Registrar(item);
             }
         }
 
-        _legacyHijosEnEdad = _tutorSocio
-            ? new()
-            : _legacyHijos.Where(h => FechaNacimientoPermitida(h.FechaNacimiento)).ToList();
+        _legacyHijosEnEdad = _legacyHijos.Where(h => FechaNacimientoPermitida(h.FechaNacimiento)).ToList();
 
         if (_legacyHijosEnEdad.Count > 0)
         {
@@ -1431,19 +1950,23 @@ else
 
                 if (existente is not null)
                 {
-                    if (yaAgregados.Contains(existente.Id)) continue;
+                    if (YaEsta(existente)) continue;
                     RellenarNinoDesdeLegado(existente, h);
                     var itemExistente = CrearItem(existente);
+                    itemExistente.EsSocio = _tutorSocio;
+                    itemExistente.Relacion = "Hijo/a";
                     CompletarItemHijo(itemExistente);
-                    _hijos.Add(itemExistente);
-                    yaAgregados.Add(existente.Id);
+                    Registrar(itemExistente);
                 }
                 else
                 {
                     var nino = NuevoNinoDesdeLegado(h);
+                    if (YaEsta(nino)) continue;
                     var itemNuevo = CrearItem(nino);
+                    itemNuevo.EsSocio = _tutorSocio;
+                    itemNuevo.Relacion = "Hijo/a";
                     CompletarItemHijo(itemNuevo);
-                    _hijos.Add(itemNuevo);
+                    Registrar(itemNuevo);
                 }
             }
         }
@@ -1490,29 +2013,63 @@ else
         }
     }
 
-    private async Task CargarExcepcionAsync()
+    private async Task CargarExcepcionesAsync()
     {
         _excepcionParticular = null;
-        if (_evento is null || _particularId is null) return;
+        _excepcionSocio = null;
+        if (_evento is null) return;
 
-        _excepcionParticular = await Db.ExcepcionesPrecio.AsNoTracking()
-            .Include(e => e.TipoExcepcion)
-            .FirstOrDefaultAsync(e => e.EventoId == _evento.Id
-                                   && e.Activo
-                                   && e.TipoSujeto == TipoSujetoExcepcion.Particular
-                                   && e.ParticularId == _particularId);
+        if (_particularId is not null)
+        {
+            _excepcionParticular = await Db.ExcepcionesPrecio.AsNoTracking()
+                .Include(e => e.TipoExcepcion)
+                .FirstOrDefaultAsync(e => e.EventoId == _evento.Id
+                                       && e.Activo
+                                       && e.TipoSujeto == TipoSujetoExcepcion.Particular
+                                       && e.ParticularId == _particularId);
+        }
+
+        if (_tutorSocio && !string.IsNullOrWhiteSpace(_cuilLegacy))
+        {
+            _excepcionSocio = await Db.ExcepcionesPrecio.AsNoTracking()
+                .Include(e => e.TipoExcepcion)
+                .FirstOrDefaultAsync(e => e.EventoId == _evento.Id
+                                       && e.Activo
+                                       && e.TipoSujeto == TipoSujetoExcepcion.Socio
+                                       && e.SocioCuil != null
+                                       && e.SocioCuil.Trim() == _cuilLegacy);
+        }
     }
 
     private HijoItem CrearItem(Nino nino)
     {
         if (string.IsNullOrWhiteSpace(nino.Localidad))
-            nino.Localidad = string.IsNullOrWhiteSpace(_adulto.Localidad) ? "Santiago del Estero" : _adulto.Localidad;
+            nino.Localidad = "Santiago del Estero";
 
         return new HijoItem
         {
             Nino = nino,
             BarrioSel = _barrios.FirstOrDefault(b => b.Id == nino.BarrioId) ?? BuscarBarrioPorNombre(nino.Barrio)
         };
+    }
+
+    /// <summary>Indica si el niño es hijo propio del socio activo que está completando el formulario.</summary>
+    private bool EsHijoPropioSocio(Nino n)
+    {
+        if (!_tutorSocio) return false;
+        if (n.SocioCodFamiliar is > 0 && _legacyHijos.Any(h => h.CodFamiliar == n.SocioCodFamiliar.Value))
+            return true;
+        return CuilIgual(n.SocioCuil, _cuilLegacy);
+    }
+
+    private static string SoloDigitos(string? valor)
+        => string.IsNullOrWhiteSpace(valor) ? "" : new string(valor.Where(char.IsDigit).ToArray());
+
+    private static bool CuilIgual(string? a, string? b)
+    {
+        var da = SoloDigitos(a);
+        var db = SoloDigitos(b);
+        return da.Length > 0 && da == db;
     }
 
     private Nino NuevoNinoDesdeLegado(HijoDto h, string? cuilSocio = null)
@@ -1544,48 +2101,13 @@ else
         if (nino.SocioCodFamiliar is null) nino.SocioCodFamiliar = h.CodFamiliar;
     }
 
-    private void CompletarNinoDesdeAdulto(Nino nino)
-    {
-        if (string.IsNullOrWhiteSpace(nino.Localidad))
-            nino.Localidad = string.IsNullOrWhiteSpace(_adulto.Localidad) ? "Santiago del Estero" : _adulto.Localidad;
-
-        if (string.IsNullOrWhiteSpace(nino.Calle) && !string.IsNullOrWhiteSpace(_adulto.Calle))
-        {
-            nino.Calle = _adulto.Calle?.Trim();
-            nino.Numero = string.IsNullOrWhiteSpace(nino.Numero) ? _adulto.Numero?.Trim() : nino.Numero;
-            nino.Manzana = string.IsNullOrWhiteSpace(nino.Manzana) ? _adulto.Manzana?.Trim() : nino.Manzana;
-            nino.Lote = string.IsNullOrWhiteSpace(nino.Lote) ? _adulto.Lote?.Trim() : nino.Lote;
-            nino.Piso = string.IsNullOrWhiteSpace(nino.Piso) ? _adulto.Piso?.Trim() : nino.Piso;
-            nino.Dpto = string.IsNullOrWhiteSpace(nino.Dpto) ? _adulto.Dpto?.Trim() : nino.Dpto;
-            nino.Edificio = string.IsNullOrWhiteSpace(nino.Edificio) ? _adulto.Edificio?.Trim() : nino.Edificio;
-            nino.Referencia = string.IsNullOrWhiteSpace(nino.Referencia) ? _adulto.Referencia?.Trim() : nino.Referencia;
-        }
-
-        if (nino.BarrioId is null && nino.Barrio is null && _adulto.BarrioSel is not null)
-            nino.Barrio = _adulto.BarrioSel.Nombre;
-
-        var tel1 = _adulto.TelefonoPadre?.Trim();
-        var tel2 = _adulto.TelefonoMadre?.Trim();
-        if (string.IsNullOrWhiteSpace(tel1)) tel1 = _adulto.TelefonoOtro?.Trim();
-
-        if (string.IsNullOrWhiteSpace(nino.TelefonoPadre)) nino.TelefonoPadre = tel1;
-        if (string.IsNullOrWhiteSpace(nino.TelefonoMadre)) nino.TelefonoMadre = tel2;
-    }
-
     private void CompletarItemHijo(HijoItem item)
     {
-        var teniaBarrio = item.BarrioSel is not null
-                          || item.Nino.BarrioId is not null
-                          || !string.IsNullOrWhiteSpace(item.Nino.Barrio);
+        if (string.IsNullOrWhiteSpace(item.Nino.Localidad))
+            item.Nino.Localidad = "Santiago del Estero";
 
-        CompletarNinoDesdeAdulto(item.Nino);
-
-        if (!teniaBarrio && _adulto.BarrioSel is not null)
-        {
-            item.BarrioSel = _adulto.BarrioSel;
-            item.Nino.Barrio = _adulto.BarrioSel.Nombre;
-            item.Nino.BarrioId = _adulto.BarrioSel.Id;
-        }
+        item.BarrioSel ??= _barrios.FirstOrDefault(b => b.Id == item.Nino.BarrioId)
+                           ?? BuscarBarrioPorNombre(item.Nino.Barrio);
     }
 
     private async Task OnFotoAdultoAsync(InputFileChangeEventArgs e)
@@ -1661,11 +2183,289 @@ else
            && !string.IsNullOrWhiteSpace(n.Sexo)
            && EsEdadValida(n.FechaNacimiento.Value);
 
+    private void ToggleBuscarOtroNino()
+    {
+        if (ParticularesCerrados) return;
+        _modoAgregarNino = _modoAgregarNino == 1 ? 0 : 1;
+        if (_modoAgregarNino == 1)
+        {
+            _mensajeNinoAgregar = null;
+            _errorNinoAgregar = null;
+        }
+    }
+
+    private void AbrirNinoManual()
+    {
+        if (ParticularesCerrados)
+        {
+            Snackbar.Add("La inscripción a particulares está cerrada.", Severity.Warning);
+            return;
+        }
+
+        _modoAgregarNino = 0;
+        _ninoBasicoEsNuevo = true;
+        _ninoBasicoEditando = null;
+        _ninoBasicoRelacion = _tutorSocio ? "Nieto/a" : "Hijo/a";
+        _ninoBasicoError = null;
+        _ninoBasicoForm = new Nino
+        {
+            Origen = OrigenNino.Particular,
+            ParticularId = _particularId,
+            TipoDoc = "DNI",
+            NumDoc = string.IsNullOrWhiteSpace(_dniNinoAgregar) ? null : _dniNinoAgregar.Trim(),
+            Apellido = _adulto.Apellido?.Trim() ?? "",
+            Localidad = "Santiago del Estero",
+            NoSabeNadar = true,
+            Activo = true
+        };
+    }
+
+    private void AbrirIngresoNino()
+    {
+        if (ParticularesCerrados)
+        {
+            Snackbar.Add("La inscripción a particulares está cerrada.", Severity.Warning);
+            return;
+        }
+
+        _modoAgregarNino = 0;
+        _ninoBasicoEsNuevo = true;
+        _ninoBasicoEditando = null;
+        _ninoBasicoRelacion = _tutorSocio ? "Nieto/a" : "Hijo/a";
+        _ninoBasicoError = null;
+        _ninoIngresoFase = 0;
+        _ninoIngresoEsSocio = false;
+        _ninoIngresoEsVinculado = false;
+        _ninoIngresoMensaje = null;
+        _ninoIngresoDesdeBoton = true;
+        _ninoBasicoForm = new Nino
+        {
+            Origen = OrigenNino.Particular,
+            ParticularId = _particularId,
+            TipoDoc = "DNI",
+            Apellido = _adulto.Apellido?.Trim() ?? "",
+            Localidad = "Santiago del Estero",
+            NoSabeNadar = true,
+            Activo = true
+        };
+    }
+
+    private async Task BuscarNinoIngresoAsync()
+    {
+        if (_ninoBasicoForm is null) return;
+
+        var term = SoloDigitos(_ninoBasicoForm.NumDoc);
+        if (term.Length == 0)
+        {
+            _ninoBasicoError = "Ingresá el DNI del niño.";
+            return;
+        }
+
+        _ninoBasicoError = null;
+        _ninoIngresoMensaje = null;
+        _buscandoNinoAgregar = true;
+        try
+        {
+            _ninoBasicoForm.NumDoc = term;
+
+            var inicial = _hijos.FirstOrDefault(h => h.VinculadoInicial
+                && string.Equals(SoloDigitos(h.Nino.NumDoc), term, StringComparison.Ordinal));
+            if (inicial is not null)
+            {
+                _ninoBasicoEsNuevo = false;
+                _ninoBasicoEditando = inicial;
+                _ninoBasicoRelacion = inicial.Relacion;
+                _ninoIngresoEsSocio = inicial.EsSocio;
+                _ninoIngresoEsVinculado = inicial.Nino.SocioCodFamiliar is > 0;
+                _ninoIngresoMensaje = null;
+                _ninoBasicoForm = new Nino
+                {
+                    Apellido = inicial.Nino.Apellido,
+                    Nombre = inicial.Nino.Nombre,
+                    NumDoc = inicial.Nino.NumDoc,
+                    FechaNacimiento = inicial.Nino.FechaNacimiento,
+                    Sexo = inicial.Nino.Sexo,
+                    Foto = inicial.Nino.Foto
+                };
+                _ninoIngresoFase = 1;
+                return;
+            }
+
+            var agregado = _hijos.FirstOrDefault(h => !h.VinculadoInicial
+                && string.Equals(SoloDigitos(h.Nino.NumDoc), term, StringComparison.Ordinal));
+            if (agregado is not null)
+            {
+                _ninoBasicoError = "Ese niño ya está en la lista.";
+                return;
+            }
+
+            var legado = _legacyHijosEnEdad.FirstOrDefault(h => string.Equals(SoloDigitos(h.NumDoc), term, StringComparison.Ordinal));
+            if (legado is not null)
+            {
+                var existente = await Db.Ninos.AsNoTracking()
+                    .FirstOrDefaultAsync(n => n.NumDoc != null && n.NumDoc.Trim() == term);
+                _ninoBasicoEsNuevo = true;
+                _ninoBasicoEditando = null;
+                _ninoBasicoRelacion = "Hijo/a";
+                _ninoIngresoEsSocio = _tutorSocio;
+                _ninoIngresoEsVinculado = true;
+                _ninoIngresoMensaje = null;
+                _ninoBasicoForm = existente ?? NuevoNinoDesdeLegado(legado);
+                _ninoIngresoFase = 1;
+                return;
+            }
+
+            var existenteDb = await Db.Ninos.AsNoTracking()
+                .FirstOrDefaultAsync(n => n.NumDoc != null && n.NumDoc.Trim() == term);
+            if (existenteDb is not null)
+            {
+                _ninoBasicoEsNuevo = true;
+                _ninoBasicoEditando = null;
+                _ninoBasicoRelacion = _tutorSocio ? "Nieto/a" : "Hijo/a";
+                _ninoIngresoEsSocio = false;
+                _ninoIngresoEsVinculado = false;
+                _ninoIngresoMensaje = "No encontramos un niño ligado a este titular.";
+                _ninoBasicoForm = existenteDb;
+                _ninoIngresoFase = 1;
+                return;
+            }
+
+            _ninoBasicoEsNuevo = true;
+            _ninoBasicoEditando = null;
+            _ninoBasicoRelacion = _tutorSocio ? "Nieto/a" : "Hijo/a";
+            _ninoIngresoEsSocio = false;
+            _ninoIngresoEsVinculado = false;
+            _ninoIngresoMensaje = "No encontramos un niño ligado a este titular.";
+            _ninoBasicoForm = new Nino
+            {
+                Origen = OrigenNino.Particular,
+                ParticularId = _particularId,
+                TipoDoc = "DNI",
+                NumDoc = term,
+                Apellido = _adulto.Apellido?.Trim() ?? "",
+                Localidad = "Santiago del Estero",
+                NoSabeNadar = true,
+                Activo = true
+            };
+            _ninoIngresoFase = 1;
+        }
+        catch (Exception ex)
+        {
+            _ninoBasicoError = "No se pudo buscar el niño: " + ex.Message;
+        }
+        finally
+        {
+            _buscandoNinoAgregar = false;
+        }
+    }
+
+    private void AbrirEdicionNino(HijoItem h)
+    {
+        _modoAgregarNino = 0;
+        _ninoBasicoEsNuevo = false;
+        _ninoBasicoEditando = h;
+        _ninoBasicoRelacion = h.Relacion;
+        _ninoBasicoError = null;
+        _ninoIngresoFase = 1;
+        _ninoIngresoEsSocio = h.EsSocio;
+        _ninoIngresoEsVinculado = h.Nino.SocioCodFamiliar is > 0;
+        _ninoIngresoMensaje = null;
+        _ninoIngresoDesdeBoton = false;
+        _ninoBasicoForm = new Nino
+        {
+            Apellido = h.Nino.Apellido,
+            Nombre = h.Nino.Nombre,
+            NumDoc = h.Nino.NumDoc,
+            FechaNacimiento = h.Nino.FechaNacimiento,
+            Sexo = h.Nino.Sexo,
+            Foto = h.Nino.Foto
+        };
+    }
+
+    private void CancelarNinoBasico()
+    {
+        _ninoBasicoForm = null;
+        _ninoBasicoEditando = null;
+        _ninoBasicoEsNuevo = false;
+        _ninoBasicoError = null;
+        _ninoIngresoFase = 0;
+        _ninoIngresoEsSocio = false;
+        _ninoIngresoEsVinculado = false;
+        _ninoIngresoMensaje = null;
+        _ninoIngresoDesdeBoton = false;
+    }
+
+    private async Task GuardarNinoBasico()
+    {
+        if (_ninoBasicoForm is null) return;
+
+        if (!DatosBasicosOk(_ninoBasicoForm))
+        {
+            _ninoBasicoError = "Completá apellido, nombre, DNI, fecha de nacimiento y sexo, con una edad permitida.";
+            return;
+        }
+
+        _ninoBasicoError = null;
+        if (_ninoBasicoEsNuevo)
+        {
+            var relacion = _ninoIngresoEsVinculado
+                ? "Hijo/a"
+                : (string.IsNullOrWhiteSpace(_ninoBasicoRelacion)
+                    ? (_tutorSocio ? "Nieto/a" : "Hijo/a")
+                    : _ninoBasicoRelacion);
+            _hijos.Add(new HijoItem
+            {
+                Nino = _ninoBasicoForm,
+                Seleccionado = true,
+                EsSocio = _ninoIngresoEsSocio,
+                Relacion = relacion
+            });
+            _dniNinoAgregar = "";
+            _modoAgregarNino = 0;
+        }
+        else if (_ninoBasicoEditando is not null)
+        {
+            var h = _ninoBasicoEditando;
+            h.Nino.Apellido = _ninoBasicoForm.Apellido?.Trim() ?? "";
+            h.Nino.Nombre = _ninoBasicoForm.Nombre?.Trim() ?? "";
+            h.Nino.NumDoc = _ninoBasicoForm.NumDoc?.Trim();
+            h.Nino.FechaNacimiento = _ninoBasicoForm.FechaNacimiento;
+            h.Nino.Sexo = _ninoBasicoForm.Sexo;
+            h.Nino.Foto = _ninoBasicoForm.Foto;
+            h.Relacion = (h.EsSocio || h.Nino.SocioCodFamiliar is > 0)
+                ? "Hijo/a"
+                : (string.IsNullOrWhiteSpace(_ninoBasicoRelacion) ? h.Relacion : _ninoBasicoRelacion);
+            if (_ninoIngresoDesdeBoton)
+                h.Seleccionado = true;
+        }
+
+        CancelarNinoBasico();
+        await CargarInscripcionesExistentesAsync();
+    }
+
+    private async Task OnFotoNinoBasicoAsync(InputFileChangeEventArgs e)
+    {
+        if (_ninoBasicoForm is null) return;
+        var file = e.GetMultipleFiles(1).FirstOrDefault();
+        if (file is null) return;
+        if (file.Size > 10 * 1024 * 1024)
+        {
+            Snackbar.Add("La foto supera los 10 MB.", Severity.Warning);
+            return;
+        }
+
+        var foto = await ProcesarFotoAsync(file);
+        if (foto is not null) _ninoBasicoForm.Foto = foto;
+        else Snackbar.Add("No se pudo leer la imagen. Probá con una foto JPG o PNG.", Severity.Warning);
+    }
+
     private void AgregarHijo()
     {
-        var tel1 = _adulto.TelefonoPadre?.Trim();
-        var tel2 = _adulto.TelefonoMadre?.Trim();
-        if (string.IsNullOrWhiteSpace(tel1)) tel1 = _adulto.TelefonoOtro?.Trim();
+        if (ParticularesCerrados)
+        {
+            Snackbar.Add("La inscripción a particulares está cerrada.", Severity.Warning);
+            return;
+        }
 
         var nino = new Nino
         {
@@ -1674,24 +2474,19 @@ else
             TipoDoc = "DNI",
             NumDoc = string.IsNullOrWhiteSpace(_dniNinoAgregar) ? null : _dniNinoAgregar.Trim(),
             Apellido = _adulto.Apellido?.Trim() ?? "",
-            Calle = _adulto.Calle?.Trim(),
-            Numero = _adulto.Numero?.Trim(),
-            Manzana = _adulto.Manzana?.Trim(),
-            Lote = _adulto.Lote?.Trim(),
-            Piso = _adulto.Piso?.Trim(),
-            Dpto = _adulto.Dpto?.Trim(),
-            Edificio = _adulto.Edificio?.Trim(),
-            Referencia = _adulto.Referencia?.Trim(),
-            Barrio = _adulto.BarrioSel?.Nombre,
-            BarrioId = _adulto.BarrioSel?.Id,
-            Localidad = string.IsNullOrWhiteSpace(_adulto.Localidad) ? "Santiago del Estero" : _adulto.Localidad,
-            TelefonoPadre = tel1,
-            TelefonoMadre = tel2,
+            Localidad = "Santiago del Estero",
             NoSabeNadar = true,
             Activo = true
         };
 
-        _hijos.Add(new HijoItem { Nino = nino, Seleccionado = true, BarrioSel = _adulto.BarrioSel });
+        _hijos.Add(new HijoItem
+        {
+            Nino = nino,
+            Seleccionado = true,
+            EsSocio = false,
+            Relacion = _tutorSocio ? "Nieto/a" : "Hijo/a",
+            Expandido = true
+        });
         _dniNinoAgregar = "";
         _errorNinoAgregar = null;
         _mensajeNinoAgregar = null;
@@ -1713,6 +2508,226 @@ else
         return faltan;
     }
 
+    private static string NombreSeccion(int seccion) => seccion switch
+    {
+        0 => "Domicilio de retiro y transporte",
+        1 => "Teléfonos de contacto",
+        2 => "Salud",
+        _ => "Controlar y firmar"
+    };
+
+    private static string NombreCompletoNino(HijoItem h)
+        => $"{h.Nino.Nombre} {h.Nino.Apellido}".Trim();
+
+    private static string NombreHijo(HijoItem h)
+    {
+        var apellido = h.Nino.Apellido?.Trim() ?? "";
+        var nombre = h.Nino.Nombre?.Trim() ?? "";
+        if (apellido.Length == 0 && nombre.Length == 0) return "Nuevo hijo";
+        if (nombre.Length == 0) return apellido;
+        if (apellido.Length == 0) return nombre;
+        return $"{apellido}, {nombre}";
+    }
+
+    private static string TituloSeccionFicha(HijoItem h, int seccion) => seccion switch
+    {
+        0 => $"Domicilio de {NombreCompletoNino(h)}",
+        1 => $"Teléfonos de {NombreCompletoNino(h)}",
+        2 => $"Salud de {NombreCompletoNino(h)}",
+        _ => $"Controlar y firmar a {NombreCompletoNino(h)}"
+    };
+
+    private static string IconoSeccion(int seccion) => seccion switch
+    {
+        0 => Icons.Material.Filled.DirectionsBus,
+        1 => Icons.Material.Filled.Phone,
+        2 => Icons.Material.Filled.MonitorHeart,
+        _ => Icons.Material.Filled.Draw
+    };
+
+    private bool SeccionCompleta(HijoItem h, int seccion) => seccion switch
+    {
+        0 => DomicilioOk(h),
+        1 => TelefonosOk(h),
+        2 => SaludOk(h),
+        _ => FichaCompleta(h)
+    };
+
+    private static string SnapshotDomicilio(HijoItem h) => string.Join("|", new[]
+    {
+        h.Nino.Calle ?? "",
+        h.Nino.Numero ?? "",
+        h.Nino.Manzana ?? "",
+        h.Nino.Lote ?? "",
+        h.Nino.Piso ?? "",
+        h.Nino.Dpto ?? "",
+        h.Nino.Edificio ?? "",
+        h.BarrioSel?.Id.ToString() ?? "",
+        h.Nino.BarrioId?.ToString() ?? "",
+        h.Nino.Barrio ?? "",
+        h.Nino.Localidad ?? "",
+        h.Nino.Referencia ?? "",
+        h.Nino.Latitud?.ToString("R", CultureInfo.InvariantCulture) ?? "",
+        h.Nino.Longitud?.ToString("R", CultureInfo.InvariantCulture) ?? ""
+    });
+
+    private bool DomicilioConCambios
+        => _ninoFichaActivo is not null
+           && _snapshotDomicilio is not null
+           && _snapshotDomicilio != SnapshotDomicilio(_ninoFichaActivo);
+
+    private static string? UrlMapaNino(HijoItem h)
+    {
+        if (h.Nino.Latitud is null || h.Nino.Longitud is null) return null;
+        var lat = h.Nino.Latitud.Value.ToString("0.######", CultureInfo.InvariantCulture);
+        var lng = h.Nino.Longitud.Value.ToString("0.######", CultureInfo.InvariantCulture);
+        return $"https://maps.google.com/?q={lat},{lng}";
+    }
+
+    private static bool UbicacionVerificada(HijoItem h)
+        => h.Nino.Latitud is not null && h.Nino.Longitud is not null;
+
+    private int PrimeraSeccionFaltanteIndex(HijoItem h)
+    {
+        if (!DomicilioOk(h)) return 0;
+        if (!TelefonosOk(h)) return 1;
+        if (!SaludOk(h)) return 2;
+        return 3;
+    }
+
+    private void AbrirFichaNino(HijoItem h, bool irAPrimeraFaltante = false)
+    {
+        if (!h.Seleccionado) return;
+        _ninoFichaActivo = h;
+        _seccionFichaAbierta = false;
+        _snapshotDomicilio = null;
+        if (irAPrimeraFaltante)
+            AbrirSeccionFicha(h, PrimeraSeccionFaltanteIndex(h));
+    }
+
+    private void AbrirSeccionFicha(HijoItem h, int seccion)
+    {
+        if (!h.Seleccionado) return;
+        _ninoFichaActivo = h;
+        h.SeccionFicha = seccion;
+        _seccionFichaAbierta = true;
+        _snapshotDomicilio = seccion == 0 ? SnapshotDomicilio(h) : null;
+    }
+
+    private void CerrarSeccionFicha()
+    {
+        _seccionFichaAbierta = false;
+        _snapshotDomicilio = null;
+    }
+
+    private void VolverAListaNinos()
+    {
+        _ninoFichaActivo = null;
+        _seccionFichaAbierta = false;
+        _snapshotDomicilio = null;
+    }
+
+    private bool HayNinoAnterior(HijoItem h) => NinosSeleccionados.IndexOf(h) > 0;
+
+    private void IrANinoAnterior()
+    {
+        var lista = NinosSeleccionados;
+        if (_ninoFichaActivo is null) return;
+        var indice = lista.IndexOf(_ninoFichaActivo);
+        if (indice > 0)
+            AbrirFichaNino(lista[indice - 1]);
+    }
+
+    private async Task GuardarYContinuarSiguiente()
+    {
+        var lista = NinosSeleccionados;
+        if (_ninoFichaActivo is null) return;
+        var indice = lista.IndexOf(_ninoFichaActivo);
+        if (indice < 0) return;
+        var actual = _ninoFichaActivo;
+
+        if (!FichaCompleta(actual))
+        {
+            await MostrarFaltantesNinoAsync(actual);
+            return;
+        }
+
+        if (indice < lista.Count - 1)
+        {
+            var nombreActual = actual.Nino.Nombre;
+            AbrirFichaNino(lista[indice + 1]);
+            Snackbar.Add($"Datos de {nombreActual} guardados. Continuás con {_ninoFichaActivo?.Nino.Nombre}.", Severity.Success);
+            return;
+        }
+
+        var incompleto = lista.FirstOrDefault(x => !FichaCompleta(x));
+        if (incompleto is not null)
+        {
+            await MostrarFaltantesNinoAsync(incompleto);
+            return;
+        }
+
+        CerrarSeccionFicha();
+        _activeStep = 4;
+    }
+
+    private async Task MostrarFaltantesNinoAsync(HijoItem h)
+    {
+        AbrirFichaNino(h, irAPrimeraFaltante: true);
+        await MostrarAvisoAsync($"Falta completar la ficha de {h.Nino.Nombre} {h.Nino.Apellido}",
+            MensajeFaltantesNino(h), icono: IconoSeccionFaltante(h),
+            textoBoton: $"Volver a {EtiquetaSeccionFaltante(h)}");
+    }
+
+    private static string UnirLista(List<string> partes) => partes.Count switch
+    {
+        0 => "",
+        1 => partes[0],
+        _ => string.Join(", ", partes.Take(partes.Count - 1)) + " y " + partes[^1]
+    };
+
+    private string DescripcionFaltantesHijo(HijoItem h, bool incluirFirma = true)
+    {
+        var faltan = FaltantesFicha(h);
+        if (!incluirFirma)
+            faltan = faltan.Where(f => f != "Firma").ToList();
+
+        var partes = faltan.Select(f => f switch
+        {
+            "Domicilio" => "el domicilio de transporte",
+            "Teléfonos" => "el teléfono principal",
+            "Salud" => "la salud",
+            "Firma" => "la autorización y firma",
+            _ => f.ToLowerInvariant()
+        }).ToList();
+        return UnirLista(partes);
+    }
+
+    private List<string> EtiquetasFaltantesHijo(HijoItem h, bool incluirFirma = true)
+    {
+        var faltan = FaltantesFicha(h);
+        if (!incluirFirma)
+            faltan = faltan.Where(f => f != "Firma").ToList();
+
+        return faltan.Select(f => f switch
+        {
+            "Domicilio" => "Domicilio de transporte",
+            "Teléfonos" => "Teléfono principal",
+            "Salud" => "Salud",
+            "Firma" => "Autorización y firma",
+            _ => f
+        }).ToList();
+    }
+
+    private string MensajeFaltantesNino(HijoItem h, bool incluirFirma = true)
+    {
+        var faltan = EtiquetasFaltantesHijo(h, incluirFirma);
+        if (faltan.Count == 0)
+            return $"{h.Nino.Nombre} {h.Nino.Apellido} tiene la ficha completa.";
+        return $"A {h.Nino.Nombre} {h.Nino.Apellido} le falta:\n" +
+               string.Join("\n", faltan.Select(f => $"• {f}"));
+    }
+
     private string IconoFaltanteFicha()
     {
         foreach (var h in _hijos.Where(h => h.Seleccionado))
@@ -1725,7 +2740,7 @@ else
 
     private string IconoSeccionFaltante(HijoItem h)
     {
-        if (!DomicilioOk(h)) return Icons.Material.Filled.Home;
+        if (!DomicilioOk(h)) return Icons.Material.Filled.DirectionsBus;
         if (!TelefonosOk(h)) return Icons.Material.Filled.Phone;
         if (!SaludOk(h)) return Icons.Material.Filled.MonitorHeart;
         if (h.Nino.Firma is null) return Icons.Material.Filled.Draw;
@@ -1734,31 +2749,24 @@ else
 
     private string EtiquetaSeccionFaltante(HijoItem h)
     {
-        if (!DomicilioOk(h)) return "Domicilio";
-        if (!TelefonosOk(h)) return "Teléfonos";
+        if (!DomicilioOk(h)) return "Domicilio de transporte";
+        if (!TelefonosOk(h)) return "Teléfono principal";
         if (!SaludOk(h)) return "Salud";
-        if (h.Nino.Firma is null) return "Firma";
+        if (h.Nino.Firma is null) return "Controlar y firmar";
         return "";
     }
 
-    /// <summary>Expande el primer niño con ficha incompleta y abre la primera sección que falta.</summary>
+    /// <summary>Abre el primer niño con ficha incompleta en la primera sección que falta.</summary>
     private string EnfocarPrimeraFaltanteFicha()
     {
-        foreach (var h in _hijos.Where(h => h.Seleccionado))
+        foreach (var h in NinosSeleccionados)
         {
             if (FichaCompleta(h)) continue;
 
             var etiqueta = EtiquetaSeccionFaltante(h);
             if (string.IsNullOrEmpty(etiqueta)) continue;
 
-            h.Expandido = true;
-            h.SeccionFicha = etiqueta switch
-            {
-                "Domicilio" => 0,
-                "Teléfonos" => 1,
-                "Salud" => 2,
-                _ => 3
-            };
+            AbrirSeccionFicha(h, PrimeraSeccionFaltanteIndex(h));
             return etiqueta;
         }
         return "";
@@ -1769,7 +2777,7 @@ else
            && (h.BarrioSel is not null || !string.IsNullOrWhiteSpace(h.Nino.Barrio));
 
     private bool TelefonosOk(HijoItem h)
-        => !string.IsNullOrWhiteSpace(h.Nino.TelefonoPadre) || !string.IsNullOrWhiteSpace(h.Nino.TelefonoMadre);
+        => !string.IsNullOrWhiteSpace(h.Nino.TelefonoPadre);
 
     private bool SaludOk(HijoItem h)
         => !string.IsNullOrWhiteSpace(h.Nino.GrupoSanguineo)
@@ -1786,26 +2794,29 @@ else
         var faltantes = FaltantesFicha(h).Where(f => f != "Firma").ToList();
         if (faltantes.Count > 0)
         {
-            if (!DomicilioOk(h)) h.SeccionFicha = 0;
-            else if (!TelefonosOk(h)) h.SeccionFicha = 1;
-            else h.SeccionFicha = 2;
+            AbrirSeccionFicha(h, !DomicilioOk(h) ? 0 : !TelefonosOk(h) ? 1 : 2);
 
             var etiqueta = EtiquetaSeccionFaltante(h);
             await MostrarAvisoAsync("Faltan datos para firmar",
-                "Para poder firmar la ficha, primero completá:\n\n• " + string.Join("\n• ", faltantes),
+                $"Para poder firmar la autorización de {h.Nino.Nombre} {h.Nino.Apellido}, primero completá {DescripcionFaltantesHijo(h, incluirFirma: false)}.",
                 icono: IconoSeccionFaltante(h),
                 textoBoton: string.IsNullOrEmpty(etiqueta) ? "Entendido" : $"Volver a {etiqueta}");
             return;
         }
 
-        var dialog = await DialogService.ShowAsync<FirmaDialog>("Firma digital de la ficha");
+        var nombreNino = $"{h.Nino.Nombre} {h.Nino.Apellido}".Trim();
+        var tituloFirma = string.IsNullOrWhiteSpace(nombreNino)
+            ? "Firmar autorización"
+            : $"Autorización de {nombreNino}";
+        var dialog = await DialogService.ShowAsync<FirmaDialog>(tituloFirma, new DialogParameters(),
+            new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true });
         var result = await dialog.Result;
         if (result is { Canceled: false, Data: byte[] bytes })
         {
             h.Nino.Firma = bytes;
             h.Nino.FirmadoEn = DateTime.Now;
             h.Nino.FirmadoPor = NombreAdulto;
-            h.Expandido = false;
+            CerrarSeccionFicha();
         }
     }
 
@@ -1825,11 +2836,36 @@ else
     private void ToggleContingente(int id)
     {
         var c = _contingentes.FirstOrDefault(x => x.Id == id);
-        if (c?.PrecioParticular is not > 0) return;
+        if (c is null || !ContingenteHabilitado(c)) return;
         if (TodosInscriptosEn(id)) return;
 
         if (_contingentesSel.Contains(id)) _contingentesSel.Remove(id);
         else _contingentesSel.Add(id);
+    }
+
+    private bool ContingenteHabilitado(ContingenteCupo c)
+    {
+        if (_tutorSocio)
+            return c.Precio > 0 || (!ParticularesCerrados && c.PrecioParticular is > 0);
+        return !ParticularesCerrados && c.PrecioParticular is > 0;
+    }
+
+    private bool PrecioDefinidoPara(ContingenteCupo c, bool esSocio)
+        => esSocio ? c.Precio > 0 : c.PrecioParticular is > 0;
+
+    private bool PreciosOkParaSeleccionados()
+    {
+        var conts = _contingentes.Where(c => _contingentesSel.Contains(c.Id)).ToList();
+        foreach (var h in _hijos.Where(h => h.Seleccionado && !FechaFueraDeRango(h.Nino)))
+        {
+            foreach (var c in conts)
+            {
+                if (h.Inscripciones.Any(i => i.ContingenteId == c.Id)) continue;
+                if (!PrecioDefinidoPara(c, h.EsSocio))
+                    return false;
+            }
+        }
+        return true;
     }
 
     private bool TodosInscriptosEn(int contingenteId)
@@ -1871,7 +2907,20 @@ else
 
     private async Task Anterior()
     {
-        if (_activeStep > 0) _activeStep--;
+        if (_activeStep > 0)
+        {
+            _activeStep--;
+            _seccionFichaAbierta = false;
+            _snapshotDomicilio = null;
+            _adultoEditando = false;
+            _modoAgregarNino = 0;
+            _ninoBasicoForm = null;
+            _ninoBasicoEditando = null;
+            _ninoBasicoEsNuevo = false;
+            _ninoBasicoError = null;
+            if (_activeStep == 3)
+                _ninoFichaActivo = null;
+        }
         await Task.CompletedTask;
     }
 
@@ -1883,13 +2932,50 @@ else
             return;
         }
 
-        // Si el adulto completó su domicilio/teléfonos después de cargar los hijos,
-        // llevamos esos datos a las fichas que aún los tengan vacíos.
-        if (_activeStep == 0)
-            foreach (var h in _hijos)
-                CompletarItemHijo(h);
+        if (_activeStep < 4)
+        {
+            if (_activeStep == 2)
+            {
+                _ninoFichaActivo = null;
+                _seccionFichaAbierta = false;
+                _snapshotDomicilio = null;
+            }
+            _adultoEditando = false;
+            _modoAgregarNino = 0;
+            _ninoBasicoForm = null;
+            _ninoBasicoEditando = null;
+            _ninoBasicoEsNuevo = false;
+            _ninoBasicoError = null;
+            _activeStep++;
+        }
+    }
 
-        if (_activeStep < 4) _activeStep++;
+    private void OnBeforeInternalNavigation(LocationChangingContext context)
+    {
+        if (!HayDatosEnCurso || _permitirSalida)
+            return;
+
+        context.PreventNavigation();
+        _destinoSalida = context.TargetLocation;
+        _confirmarSalida = true;
+    }
+
+    private void QuedarmeEnElFormulario()
+    {
+        _confirmarSalida = false;
+        _destinoSalida = null;
+    }
+
+    private void SalirSinGuardar()
+    {
+        var destino = _destinoSalida;
+        _confirmarSalida = false;
+        _destinoSalida = null;
+        if (string.IsNullOrWhiteSpace(destino))
+            return;
+
+        _permitirSalida = true;
+        Nav.NavigateTo(destino);
     }
 
     private async Task MostrarFaltantesAsync()
@@ -1903,14 +2989,16 @@ else
                 {
                     if (!AdultoValido())
                         faltantes.Add("• Completar apellido, nombre, documento, calle, barrio y al menos un teléfono del titular.");
+                    if (ParticularesCerrados && !_tutorSocio)
+                        faltantes.Add("• La inscripción a particulares está cerrada. Solo un socio activo puede inscribir a sus hijos socios.");
                 }
                 break;
             case 1:
-                faltantes.Add("• Elegir al menos un contingente con precio particular.");
+                faltantes.Add("• Elegir al menos un contingente con precio configurado para esta inscripción.");
                 break;
             case 2:
                 if (!_hijos.Any(h => h.Seleccionado))
-                    faltantes.Add("• Marcar al menos un hijo.");
+                    faltantes.Add("• Marcar al menos un niño.");
 
                 foreach (var h in _hijos.Where(h => FechaFueraDeRango(h.Nino)))
                 {
@@ -1923,14 +3011,27 @@ else
                         faltantes.Add($"• {h.Nino.Apellido}, {h.Nino.Nombre}: completar apellido, nombre, DNI, fecha de nacimiento y sexo.");
                     else if (YaEnTodosSeleccionados(h))
                         faltantes.Add($"• {h.Nino.Apellido}, {h.Nino.Nombre}: ya está inscripto en todos los contingentes elegidos.");
+                    else
+                    {
+                        foreach (var c in _contingentes.Where(c => _contingentesSel.Contains(c.Id)))
+                        {
+                            if (h.Inscripciones.Any(i => i.ContingenteId == c.Id)) continue;
+                            if (!PrecioDefinidoPara(c, h.EsSocio))
+                            {
+                                faltantes.Add($"• {h.Nino.Apellido}, {h.Nino.Nombre}: no hay precio {(h.EsSocio ? "socio" : "particular")} configurado para {c.Nombre}.");
+                            }
+                        }
+                    }
                 }
                 break;
             case 3:
-                foreach (var h in _hijos.Where(h => h.Seleccionado))
+                foreach (var h in NinosSeleccionados)
                 {
-                    var f = FaltantesFicha(h);
-                    if (f.Count > 0) faltantes.Add($"• {h.Nino.Apellido}, {h.Nino.Nombre}: {string.Join(", ", f)}.");
+                    if (!FichaCompleta(h))
+                        faltantes.Add(MensajeFaltantesNino(h));
                 }
+                if (faltantes.Count == 0)
+                    faltantes.Add("• Completar la ficha de todos los niños.");
                 break;
         }
 
@@ -1951,33 +3052,36 @@ else
             var etiqueta = EnfocarPrimeraFaltanteFicha();
             if (!string.IsNullOrEmpty(etiqueta)) textoBoton = $"Volver a {etiqueta}";
         }
-        await MostrarAvisoAsync("Faltan datos", mensaje, icono: icono, textoBoton: textoBoton);
+        await MostrarAvisoAsync(_activeStep == 3 ? "Falta completar la ficha" : "Faltan datos",
+            mensaje, icono: icono, textoBoton: textoBoton);
     }
 
-    private decimal PrecioUnitario(ContingenteCupo c)
-        => Math.Round((c.PrecioParticular ?? 0) * (1 - DescuentoPorcentaje / 100m), 2);
-
-    private decimal TotalInscripcion
+    private decimal PrecioUnitario(ContingenteCupo c, bool esSocio)
     {
-        get
+        var basePrecio = esSocio ? c.Precio : (c.PrecioParticular ?? 0);
+        var descuento = esSocio ? DescuentoSocio : DescuentoPorcentaje;
+        return Math.Round(basePrecio * (1 - descuento / 100m), 2);
+    }
+
+    private decimal TotalPorCondicion(bool esSocio)
+    {
+        var total = 0m;
+        var conts = _contingentes.Where(c => _contingentesSel.Contains(c.Id)).ToList();
+        foreach (var h in _hijos.Where(h => h.Seleccionado && h.EsSocio == esSocio))
         {
-            var total = 0m;
-            var conts = _contingentes.Where(c => _contingentesSel.Contains(c.Id)).ToList();
-            foreach (var h in _hijos.Where(h => h.Seleccionado))
+            foreach (var c in conts)
             {
-                foreach (var c in conts)
-                {
-                    if (h.Inscripciones.Any(i => i.ContingenteId == c.Id)) continue;
-                    total += PrecioUnitario(c);
-                }
+                if (h.Inscripciones.Any(i => i.ContingenteId == c.Id)) continue;
+                total += PrecioUnitario(c, esSocio);
             }
-            return total;
         }
+        return total;
     }
 
-    private string? MotivoExcepcionParticular()
+    private decimal TotalInscripcion => TotalPorCondicion(true) + TotalPorCondicion(false);
+
+    private static string? MotivoExcepcion(ExcepcionPrecio? ex)
     {
-        var ex = _excepcionParticular;
         if (ex is null) return null;
         var nombre = ex.TipoExcepcion?.Nombre;
         if (string.IsNullOrWhiteSpace(nombre))
@@ -1997,12 +3101,6 @@ else
             .Where(e => e.Id == _evento.Id)
             .Select(e => e.AceptaParticulares)
             .FirstOrDefaultAsync();
-        if (!aceptaParticulares)
-        {
-            await MostrarAvisoAsync("Inscripción a particulares cerrada",
-                "La comisión todavía no habilitó la inscripción a particulares.");
-            return;
-        }
 
         if (!AdultoValido())
         {
@@ -2014,7 +3112,7 @@ else
         var seleccionados = _hijos.Where(h => h.Seleccionado).ToList();
         if (seleccionados.Count == 0)
         {
-            await MostrarAvisoAsync("Faltan hijos", "Seleccioná al menos un hijo.");
+            await MostrarAvisoAsync("Faltan niños", "Seleccioná al menos un niño.");
             _activeStep = 2;
             return;
         }
@@ -2022,6 +3120,22 @@ else
         {
             await MostrarAvisoAsync("Faltan contingentes", "Elegí al menos un contingente.");
             _activeStep = 1;
+            return;
+        }
+
+        var hayParticulares = seleccionados.Any(h => !h.EsSocio) || !_tutorSocio;
+        if (hayParticulares && !aceptaParticulares)
+        {
+            await MostrarAvisoAsync("Inscripción a particulares cerrada",
+                "La comisión todavía no habilitó la inscripción a particulares. Solo un socio activo puede inscribir a sus hijos socios.");
+            return;
+        }
+
+        if (!PreciosOkParaSeleccionados())
+        {
+            _activeStep = 2;
+            await MostrarAvisoAsync("Falta un precio",
+                "Alguno de los contingentes elegidos no tiene precio configurado para la condición de todos los niños seleccionados.");
             return;
         }
 
@@ -2037,15 +3151,17 @@ else
             if (!DatosBasicosOk(h.Nino))
             {
                 _activeStep = 2;
-                await MostrarAvisoAsync("Faltan datos del hijo",
-                    "Completá apellido, nombre, DNI, fecha de nacimiento, sexo y edad válida de todos los hijos seleccionados.");
+                await MostrarAvisoAsync("Faltan datos del niño",
+                    $"A {h.Nino.Nombre} {h.Nino.Apellido} le falta completar apellido, nombre, DNI, fecha de nacimiento, sexo o una edad válida.");
                 return;
             }
             if (!FichaCompleta(h))
             {
                 _activeStep = 3;
-                await MostrarAvisoAsync("Faltan datos en la ficha",
-                    $"Completá la ficha de {h.Nino.Apellido}, {h.Nino.Nombre}.");
+                AbrirFichaNino(h, irAPrimeraFaltante: true);
+                await MostrarAvisoAsync($"Falta completar la ficha de {h.Nino.Nombre} {h.Nino.Apellido}",
+                    MensajeFaltantesNino(h), icono: IconoSeccionFaltante(h),
+                    textoBoton: $"Volver a {EtiquetaSeccionFaltante(h)}");
                 return;
             }
         }
@@ -2073,13 +3189,17 @@ else
         _guardando = true;
         try
         {
-            var particular = await GuardarAdultoAsync();
-            _particularId = particular.Id;
+            Particular? particular = null;
+            if (!_tutorSocio || seleccionados.Any(h => !h.EsSocio))
+            {
+                particular = await GuardarAdultoAsync();
+                _particularId = particular.Id;
+            }
 
             var conts = _contingentes.Where(c => _contingentesSel.Contains(c.Id)).ToList();
             var creadas = new List<ColoniaVacaciones.Web.Domain.Inscripcion>();
             var omitidos = new List<string>();
-            var exc = _excepcionParticular;
+            var hijosPorNino = new Dictionary<int, HijoItem>();
 
             foreach (var h in seleccionados)
             {
@@ -2111,10 +3231,23 @@ else
                     Db.Entry(destino).CurrentValues.SetValues(h.Nino);
                 }
 
-                destino.ParticularId = particular.Id;
+                if (h.EsSocio)
+                {
+                    destino.Origen = OrigenNino.Socio;
+                    destino.SocioCuil = _cuilLegacy ?? destino.SocioCuil;
+                    if (h.Nino.SocioCodFamiliar is > 0)
+                        destino.SocioCodFamiliar = h.Nino.SocioCodFamiliar;
+                    destino.ParticularId = null;
+                }
+                else
+                {
+                    destino.ParticularId = particular?.Id ?? _particularId;
+                }
+
                 if (destino.Firma is not null)
                     destino.FirmadoPor = NombreAdulto;
                 await Db.SaveChangesAsync();
+                hijosPorNino[destino.Id] = h;
 
                 foreach (var c in conts)
                 {
@@ -2134,17 +3267,18 @@ else
                         grupoId = _gruposEdad.FirstOrDefault(g => g.Activo && edad >= g.EdadMin && edad <= g.EdadMax)?.Id;
                     }
 
-                    var precio = PrecioUnitario(c);
+                    var exc = h.EsSocio ? _excepcionSocio : _excepcionParticular;
+                    var precio = PrecioUnitario(c, h.EsSocio);
                     var inscripcion = new ColoniaVacaciones.Web.Domain.Inscripcion
                     {
                         ContingenteId = c.Id,
                         NinoId = destino.Id,
-                        EsSocio = false,
+                        EsSocio = h.EsSocio,
                         Estado = EstadoInscripcion.Pendiente,
                         EstadoPago = precio <= 0 ? EstadoPago.Pagado : EstadoPago.Pendiente,
                         EsExcepcion = exc is not null,
                         TipoExcepcionId = exc?.TipoExcepcionId,
-                        MotivoExcepcion = MotivoExcepcionParticular(),
+                        MotivoExcepcion = MotivoExcepcion(exc),
                         GrupoEdadId = grupoId,
                         PrecioFinal = precio
                     };
@@ -2157,25 +3291,34 @@ else
 
             if (creadas.Count > 0)
             {
-                var inscriptos = seleccionados
-                    .Where(h => !omitidos.Any(o => o.StartsWith($"{h.Nino.Apellido}, {h.Nino.Nombre} (")))
-                    .Select(h => $"{h.Nino.Apellido}, {h.Nino.Nombre}")
+                var inscriptos = creadas
+                    .Select(i => hijosPorNino.TryGetValue(i.NinoId, out var h) ? h : null)
+                    .Where(h => h is not null)
+                    .Select(h => $"{h!.Nino.Apellido}, {h.Nino.Nombre}")
+                    .Distinct()
                     .ToList();
+                var totalCreado = creadas.Sum(i => i.PrecioFinal ?? 0m);
 
                 _titularConfirmado = NombreAdulto;
                 _dniConfirmado = _adulto.NumDoc?.Trim();
+                _totalConfirmado = totalCreado;
                 _confirmadaDetalle = inscriptos.Count > 0
                     ? $"Inscribiste a {string.Join(", ", inscriptos)} en {ContingentesNombres}."
                     : "Se guardaron los datos de la familia.";
                 _inscripcionConfirmada = true;
 
-                var okParams = new DialogParameters { ["Dni"] = _dniConfirmado };
+                var okParams = new DialogParameters
+                {
+                    ["Dni"] = _dniConfirmado,
+                    ["Ninos"] = inscriptos,
+                    ["Total"] = totalCreado
+                };
                 await DialogService.ShowAsync<InscripcionOkDialog>("Inscripción finalizada", okParams,
-                    new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true, CloseOnEscapeKey = false });
+                    new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = false });
             }
             else
             {
-                Snackbar.Add("Los hijos seleccionados ya estaban inscriptos en los contingentes elegidos.", Severity.Warning);
+                Snackbar.Add("Los niños seleccionados ya estaban inscriptos en los contingentes elegidos.", Severity.Warning);
             }
 
             if (omitidos.Count > 0)
@@ -2239,28 +3382,6 @@ else
         return particular;
     }
 
-    private async Task NuevoBarrioAdultoAsync()
-    {
-        var dialog = await DialogService.ShowAsync<NuevoBarrioDialog>("Nuevo barrio");
-        var result = await dialog.Result;
-        if (result is { Canceled: false, Data: Barrio b })
-        {
-            if (_barrios.All(x => x.Id != b.Id)) _barrios.Add(b);
-            _adulto.BarrioSel = b;
-        }
-    }
-
-    private async Task NuevoBarrioHijoAsync(HijoItem h)
-    {
-        var dialog = await DialogService.ShowAsync<NuevoBarrioDialog>("Nuevo barrio");
-        var result = await dialog.Result;
-        if (result is { Canceled: false, Data: Barrio b })
-        {
-            if (_barrios.All(x => x.Id != b.Id)) _barrios.Add(b);
-            h.BarrioSel = b;
-        }
-    }
-
     private async Task<IEnumerable<Barrio>> BuscarBarrio(string value, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(value))
@@ -2295,6 +3416,47 @@ else
         return string.Join(" ", partes) + ", " + localidad + ", Santiago del Estero, Argentina";
     }
 
+    private string DireccionHijo(HijoItem h)
+    {
+        var partes = new[] { h.Nino.Calle, h.Nino.Numero, h.Nino.Manzana, h.Nino.Lote, h.Nino.Piso, h.Nino.Dpto, h.Nino.Edificio }
+            .Where(x => !string.IsNullOrWhiteSpace(x))
+            .Select(x => x!.Trim())
+            .ToList();
+        var barrio = h.BarrioSel?.Nombre ?? h.Nino.Barrio;
+        if (!string.IsNullOrWhiteSpace(barrio)) partes.Add(barrio.Trim());
+        var localidad = string.IsNullOrWhiteSpace(h.Nino.Localidad) ? "" : h.Nino.Localidad.Trim();
+        if (!string.IsNullOrWhiteSpace(localidad)) partes.Add(localidad);
+        return partes.Count > 0 ? string.Join(", ", partes) : "(sin domicilio)";
+    }
+
+    private string DireccionCalleHijo(HijoItem h)
+    {
+        var partes = new[] { h.Nino.Calle, h.Nino.Numero, h.Nino.Manzana, h.Nino.Lote, h.Nino.Piso, h.Nino.Dpto, h.Nino.Edificio }
+            .Where(x => !string.IsNullOrWhiteSpace(x))
+            .Select(x => x!.Trim());
+        var texto = string.Join(" ", partes);
+        return string.IsNullOrWhiteSpace(texto) ? "Sin dirección" : texto;
+    }
+
+    private string BarrioHijo(HijoItem h)
+    {
+        var barrio = (h.BarrioSel?.Nombre ?? h.Nino.Barrio ?? "").Trim();
+        return string.IsNullOrWhiteSpace(barrio) ? "Sin barrio" : barrio;
+    }
+
+    private string LocalidadHijo(HijoItem h)
+        => string.IsNullOrWhiteSpace(h.Nino.Localidad) ? "Santiago del Estero" : h.Nino.Localidad.Trim();
+
+    private string TextoContingenteHijo(HijoItem h)
+    {
+        var conts = _contingentes.Where(c => _contingentesSel.Contains(c.Id)).ToList();
+        if (conts.Count == 0) return "Sin contingente seleccionado";
+        return string.Join(" · ", conts.Select(c =>
+            h.Inscripciones.Any(i => i.ContingenteId == c.Id)
+                ? $"{c.Nombre} (ya inscripto)"
+                : c.Nombre));
+    }
+
     private string DireccionTitular()
     {
         var partes = new[] { _adulto.Calle, _adulto.Numero, _adulto.Manzana, _adulto.Lote, _adulto.Piso, _adulto.Dpto, _adulto.Edificio }
@@ -2309,9 +3471,9 @@ else
     {
         if (h.Nino.Firma is null)
         {
+            AbrirSeccionFicha(h, 3);
             await MostrarAvisoAsync("Falta la firma", "Primero tenés que firmar la ficha. Después podés descargarla.",
                 icono: Icons.Material.Filled.Draw);
-            h.SeccionFicha = 3;
             return;
         }
 
@@ -2436,6 +3598,9 @@ else
     {
         public Nino Nino { get; set; } = new();
         public bool Seleccionado { get; set; }
+        public bool EsSocio { get; set; }
+        public bool VinculadoInicial { get; set; }
+        public string Relacion { get; set; } = "Hijo/a";
         public Barrio? BarrioSel { get; set; }
         public List<InscHijo> Inscripciones { get; set; } = new();
         public int SeccionFicha { get; set; }

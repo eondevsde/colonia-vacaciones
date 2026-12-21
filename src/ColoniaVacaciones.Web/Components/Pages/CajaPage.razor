@@ -1,5 +1,5 @@
 @page "/caja"
-@attribute [Authorize(Roles = "Admin,Cargador")]
+@attribute [Authorize(Roles = "Admin,Cargador,ComisionDirectiva")]
 @using ColoniaVacaciones.Web.Services
 @using ColoniaVacaciones.Web.Domain
 @using ColoniaVacaciones.Web.Components.Pages.Dialogs
@@ -43,6 +43,9 @@ else
                 </MudText>
                 <MudText Typo="Typo.caption" Color="Color.Secondary">
                     Efectivo: @Monto(_totalEfectivo) · Transferencia: @Monto(_totalTransferencia)
+                </MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">
+                    Teórico: @Monto(_totalTeorico) · Bonificado: @Monto(_totalBonificado)
                 </MudText>
             </div>
             <MudChip T="string" Color="Color.Success" Variant="Variant.Filled">Abierta</MudChip>
@@ -97,6 +100,8 @@ else
     private decimal _total;
     private decimal _totalEfectivo;
     private decimal _totalTransferencia;
+    private decimal _totalTeorico;
+    private decimal _totalBonificado;
     private decimal _montoInicial;
     private decimal _montoFinal;
     private string? _observaciones;
@@ -119,6 +124,8 @@ else
         _total = _movimientos.Sum(m => m.Monto);
         _totalEfectivo = _movimientos.Where(m => m.FormaPago == FormaPago.Efectivo).Sum(m => m.Monto);
         _totalTransferencia = _movimientos.Where(m => m.FormaPago == FormaPago.Transferencia).Sum(m => m.Monto);
+        _totalBonificado = _movimientos.Sum(m => m.MontoBonificado);
+        _totalTeorico = _total + _totalBonificado;
         _montoFinal = _caja is null ? 0 : _caja.MontoInicial + _total;
         _cargando = false;
     }
@@ -156,6 +163,8 @@ else
             Cierre = _caja.FechaCierre ?? DateTime.Now,
             MontoInicial = _caja.MontoInicial,
             TotalMovimientos = _total,
+            TotalTeorico = _totalTeorico,
+            TotalBonificado = _totalBonificado,
             MontoFinal = _montoFinal,
             Observaciones = _observaciones,
             Movimientos = _movimientos

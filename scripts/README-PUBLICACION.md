@@ -5,13 +5,18 @@ Guía para publicar la aplicación en el servidor con el subdominio
 
 ---
 
+> **REGLA DE ORO — PRODUCCIÓN:** no publicar, migrar ni cambiar producción sin
+> preguntar al usuario al menos **2 veces** (idealmente 3) y obtener
+> confirmación explícita. Antes de confirmar, informar alcance, migraciones
+> pendientes, backup, impacto y rollback. Primero preguntar, después trabajar.
 
 > **Datos de producción (14/12/2026)**: SQL `192.168.1.240,1430` usuario `sqladmin`;
 > el publish ya trae `appsettings.json` y `appsettings.Production.json` apuntando ahí.
 > El evento 2027 se crea/verifica con `_scripts\evento-2027.sql`.
 >
-> **Estado (17/12/2026):** la producción todavía tiene la versión publicada el 14/12/2026.
-> Pendiente publicar la rama `rediseno` con las migraciones 25–28 y los cambios de UI recientes.
+> **Estado (21/12/2026):** T11 y T12 están publicadas en producción con el paquete
+> autocontenido. La base quedó con 29 migraciones. El backup de la app previa es
+> `colonia_ANTES_T11T12_20261221_1215`.
 ## 1. Preparar el paquete
 
 En la PC de desarrollo, desde la raíz del proyecto:
@@ -231,6 +236,3 @@ Uso:
   para poder publicar en Release sin licencia comercial.
 - Registrar el sitio en IIS con **AspNetCoreModuleV2** (se instala con el
   Hosting Bundle).
-
-
-

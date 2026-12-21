@@ -64,6 +64,11 @@ namespace ColoniaVacaciones.Web.Data.Migrations
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("ReflejarExcepcionesEnCaja")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("nvarchar(max)");
 
@@ -424,6 +429,76 @@ namespace ColoniaVacaciones.Web.Data.Migrations
                     b.ToTable("Eventos");
                 });
 
+            modelBuilder.Entity("ColoniaVacaciones.Web.Domain.ExcepcionEconomicaInscripcion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("FechaAutorizacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaCobro")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("FormaPago")
+                        .HasColumnType("int");
+
+                    b.Property<int>("InscripcionId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("MontoAutorizado")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("MontoBonificado")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("MontoCobrado")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Motivo")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("MovimientoCajaId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("NombreAutorizante")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal>("PrecioLista")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("TipoExcepcionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UsuarioAutorizanteId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("Vigente")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InscripcionId")
+                        .IsUnique()
+                        .HasFilter("[Vigente] = 1");
+
+                    b.HasIndex("MovimientoCajaId");
+
+                    b.HasIndex("TipoExcepcionId");
+
+                    b.ToTable("ExcepcionesEconomicasInscripcion");
+                });
+
             modelBuilder.Entity("ColoniaVacaciones.Web.Domain.ExcepcionPrecio", b =>
                 {
                     b.Property<int>("Id")
@@ -654,6 +729,11 @@ namespace ColoniaVacaciones.Web.Data.Migrations
                     b.Property<int?>("ContingenteId")
                         .HasColumnType("int");
 
+                    b.Property<bool>("EsExcepcionEconomica")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<int?>("EventoId")
                         .HasColumnType("int");
 
@@ -670,12 +750,22 @@ namespace ColoniaVacaciones.Web.Data.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<decimal>("MontoBonificado")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)")
+                        .HasDefaultValue(0m);
+
                     b.Property<string>("NinoNombre")
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("NumeroRecibo")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<decimal?>("PrecioLista")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<string>("TitularDni")
                         .HasColumnType("nvarchar(max)");
@@ -1211,6 +1301,31 @@ namespace ColoniaVacaciones.Web.Data.Migrations
                     b.Navigation("Barrio");
                 });
 
+            modelBuilder.Entity("ColoniaVacaciones.Web.Domain.ExcepcionEconomicaInscripcion", b =>
+                {
+                    b.HasOne("ColoniaVacaciones.Web.Domain.Inscripcion", "Inscripcion")
+                        .WithMany("ExcepcionesEconomicas")
+                        .HasForeignKey("InscripcionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ColoniaVacaciones.Web.Domain.MovimientoCaja", "MovimientoCaja")
+                        .WithMany()
+                        .HasForeignKey("MovimientoCajaId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("ColoniaVacaciones.Web.Domain.TipoExcepcionCatalogo", "TipoExcepcion")
+                        .WithMany()
+                        .HasForeignKey("TipoExcepcionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Inscripcion");
+
+                    b.Navigation("MovimientoCaja");
+
+                    b.Navigation("TipoExcepcion");
+                });
+
             modelBuilder.Entity("ColoniaVacaciones.Web.Domain.ExcepcionPrecio", b =>
                 {
                     b.HasOne("ColoniaVacaciones.Web.Domain.Evento", "Evento")
@@ -1434,6 +1549,11 @@ namespace ColoniaVacaciones.Web.Data.Migrations
                     b.Navigation("Contingentes");
 
                     b.Navigation("Excepciones");
+                });
+
+            modelBuilder.Entity("ColoniaVacaciones.Web.Domain.Inscripcion", b =>
+                {
+                    b.Navigation("ExcepcionesEconomicas");
                 });
 
             modelBuilder.Entity("ColoniaVacaciones.Web.Domain.Minibus", b =>

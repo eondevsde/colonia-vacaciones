@@ -85,7 +85,7 @@
         if (result.Succeeded)
         {
             Logger.LogInformation("User logged in.");
-            RedirectManager.RedirectTo(ReturnUrl);
+            await RedirigirSegunRolAsync();
         }
         else if (result.RequiresTwoFactor)
         {
@@ -102,6 +102,33 @@
         {
             errorMessage = "Usuario o contraseña incorrectos.";
         }
+    }
+
+    private async Task RedirigirSegunRolAsync()
+    {
+        var destino = ReturnUrl;
+
+        if (EsInicio(destino))
+        {
+            var usuario = await SignInManager.UserManager.FindByNameAsync(Input.Usuario);
+            if (usuario is not null
+                && await SignInManager.UserManager.IsInRoleAsync(usuario, "Cargador")
+                && !await SignInManager.UserManager.IsInRoleAsync(usuario, "Admin")
+                && !await SignInManager.UserManager.IsInRoleAsync(usuario, "ComisionDirectiva"))
+            {
+                destino = "inscripcion";
+            }
+        }
+
+        RedirectManager.RedirectTo(destino);
+    }
+
+    private static bool EsInicio(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return true;
+        if (Uri.TryCreate(url, UriKind.Absolute, out var absoluta))
+            return absoluta.AbsolutePath.Trim('/').Length == 0;
+        return url.TrimStart('~', '/').Length == 0;
     }
 
     private sealed class InputModel

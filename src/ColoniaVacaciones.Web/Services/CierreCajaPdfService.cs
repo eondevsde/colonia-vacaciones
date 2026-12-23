@@ -17,6 +17,8 @@ public class CierreCajaPdfDatos
     public decimal MontoFinal { get; set; }
     public string? Observaciones { get; set; }
     public List<MovimientoCaja> Movimientos { get; set; } = new();
+    public bool MostrarExcepcionesEconomicas =>
+        Movimientos.Any(m => m.EsExcepcionEconomica) || TotalBonificado > 0;
 }
 
 public class CierreCajaPdfService
@@ -138,10 +140,13 @@ public class CierreCajaPdfService
                     if (!string.IsNullOrWhiteSpace(d.Observaciones))
                         col.Item().PaddingTop(2).Text($"Obs.: {d.Observaciones}").FontSize(9.5f);
 
-                    col.Item().PaddingTop(4).Text("EXCEPCIONES ECONÓMICAS").Bold().FontSize(9.5f);
-                    col.Item().Text($"Dinero real: $ {d.TotalMovimientos:N0}").FontSize(9.5f);
-                    col.Item().Text($"Monto teórico: $ {d.TotalTeorico:N0}").FontSize(9.5f);
-                    col.Item().Text($"Monto bonificado: $ {d.TotalBonificado:N0}").FontSize(9.5f);
+                    if (d.MostrarExcepcionesEconomicas)
+                    {
+                        col.Item().PaddingTop(4).Text("EXCEPCIONES ECONÓMICAS").Bold().FontSize(9.5f);
+                        col.Item().Text($"Dinero real: $ {d.TotalMovimientos:N0}").FontSize(9.5f);
+                        col.Item().Text($"Monto teórico: $ {d.TotalTeorico:N0}").FontSize(9.5f);
+                        col.Item().Text($"Monto bonificado: $ {d.TotalBonificado:N0}").FontSize(9.5f);
+                    }
 
                     col.Item().PaddingTop(30, Unit.Millimetre).Height(0.5f).Background(Colors.Grey.Medium);
                     col.Item().AlignCenter().Text("Firma del cajero").FontSize(9);

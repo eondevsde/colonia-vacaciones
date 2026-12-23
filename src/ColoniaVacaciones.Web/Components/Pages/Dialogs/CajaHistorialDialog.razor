@@ -41,14 +41,17 @@
                         · @Monto(_caja.Movimientos.Where(m => m.FormaPago == FormaPago.Transferencia).Sum(m => m.Monto))
                     </span>
                 </div>
-                <div class="caja-dato">
-                    <span class="dato-label">Teórico</span>
-                    <span class="dato-valor">@Monto(_caja.Movimientos.Sum(m => m.Monto) + _caja.Movimientos.Sum(m => m.MontoBonificado))</span>
-                </div>
-                <div class="caja-dato">
-                    <span class="dato-label">Bonificado</span>
-                    <span class="dato-valor">@Monto(_caja.Movimientos.Sum(m => m.MontoBonificado))</span>
-                </div>
+                @if (MostrarExcepcionesEconomicas)
+                {
+                    <div class="caja-dato">
+                        <span class="dato-label">Teórico</span>
+                        <span class="dato-valor">@Monto(_caja.Movimientos.Sum(m => m.Monto) + _caja.Movimientos.Sum(m => m.MontoBonificado))</span>
+                    </div>
+                    <div class="caja-dato">
+                        <span class="dato-label">Bonificado</span>
+                        <span class="dato-valor">@Monto(_caja.Movimientos.Sum(m => m.MontoBonificado))</span>
+                    </div>
+                }
             </div>
 
             @if (_caja.Movimientos.Count == 0)
@@ -79,14 +82,33 @@
                         <MudTd Style="text-align:right">
                             <div class="d-flex align-center justify-end gap-1">
                                 <MudTooltip Text="Ver recibo (PDF)">
-                                    <MudIconButton Icon="@Icons.Material.Filled.Receipt" Size="Size.Small" Color="Color.Primary"
-                                                   OnClick="@(() => DescargarReciboAsync(context))" />
+                                    <MudIconButton Size="Size.Small" Color="Color.Primary" Class="pdf-badge-btn"
+                                                   aria-label="Descargar recibo en PDF"
+                                                   OnClick="@(() => DescargarReciboAsync(context))">
+                                        <PdfBadge />
+                                    </MudIconButton>
                                 </MudTooltip>
                                 @if (ComprobanteDe(context) is int compId)
                                 {
-                                    <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Info"
-                                               StartIcon="@Icons.Material.Filled.ReceiptLong"
-                                               OnClick="@(() => VerComprobanteAsync(compId))">Ver comprobante</MudButton>
+                                    @if (EsComprobanteImagen(compId))
+                                    {
+                                        <MudTooltip Text="Ver comprobante (imagen)">
+                                            <MudIconButton Icon="@Icons.Material.Filled.Image" Size="Size.Small"
+                                                           Variant="Variant.Filled" Color="Color.Info" Class="accion-icono"
+                                                           aria-label="Ver comprobante (imagen)"
+                                                           OnClick="@(() => VerComprobanteAsync(compId))" />
+                                        </MudTooltip>
+                                    }
+                                    else
+                                    {
+                                        <MudTooltip Text="Ver comprobante (PDF)">
+                                            <MudIconButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Info"
+                                                           Class="pdf-badge-btn" aria-label="Ver comprobante (PDF)"
+                                                           OnClick="@(() => VerComprobanteAsync(compId))">
+                                                <PdfBadge />
+                                            </MudIconButton>
+                                        </MudTooltip>
+                                    }
                                 }
                                 else if (context.FormaPago == FormaPago.Transferencia)
                                 {
@@ -108,8 +130,10 @@
     <DialogActions>
         @if (_caja is not null)
         {
-            <MudButton Variant="Variant.Outlined" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.PictureAsPdf"
-                       OnClick="DescargarCierreAsync">Descargar cierre</MudButton>
+            <MudButton Variant="Variant.Outlined" Color="Color.Secondary" OnClick="DescargarCierreAsync">
+                <PdfBadge />
+                <span>Descargar cierre</span>
+            </MudButton>
         }
         <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Cerrar">Cerrar</MudButton>
     </DialogActions>
@@ -122,6 +146,11 @@
     private Caja? _caja;
     private bool _cargando = true;
     private Dictionary<int, int> _comprobantePorMovimiento = new();
+    private readonly Dictionary<int, bool> _comprobantesImagen = new();
+    private bool MostrarExcepcionesEconomicas =>
+        _caja is not null &&
+        (_caja.Movimientos.Any(m => m.EsExcepcionEconomica) ||
+         _caja.Movimientos.Sum(m => m.MontoBonificado) > 0);
 
     protected override async Task OnInitializedAsync()
     {
@@ -152,6 +181,20 @@
                 if (compId is int id)
                     _comprobantePorMovimiento[m.Id] = id;
             }
+
+            var compIds = _comprobantePorMovimiento.Values.Distinct().ToList();
+            if (compIds.Count > 0)
+            {
+                var tipos = await Db.ComprobantesPago.AsNoTracking()
+                    .Where(c => compIds.Contains(c.Id))
+                    .Select(c => new { c.Id, c.ContentType })
+                    .ToListAsync();
+                foreach (var tipo in tipos)
+                {
+                    _comprobantesImagen[tipo.Id] =
+                        (tipo.ContentType ?? "").StartsWith("image/", StringComparison.OrdinalIgnoreCase);
+                }
+            }
         }
 
         _cargando = false;
@@ -159,6 +202,9 @@
 
     private int? ComprobanteDe(MovimientoCaja m)
         => _comprobantePorMovimiento.TryGetValue(m.Id, out var id) ? id : null;
+
+    private bool EsComprobanteImagen(int comprobanteId)
+        => _comprobantesImagen.TryGetValue(comprobanteId, out var esImagen) && esImagen;
 
     private async Task VerComprobanteAsync(int comprobanteId)
     {

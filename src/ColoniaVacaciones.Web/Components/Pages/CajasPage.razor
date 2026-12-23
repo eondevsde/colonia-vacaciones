@@ -50,9 +50,11 @@ else
             <MudTd DataLabel="Transferencia">@Monto(context.Movimientos.Where(m => m.FormaPago == FormaPago.Transferencia).Sum(m => m.Monto))</MudTd>
             <MudTd DataLabel="Total">@Monto(context.Movimientos.Sum(m => m.Monto))</MudTd>
             <MudTd Style="text-align:right">
-                <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary"
-                           StartIcon="@Icons.Material.Filled.Visibility"
-                           OnClick="@(() => AbrirCajaAsync(context))">Ver recibos</MudButton>
+                <MudTooltip Text="Ver recibos">
+                    <MudIconButton Icon="@Icons.Material.Filled.ReceiptLong" Size="Size.Small"
+                                   Variant="Variant.Filled" Color="Color.Primary" Class="accion-icono"
+                                   aria-label="Ver recibos" OnClick="@(() => AbrirCajaAsync(context))" />
+                </MudTooltip>
             </MudTd>
         </RowTemplate>
     </MudTable>

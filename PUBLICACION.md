@@ -21,7 +21,7 @@ publicada en IIS en **https://colonia.secsantiago.com.ar**.
 | SQL | `192.168.1.240,1430`, usuario `sqladmin`, bases `ColoniaVacaciones` + `Sindicato` |
 | Servidor | tiene **.NET 10** (sin .NET 8) → usar ZIP **autocontenido** |
 | Evento prod | 2027 con 2 contingencias (creado con `scripts/evento-2027.sql`) |
-| Versión publicada | **2026-12-21**, con T11/T12. El publish se desplegó con el paquete autocontenido |
+| Versión publicada | **2026-12-21**, con T11/T12. Tanda 13 pendiente de publicar. El publish de T11/T12 se desplegó con el paquete autocontenido |
 | Esquema | **29 migraciones aplicadas** el 2026-12-21, incluida la de T11 |
 
 ## Paquetes
@@ -73,6 +73,8 @@ El script deja en el publish:
 
 ## Pendiente
 
+- Subir manualmente el paquete de T13 `publish\publish-colonia-autocontenido.zip`
+  (generado el 2026-12-21). No hay migraciones nuevas.
 - Cambiar la contraseña de `admin` en producción.
 - Verificar el estado del servidor antes de un nuevo despliegue.
 

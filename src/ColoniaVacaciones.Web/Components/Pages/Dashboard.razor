@@ -1,5 +1,5 @@
 @page "/dashboard"
-@attribute [Authorize(Roles = "Admin,Cargador")]
+@attribute [Authorize(Roles = "Admin")]
 @using ColoniaVacaciones.Web.Domain
 @using ColoniaVacaciones.Web.Services
 @using Ins = ColoniaVacaciones.Web.Domain.Inscripcion
@@ -31,9 +31,10 @@ else
             }
         </MudSelect>
         <MudChip T="string" Color="Color.Primary" Variant="Variant.Outlined">@Sel.Count() inscriptos</MudChip>
-        <MudButton Variant="Variant.Filled" Color="Color.Secondary" StartIcon="@Icons.Material.Filled.PictureAsPdf"
+        <MudButton Variant="Variant.Filled" Color="Color.Secondary"
                    OnClick="ExportarPdfAsync" Disabled="_exportando">
-            @(_exportando ? "Generando..." : "Exportar PDF")
+            <PdfBadge />
+            <span>@(_exportando ? "Generando..." : "Exportar PDF")</span>
         </MudButton>
     </div>
 

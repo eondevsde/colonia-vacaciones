@@ -960,8 +960,9 @@ else
                                     {
                                         <MudAlert Severity="Severity.Warning" Dense="true">Todavía no está firmada la autorización de este niño.</MudAlert>
                                     }
-                                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PictureAsPdf" OnClick="@(() => DescargarPdfAsync(h))">
-                                        Descargar ficha
+                                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="@(() => DescargarPdfAsync(h))">
+                                        <PdfBadge />
+                                        <span>Descargar ficha</span>
                                     </MudButton>
                                 </div>
                             }

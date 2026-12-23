@@ -44,9 +44,12 @@ else
                 <MudText Typo="Typo.caption" Color="Color.Secondary">
                     Efectivo: @Monto(_totalEfectivo) · Transferencia: @Monto(_totalTransferencia)
                 </MudText>
-                <MudText Typo="Typo.caption" Color="Color.Secondary">
-                    Teórico: @Monto(_totalTeorico) · Bonificado: @Monto(_totalBonificado)
-                </MudText>
+                @if (MostrarExcepcionesEconomicas)
+                {
+                    <MudText Typo="Typo.caption" Color="Color.Secondary">
+                        Teórico: @Monto(_totalTeorico) · Bonificado: @Monto(_totalBonificado)
+                    </MudText>
+                }
             </div>
             <MudChip T="string" Color="Color.Success" Variant="Variant.Filled">Abierta</MudChip>
         </div>
@@ -77,8 +80,13 @@ else
             </MudTd>
             <MudTd DataLabel="Monto">@Monto(context.Monto)</MudTd>
             <MudTd Style="text-align:right">
-                <MudIconButton Icon="@Icons.Material.Filled.Receipt" Size="Size.Small" Color="Color.Primary"
-                               OnClick="@(() => DescargarReciboAsync(context))" />
+                <MudTooltip Text="Descargar recibo (PDF)">
+                    <MudIconButton Size="Size.Small" Color="Color.Primary" Class="pdf-badge-btn"
+                                   aria-label="Descargar recibo en PDF"
+                                   OnClick="@(() => DescargarReciboAsync(context))">
+                        <PdfBadge />
+                    </MudIconButton>
+                </MudTooltip>
             </MudTd>
         </RowTemplate>
     </MudTable>
@@ -102,6 +110,8 @@ else
     private decimal _totalTransferencia;
     private decimal _totalTeorico;
     private decimal _totalBonificado;
+    private bool MostrarExcepcionesEconomicas =>
+        _movimientos.Any(m => m.EsExcepcionEconomica) || _totalBonificado > 0;
     private decimal _montoInicial;
     private decimal _montoFinal;
     private string? _observaciones;

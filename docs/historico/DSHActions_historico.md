@@ -1,7 +1,7 @@
-# Histórico de tandas cerradas (Tandas 1 a 11)
+# Histórico de tandas cerradas (Tandas 1 a 12)
 
-> Archivo histórico. Conserva las tandas 1 a 11 con su detalle original.
-> La Tanda 12 y las siguientes se mantienen en `DSHActions.md` hasta ser archivadas.
+> Archivo histórico. Conserva las tandas 1 a 12 con su detalle original.
+> La Tanda 13 y las siguientes se mantienen en `DSHActions.md` hasta ser archivadas.
 > Nota de despliegue: la migración de T11 se aplicó en producción el 2026-12-21 y T11/T12 se publicaron ese mismo día; ver `HistorialCambios.md`.
 
 ## Tanda 1 — Rediseño del flujo público de inscripción
@@ -1774,6 +1774,105 @@ producción.
 - **Warnings:** 14 advertencias NU1902/NU1903 de SixLabors.ImageSharp 2.1.9; sin advertencias de código.
 - **Pruebas:** Se creó el usuario `comision11` con rol `ComisionDirectiva` y `ReflejarExcepcionesEnCaja = true` por defecto; Admin desactivó y reactivó el reflejo, agregó/quitó el rol a un usuario existente, editó y eliminó al usuario. `Cargador` recibió AccessDenied en `/excepciones-economicas`; `ComisionDirectiva` accedió a excepciones y a su caja, pero recibió AccessDenied en `/usuarios` y `/dashboard`. Se autorizaron `$0` para el socio RIGOURD (inscripción 2037), montos intermedios para particulares MAGALI (3060: 150.000, modificado a 120.000; 3052: 180.000) y GABRIEL (3068: 190.000 pendiente); se rechazaron monto negativo, monto superior al máximo y motivo vacío. Se probó la modificación antes del cobro conservando dos registros y una sola excepción vigente, y el rechazo por servidor de una modificación sobre inscripción pagada (inscripción 3069) con el mensaje exacto. Las inscripciones particulares conservaron `EsSocio = false`. Con reflejo habilitado, el cobro generó el movimiento REC-001031 en la caja de `comision11` por $120.000 (teórico $200.000, bonificado $80.000); con reflejo deshabilitado, el cobro de $180.000 no generó movimiento de caja pero quedó en excepciones e informes; `$0` no generó movimiento. Dashboard y PDF mostraron teórico $6.300.000, cobrado real $5.100.000, bonificado $210.000 y 4 excepciones, respetando el filtro de contingente; el cierre de caja mostró dinero real $120.000, teórico $200.000 y bonificado $80.000 sin sumar la bonificación. Se revisaron 320, 360, 390 y 414 px sin scroll horizontal, el diálogo a 320 px, la confirmación de `$0` y de bonificación alta, y el flujo de cobro general bloqueando una inscripción con excepción vigente. Las pruebas de datos se ejecutaron en una base temporal `ColoniaVacaciones_T11` que luego se eliminó.
 - **Observaciones:** El rol `ComisionDirectiva` queda sembrado al iniciar; no se dejó un usuario semilla de ese rol. La base de desarrollo conserva la migración aplicada y el rol, sin los datos de prueba. No se modificó el flujo público ni producción. EF emite una advertencia de runtime por savepoints deshabilitados al usar transacción con MARS; el servicio de excepción hace rollback explícito ante error. Permanecen como tareas de despliegue pendientes la aplicación de la migración en producción y el publish del nuevo paquete.
+- **Fecha:** 2026-12-21.
+
+---
+
+# Tanda 12 — Validar caja abierta al cobrar una excepción
+
+## Estado
+
+Completada.
+
+## Prompt para DeepSeek Harness
+
+Corregir la rama de cobro de excepciones económicas de `ComisionDirectiva`.
+Actualmente, cuando la excepción está configurada para reflejarse en caja, el
+flujo permite continuar aunque el usuario no tenga una caja abierta. Debe
+validarse la caja antes de confirmar o registrar el movimiento.
+
+## Regla funcional
+
+Para una excepción con monto autorizado mayor que `$0`:
+
+- Si el usuario tiene `ReflejarExcepcionesEnCaja = true`, consultar la caja
+  abierta del usuario autenticado antes de confirmar el cobro.
+- Si no tiene una caja abierta, bloquear el cobro y mostrar:
+  `Abrí tu caja antes de registrar una excepción.`
+- No guardar la excepción como cobrada.
+- No marcar la inscripción como pagada.
+- No crear movimiento ni número de recibo.
+- No mostrar confirmación de cobro exitoso.
+- Permitir volver para abrir la caja desde el menú `Caja`.
+
+La validación debe ejecutarse en la rama real que registra el cobro,
+inmediatamente antes de persistir, no solo al renderizar un botón. Debe usar el
+usuario autenticado actual y su propia caja; nunca una caja recibida desde la
+interfaz.
+
+## Excepciones a la validación
+
+- Un monto `$0` no necesita caja abierta: puede marcarse como exonerado/pagado,
+  sin movimiento financiero.
+- Si `ReflejarExcepcionesEnCaja = false`, no exigir caja general; conservar la
+  excepción, el monto cobrado, la auditoría y el estado de pago según el flujo
+  vigente sin crear movimiento en caja general.
+
+## Consistencia
+
+- Validar autorización, usuario, configuración y caja antes de persistir.
+- Si falla el guardado, no mostrar éxito ni dejar la inscripción pagada.
+- Evitar doble cobro ante doble clic.
+- Mantener consistentes excepción, estado de pago y movimiento de caja.
+
+## Archivos a revisar
+
+Modificar solo el circuito relacionado y verificar rutas actuales:
+
+- `src/ColoniaVacaciones.Web/Components/Pages/ExcepcionesEconomicas.razor`
+- `src/ColoniaVacaciones.Web/Components/Pages/Dialogs/ExcepcionEconomicaDialog.razor`
+- `src/ColoniaVacaciones.Web/Services/ExcepcionEconomicaService.cs`
+- `src/ColoniaVacaciones.Web/Services/CajaService.cs`
+- `src/ColoniaVacaciones.Web/Components/Pages/CajaPage.razor`, solo si es
+  necesario para mostrar el estado de caja.
+
+No modificar precios, roles, migraciones existentes, flujo público ni
+configuración de producción.
+
+## Casos de prueba obligatorios
+
+- Monto `$100`, reflejo habilitado y caja abierta: registra movimiento, marca
+  pago y genera recibo.
+- Monto `$100`, reflejo habilitado y sin caja abierta: bloquea, muestra el
+  mensaje, no registra movimiento y no marca pago.
+- Monto `$0`, reflejo habilitado y sin caja abierta: permite exonerar sin
+  movimiento.
+- Monto `$100`, reflejo deshabilitado y sin caja abierta: conserva registro y
+  cobro sin movimiento en caja general.
+- Intento de usar otra caja: solo se acepta la caja propia abierta.
+- Doble clic en confirmar: como máximo un movimiento.
+- Revisar 320, 360, 390 y 414 px.
+- Ejecutar `dotnet build -c Debug`.
+
+## Criterios de aceptación
+
+- [x] La rama de excepción consulta la caja abierta antes de cobrar.
+- [x] Sin caja abierta, el cobro reflejado se bloquea sin cambios parciales.
+- [x] El mensaje indica que debe abrir la caja.
+- [x] `$0` no exige caja abierta.
+- [x] La configuración sin reflejo no exige caja general.
+- [x] No se generan recibos ni movimientos cuando falta caja.
+- [x] No se marca pagada la inscripción cuando el cobro se bloquea.
+- [x] `dotnet build -c Debug` termina con 0 errores.
+
+## Resumen de ejecución de la Tanda 12
+
+- **Estado:** Completada.
+- **Resultado de compilación:** `dotnet build -c Debug` finalizó con 0 errores; 14 advertencias NU1902/NU1903 de SixLabors.ImageSharp 2.1.9.
+- **Archivos modificados:** `src/ColoniaVacaciones.Web/Services/ExcepcionEconomicaService.cs`, `src/ColoniaVacaciones.Web/Components/Pages/ExcepcionesEconomicas.razor`, `DSHActions.md`.
+- **Warnings:** 14 advertencias NU1902/NU1903 de SixLabors.ImageSharp 2.1.9; sin advertencias de código.
+- **Pruebas:** Se validó el circuito usando una base temporal `ColoniaVacaciones_T12` (copia de desarrollo) con un usuario `ComisionDirectiva` sin caja abierta y con la caja de `admin` abierta como distractor. Para `$100` con reflejo habilitado y sin caja propia, el cobro se bloqueó con el mensaje exacto `Abrí tu caja antes de registrar una excepción.`, sin modal de pago, sin movimiento, sin recibo y sin marcar la inscripción pagada (inscripción 3060). Con `$0` y sin caja, la inscripción 2037 se marcó pagada/exonerada sin movimiento. Con reflejo deshabilitado y sin caja, la inscripción 3068 se cobró y quedó registrada en la excepción sin movimiento de caja. Con reflejo habilitado y caja propia abierta, la inscripción 3069 generó el movimiento REC-001031 en la caja de `comision12`; la caja de `admin` permaneció con total $0. Un doble clic en `Cobrar excepción` y otro en la confirmación produjo un único movimiento REC-001032 para la inscripción 3056. Se revisó la página a 320, 360, 390 y 414 px sin scroll horizontal. Las pruebas de datos se ejecutaron en la base temporal, que luego se eliminó.
+- **Observaciones:** La validación de caja se hace en la rama de servicio antes de iniciar la transacción, usando el usuario autenticado actual y consultando su propia caja; la página también hace una verificación previa con el usuario refrescado desde Identity. Se agregó un bloqueo por inscripción para evitar cobros concurrentes y se mantuvo el bloqueo existente por estado pagado. No se modificaron migraciones, precios, roles, flujo público ni configuración de producción; la app de desarrollo quedó en `http://localhost:5032`.
 - **Fecha:** 2026-12-21.
 
 ---

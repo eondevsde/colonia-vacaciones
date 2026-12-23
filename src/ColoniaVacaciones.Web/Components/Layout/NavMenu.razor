@@ -1,5 +1,9 @@
 <MudNavMenu>
-    <MudNavLink Href="" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">Inicio</MudNavLink>
+    <AuthorizeView Roles="Admin,ComisionDirectiva">
+        <Authorized>
+            <MudNavLink Href="" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">Inicio</MudNavLink>
+        </Authorized>
+    </AuthorizeView>
 
     <AuthorizeView Roles="Admin">
         <Authorized>
@@ -7,39 +11,23 @@
         </Authorized>
     </AuthorizeView>
 
-    <AuthorizeView Roles="Admin,Cargador">
+    <AuthorizeView Roles="Admin">
         <Authorized>
             <MudNavLink Href="dashboard" Icon="@Icons.Material.Filled.Insights">Dashboard</MudNavLink>
         </Authorized>
     </AuthorizeView>
 
-    <MudNavGroup Title="Catálogos" Icon="@Icons.Material.Filled.Folder" Expanded="true">
-        <AuthorizeView Roles="Admin,Cargador">
-            <Authorized>
+    <AuthorizeView Roles="Admin">
+        <Authorized>
+            <MudNavGroup Title="Catálogos" Icon="@Icons.Material.Filled.Folder" Expanded="true">
                 <MudNavLink Href="catalogos/particulares" Icon="@Icons.Material.Filled.Groups">Particulares</MudNavLink>
-            </Authorized>
-        </AuthorizeView>
-        <AuthorizeView Roles="Admin,Cargador">
-            <Authorized>
                 <MudNavLink Href="catalogos/enfermedades" Icon="@Icons.Material.Filled.MedicalServices">Enfermedades</MudNavLink>
-            </Authorized>
-        </AuthorizeView>
-        <AuthorizeView Roles="Admin,Cargador">
-            <Authorized>
                 <MudNavLink Href="catalogos/barrios" Icon="@Icons.Material.Filled.LocationCity">Barrios</MudNavLink>
-            </Authorized>
-        </AuthorizeView>
-        <AuthorizeView Roles="Admin">
-            <Authorized>
                 <MudNavLink Href="catalogos/minibuses" Icon="@Icons.Material.Filled.DirectionsBus">Minibuses</MudNavLink>
-            </Authorized>
-        </AuthorizeView>
-        <AuthorizeView Roles="Admin">
-            <Authorized>
                 <MudNavLink Href="catalogos/personal" Icon="@Icons.Material.Filled.Badge">Choferes / Ayudantes</MudNavLink>
-            </Authorized>
-        </AuthorizeView>
-    </MudNavGroup>
+            </MudNavGroup>
+        </Authorized>
+    </AuthorizeView>
 
     <AuthorizeView Roles="Admin,Cargador">
         <Authorized>
@@ -83,7 +71,7 @@
         </Authorized>
     </AuthorizeView>
 
-    <AuthorizeView Roles="Admin,Cargador">
+    <AuthorizeView Roles="Admin">
         <Authorized>
             <MudNavLink Href="reportes" Icon="@Icons.Material.Filled.Assessment">Reportes</MudNavLink>
         </Authorized>

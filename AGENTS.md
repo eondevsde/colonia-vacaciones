@@ -1,6 +1,6 @@
 # AGENTS.md — Guía operativa breve
 
-> Contexto mínimo para agentes. Última actualización: **2026-12-21**, cierre T12.
+> Contexto mínimo para agentes. Última actualización: **2026-12-21**, cierre T13.
 > La tarea vigente y el detalle de ejecución están en `DSHActions.md`.
 > Leer los demás documentos solo cuando haga falta; no duplicar contexto aquí.
 
@@ -32,20 +32,20 @@
 
 ## Estado rápido
 
-- Tandas **1 a 12** ejecutadas. Última: Tanda 12.
+- Tandas **1 a 13** ejecutadas. Última: Tanda 13.
 - App de desarrollo: `http://localhost:5032`.
 - Build: `dotnet build -c Debug` → **0 errores**, 14 warnings NU1902/NU1903 de ImageSharp 2.1.9.
-- T11/T12 **publicadas en producción** el 2026-12-21. Último publish: T11/T12.
-- Migración T11 `20261221125443_AddExcepcionEconomicaInscripcion` aplicada en desarrollo y producción el 2026-12-21. T12 no agregó migración. El rol `ComisionDirectiva` ya está sembrado en producción.
-- Pruebas T11/T12 realizadas sobre bases temporales, ya eliminadas.
-- `ContextoProyecto.md` e `HistorialCambios.md` actualizados al cierre de T12.
+- T11/T12 **publicadas en producción** el 2026-12-21. Tanda 13 implementada y probada, con paquete `publish\publish-colonia-autocontenido.zip` generado, **pendiente de subir manualmente**. Último publish desplegado: T11/T12.
+- Migración T11 `20261221125443_AddExcepcionEconomicaInscripcion` aplicada en desarrollo y producción el 2026-12-21. T12/T13 no agregaron migración. El rol `ComisionDirectiva` ya está sembrado en producción.
+- Pruebas T11/T12/T13 realizadas sobre bases temporales, ya eliminadas.
+- `ContextoProyecto.md` e `HistorialCambios.md` actualizados al cierre de T13.
 
 ## Dónde buscar
 
 | Tema | Archivo |
 |---|---|
 | Tanda vigente/última y próxima | `DSHActions.md` |
-| Tandas 1 a 11 (detalle archivado) | `docs/historico/DSHActions_historico.md` |
+| Tandas 1 a 12 (detalle archivado) | `docs/historico/DSHActions_historico.md` |
 | Arquitectura, módulos, reglas y estado | `ContextoProyecto.md` |
 | Historial de tandas y decisiones | `HistorialCambios.md` |
 | Publicación en producción | `PUBLICACION.md`, `scripts/publicar.ps1` |
@@ -57,7 +57,7 @@
 ## Roles y usuarios
 
 - **Admin:** todo; usuarios, roles, catálogos, configuración, dashboard, cajas y excepciones.
-- **Cargador:** dashboard, inscripción, cobro general y caja; no excepciones económicas.
+- **Cargador:** inscripción, cobro general, caja e historial de cajas; sin Inicio, Dashboard, catálogos, reportes ni excepciones económicas.
 - **ComisionDirectiva:** excepciones económicas y su propia caja; sin Dashboard, Usuarios, catálogos administrativos ni historial general de cajas.
 - `ApplicationUser.ReflejarExcepcionesEnCaja` (default `true`): solo Admin lo cambia. Al quitar el rol ComisionDirectiva queda desactivado.
 - Login por **usuario**, no por email.
@@ -77,7 +77,7 @@
   - Reflejo deshabilitado: no exige caja general y no crea movimiento.
   - La bonificación nunca se suma al dinero real. El movimiento guarda `Monto` real, `MontoBonificado` y `PrecioLista`.
   - Doble cobro protegido en UI y servicio.
-- Caja: movimientos y cierre en PDF térmico de 72 mm; el cierre reserva 30 mm antes de la firma e incluye sección de excepciones.
+- Caja: movimientos y cierre en PDF térmico de 72 mm; el cierre reserva 30 mm antes de la firma e incluye la sección de excepciones solo si la caja tiene movimientos de excepción (o bonificación).
 - Dashboard/PDF: total teórico, cobrado real, bonificado, autorizado, pendiente y cantidad/detalle de excepciones.
 
 ## Comandos
@@ -106,7 +106,7 @@ dotnet run --no-launch-profile --no-build --urls "http://0.0.0.0:5032"
 
 - ImageSharp 2.1.9: 14 avisos NU1902/NU1903; no bloquean la compilación.
 - EF + MARS: advertencia de savepoints deshabilitados; el servicio de excepciones hace rollback explícito.
-- Producción actualizada a T11/T12; verificar versión y estado antes de publicar.
+- Producción con T11/T12; Tanda 13 pendiente de publicación. Verificar estado antes de publicar.
 - No asumir que los datos de la base de desarrollo son descartables.
 
 ## Eficiencia de contexto

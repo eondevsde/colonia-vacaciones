@@ -4,81 +4,171 @@
 
 <MudDialog>
     <TitleContent>
-        <MudText Typo="Typo.h6">@(EsModificacion ? "Modificar excepción económica" : "Autorizar excepción económica")</MudText>
+        <div class="excepcion-dialogo-titulo">
+            <MudIcon Icon="@(_guardada is not null ? Icons.Material.Filled.CheckCircle : Icons.Material.Filled.PriceChange)"
+                     Color="@(_guardada is not null ? Color.Success : Color.Primary)" Size="Size.Medium" />
+            <div>
+                <MudText Typo="Typo.h6">@TituloDialogo</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">@SubtituloDialogo</MudText>
+            </div>
+        </div>
     </TitleContent>
     <DialogContent>
+        <div class="excepcion-hero">
+            <div class="excepcion-personas">
+                <div class="excepcion-persona">
+                    <div class="excepcion-foto-contenedor">
+                        @if (!string.IsNullOrWhiteSpace(NinoFoto))
+                        {
+                            <img src="@NinoFoto" alt="" class="excepcion-foto"
+                                 onerror="this.style.display='none';var f=this.nextElementSibling;if(f){f.style.display='flex';}" />
+                            <div class="excepcion-foto-fallback" style="display:none;">
+                                <MudIcon Icon="@Icons.Material.Outlined.Person" Size="Size.Large" />
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="excepcion-foto-fallback">
+                                <MudIcon Icon="@Icons.Material.Outlined.Person" Size="Size.Large" />
+                            </div>
+                        }
+                    </div>
+                    <div style="min-width:0;">
+                        <div class="excepcion-hero-label">Niño</div>
+                        <div class="excepcion-hero-nombre">@NinoNombre</div>
+                        <div class="excepcion-hero-meta">@DniTexto(NinoDni)</div>
+                    </div>
+                </div>
+                <div class="excepcion-separador-personas"></div>
+                <div class="excepcion-persona">
+                    <div class="excepcion-foto-contenedor">
+                        @if (!string.IsNullOrWhiteSpace(TitularFoto))
+                        {
+                            <img src="@TitularFoto" alt="" class="excepcion-foto"
+                                 onerror="this.style.display='none';var f=this.nextElementSibling;if(f){f.style.display='flex';}" />
+                            <div class="excepcion-foto-fallback" style="display:none;">
+                                <MudIcon Icon="@Icons.Material.Outlined.Person" Size="Size.Large" />
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="excepcion-foto-fallback">
+                                <MudIcon Icon="@Icons.Material.Outlined.Person" Size="Size.Large" />
+                            </div>
+                        }
+                    </div>
+                    <div style="min-width:0;">
+                        <div class="excepcion-hero-label">Titular</div>
+                        <div class="excepcion-hero-nombre">@TitularNombre</div>
+                        <div class="excepcion-hero-meta">@DniTexto(TitularDni)</div>
+                    </div>
+                </div>
+            </div>
+            <div class="excepcion-identidad-meta">
+                <span class="excepcion-pill">@Condicion</span>
+                <span class="excepcion-pill">@ContingenteNombre</span>
+                @if (!string.IsNullOrWhiteSpace(TitularNroSocio))
+                {
+                    <span class="excepcion-pill">Socio N° @TitularNroSocio</span>
+                }
+            </div>
+        </div>
+
         @if (_guardada is not null)
         {
-            <MudAlert Severity="Severity.Success" Class="mb-3">
-                Excepción guardada correctamente.
-            </MudAlert>
-            <div class="excepcion-dialogo-datos">
-                <div><span>Precio original</span><strong>@Monto(_guardada.PrecioLista)</strong></div>
-                <div><span>Monto autorizado</span><strong>@Monto(_guardada.MontoAutorizado)</strong></div>
-                <div><span>Bonificación</span><strong>@Monto(_guardada.MontoBonificado)</strong></div>
+            <div class="excepcion-exito" role="status">
+                <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" Size="Size.Large" />
+                <div>
+                    <div class="excepcion-exito-titulo">Excepción guardada</div>
+                    <div class="excepcion-exito-texto">La inscripción ya tiene el monto autorizado.</div>
+                </div>
             </div>
+
+            <div class="excepcion-montos">
+                <div class="excepcion-monto-card">
+                    <span>Precio original</span>
+                    <strong>@Monto(_guardada.PrecioLista)</strong>
+                </div>
+                <div class="excepcion-monto-card destacado">
+                    <span>Monto autorizado</span>
+                    <strong>@Monto(_guardada.MontoAutorizado)</strong>
+                </div>
+                <div class="excepcion-monto-card bonificado">
+                    <span>Bonificación</span>
+                    <strong>@Monto(_guardada.MontoBonificado)</strong>
+                </div>
+            </div>
+
             <MudText Typo="Typo.body2" Class="mt-3">
                 Autorizó @_guardada.NombreAutorizante · @_guardada.FechaAutorizacion.ToString("dd/MM/yyyy HH:mm")
             </MudText>
         }
+        else if (_confirmando)
+        {
+            <MudAlert Severity="Severity.Warning" Icon="@Icons.Material.Filled.WarningAmber" Class="mb-3">
+                <div style="font-weight:800;">@TituloConfirmacion</div>
+                <div>@TextoConfirmacion</div>
+            </MudAlert>
+            <div class="excepcion-montos">
+                <div class="excepcion-monto-card">
+                    <span>Precio máximo</span>
+                    <strong>@Monto(PrecioMaximo)</strong>
+                </div>
+                <div class="excepcion-monto-card destacado">
+                    <span>Nuevo monto</span>
+                    <strong>@Monto(_monto)</strong>
+                </div>
+                <div class="excepcion-monto-card bonificado">
+                    <span>Bonificación</span>
+                    <strong>@Monto(Bonificacion)</strong>
+                </div>
+            </div>
+        }
         else
         {
-            <div class="excepcion-dialogo-datos mb-3">
-                <div><span>Niño</span><strong>@NinoNombre</strong></div>
-                <div><span>Titular</span><strong>@TitularNombre</strong></div>
-                <div><span>Condición</span><strong>@Condicion</strong></div>
-                <div><span>Contingente</span><strong>@ContingenteNombre</strong></div>
+            @if (_error is not null)
+            {
+                <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3">@_error</MudAlert>
+            }
+
+            <div class="excepcion-montos">
+                <div class="excepcion-monto-card">
+                    <span>Precio máximo</span>
+                    <strong>@Monto(PrecioMaximo)</strong>
+                </div>
+                <div class="excepcion-monto-card">
+                    <span>Monto actual</span>
+                    <strong>@Monto(MontoActual)</strong>
+                </div>
+                <div class="excepcion-monto-card bonificado">
+                    <span>Bonificación</span>
+                    <strong>@Monto(Bonificacion)</strong>
+                </div>
             </div>
 
-            @if (_confirmando)
+            <MudNumericField @bind-Value="_monto" Label="Nuevo monto autorizado" Variant="Variant.Outlined" Margin="Margin.Dense"
+                             Adornment="Adornment.Start" AdornmentText="$" Format="N0" HideSpinButtons="true" />
+            @if (Bonificacion > 0)
             {
-                <MudAlert Severity="Severity.Warning" Class="mb-3">
-                    <div style="font-weight:800;">@TituloConfirmacion</div>
-                    <div>@TextoConfirmacion</div>
-                </MudAlert>
-                <div class="excepcion-resumen-importes">
-                    <div><span>Precio máximo</span><strong>@Monto(PrecioMaximo)</strong></div>
-                    <div><span>Nuevo monto</span><strong>@Monto(_monto)</strong></div>
-                    <div><span>Bonificación</span><strong>@Monto(Bonificacion)</strong></div>
-                </div>
-            }
-            else
-            {
-                @if (_error is not null)
-                {
-                    <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3">@_error</MudAlert>
-                }
-
-                <div class="excepcion-resumen-importes mb-3">
-                    <div><span>Precio máximo</span><strong>@Monto(PrecioMaximo)</strong></div>
-                    <div><span>Monto actual</span><strong>@Monto(MontoActual)</strong></div>
-                    <div><span>Bonificación</span><strong>@Monto(Bonificacion)</strong></div>
-                </div>
-
-                <MudNumericField @bind-Value="_monto" Label="Nuevo monto autorizado" Variant="Variant.Outlined" Margin="Margin.Dense"
-                                 Adornment="Adornment.Start" AdornmentText="$" Format="N0" HideSpinButtons="true" />
-                @if (Bonificacion > 0)
-                {
-                    <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mb-2">
-                        Bonificación: @Monto(Bonificacion) (precio máximo menos nuevo monto).
-                    </MudText>
-                }
-
-                <MudSelect T="int?" @bind-Value="_tipoExcepcionId" Label="Tipo de excepción" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true">
-                    <MudSelectItem T="int?" Value="null">Sin clasificar</MudSelectItem>
-                    @foreach (var tipo in TiposExcepcion)
-                    {
-                        <MudSelectItem T="int?" Value="@tipo.Id">@tipo.Nombre</MudSelectItem>
-                    }
-                </MudSelect>
-
-                <MudTextField @bind-Value="_motivo" Label="Motivo" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2"
-                              Required="true" Placeholder="Ej. Coparticipación, beca, convenio..." />
-
-                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-2">
-                    Autoriza: @UsuarioNombre · @_fecha.ToString("dd/MM/yyyy HH:mm")
+                <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mb-2">
+                    Bonificación: @Monto(Bonificacion) (precio máximo menos nuevo monto).
                 </MudText>
             }
+
+            <MudSelect T="int?" @bind-Value="_tipoExcepcionId" Label="Tipo de excepción" Variant="Variant.Outlined" Margin="Margin.Dense" Clearable="true">
+                <MudSelectItem T="int?" Value="null">Sin clasificar</MudSelectItem>
+                @foreach (var tipo in TiposExcepcion)
+                {
+                    <MudSelectItem T="int?" Value="@tipo.Id">@tipo.Nombre</MudSelectItem>
+                }
+            </MudSelect>
+
+            <MudTextField @bind-Value="_motivo" Label="Motivo" Variant="Variant.Outlined" Margin="Margin.Dense" Lines="2"
+                          Required="true" Placeholder="Ej. Coparticipación, beca, convenio..." />
+
+            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-2">
+                Autoriza: @UsuarioNombre · @_fecha.ToString("dd/MM/yyyy HH:mm")
+            </MudText>
         }
     </DialogContent>
     <DialogActions>
@@ -89,7 +179,7 @@
         else if (_confirmando)
         {
             <MudButton OnClick="@(() => _confirmando = false)">Volver</MudButton>
-            <MudButton Color="Color.Warning" Variant="Variant.Filled" OnClick="ConfirmarGuardar">Confirmar excepción</MudButton>
+            <MudButton Color="Color.Warning" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.CheckCircle" OnClick="ConfirmarGuardar">Confirmar excepción</MudButton>
         }
         else
         {
@@ -106,7 +196,12 @@
 
     [Parameter] public int InscripcionId { get; set; }
     [Parameter] public string NinoNombre { get; set; } = "";
+    [Parameter] public string? NinoDni { get; set; }
     [Parameter] public string TitularNombre { get; set; } = "";
+    [Parameter] public string? TitularDni { get; set; }
+    [Parameter] public string? TitularNroSocio { get; set; }
+    [Parameter] public string? TitularFoto { get; set; }
+    [Parameter] public string? NinoFoto { get; set; }
     [Parameter] public string Condicion { get; set; } = "";
     [Parameter] public string ContingenteNombre { get; set; } = "";
     [Parameter] public decimal PrecioMaximo { get; set; }
@@ -134,6 +229,16 @@
     private string TextoConfirmacion => _monto <= 0
         ? "La inscripción quedará sin costo. ¿Confirmás la autorización?"
         : $"La bonificación es de {Monto(Bonificacion)}. ¿Confirmás la autorización?";
+    private string TituloDialogo => _guardada is not null
+        ? "Excepción guardada"
+        : _confirmando
+            ? "Confirmar excepción"
+            : (EsModificacion ? "Modificar excepción" : "Autorizar excepción");
+    private string SubtituloDialogo => _guardada is not null
+        ? "Revisá el resultado de la autorización."
+        : _confirmando
+            ? "Revisá los datos antes de confirmar."
+            : "Completá el monto final y el motivo.";
 
     protected override void OnInitialized()
     {
@@ -200,6 +305,9 @@
     private void Cancelar() => MudDialog.Cancel();
 
     private void CerrarGuardada() => MudDialog.Close(DialogResult.Ok(_guardada));
+
+    private static string DniTexto(string? dni)
+        => string.IsNullOrWhiteSpace(dni) ? "" : $"DNI {dni}";
 
     private static string Monto(decimal v) => Formatos.Monto(v);
 }

@@ -26,7 +26,8 @@ El proyecto de desarrollo apunta a `DIEGOHP` (Windows auth); **el publish pisa**
 `appsettings.json` y `appsettings.Production.json` con la conexión de producción.
 
 > T11/T12 están publicadas en producción desde el 2026-12-21; la migración de
-> T11 está aplicada y el rol `ComisionDirectiva` quedó sembrado.
+> T11 está aplicada y el rol `ComisionDirectiva` quedó sembrado. Tanda 13 está
+> pendiente de publicar.
 
 ## Publicar
 

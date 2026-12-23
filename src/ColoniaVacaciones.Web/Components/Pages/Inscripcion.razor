@@ -100,9 +100,12 @@ else
                                 </MudTooltip>
                                 @if (context.Pago == EstadoPago.Pendiente)
                                 {
-                                    <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary"
-                                               StartIcon="@Icons.Material.Filled.PointOfSale"
-                                               OnClick="@(() => CobrarPendienteAsync(context.Pendiente))">Cobrar</MudButton>
+                                    <MudTooltip Text="Cobrar">
+                                        <MudIconButton Icon="@Icons.Material.Filled.PointOfSale" Size="Size.Small"
+                                                       Variant="Variant.Filled" Color="Color.Primary" Class="accion-icono"
+                                                       aria-label="Cobrar"
+                                                       OnClick="@(() => CobrarPendienteAsync(context.Pendiente))" />
+                                    </MudTooltip>
                                 }
                             </MudTd>
                         </RowTemplate>
@@ -204,10 +207,14 @@ else
                                                         Excepción@(string.IsNullOrWhiteSpace(ins.MotivoExcepcion) ? "" : $": {ins.MotivoExcepcion}")
                                                     </MudChip>
                                                 }
-                                                @if (!sinCosto && ins.Pago == EstadoPago.Pendiente)
-                                                {
-                                                    <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning"
-                                                               OnClick="@(() => CobrarAsync(ins, $"{s.Socio.Apellido}, {s.Socio.Nombre}", $"{h.NombreCompleto} ({EtiquetaContingente(ins.ContingenteId)} conting.)"))">Cobrar</MudButton>
+                                            @if (!sinCosto && ins.Pago == EstadoPago.Pendiente)
+                                            {
+                                                <MudTooltip Text="Cobrar">
+                                                    <MudIconButton Icon="@Icons.Material.Filled.PointOfSale" Size="Size.Small"
+                                                                   Variant="Variant.Outlined" Color="Color.Warning" Class="accion-icono"
+                                                                   aria-label="Cobrar"
+                                                                   OnClick="@(() => CobrarAsync(ins, $"{s.Socio.Apellido}, {s.Socio.Nombre}", $"{h.NombreCompleto} ({EtiquetaContingente(ins.ContingenteId)} conting.)"))" />
+                                                </MudTooltip>
                                                 }
                                             }
                                         }
@@ -313,8 +320,12 @@ else
                                             }
                                             @if (!sinCosto && ins.Pago == EstadoPago.Pendiente)
                                             {
-                                                <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning"
-                                                           OnClick="@(() => CobrarAsync(ins, NombreParticular, $"{context.Apellido}, {context.Nombre} ({EtiquetaContingente(ins.ContingenteId)} conting.)"))">Cobrar</MudButton>
+                                                <MudTooltip Text="Cobrar">
+                                                    <MudIconButton Icon="@Icons.Material.Filled.PointOfSale" Size="Size.Small"
+                                                                   Variant="Variant.Outlined" Color="Color.Warning" Class="accion-icono"
+                                                                   aria-label="Cobrar"
+                                                                   OnClick="@(() => CobrarAsync(ins, NombreParticular, $"{context.Apellido}, {context.Nombre} ({EtiquetaContingente(ins.ContingenteId)} conting.)"))" />
+                                                </MudTooltip>
                                             }
                                         }
                                     }
@@ -358,17 +369,37 @@ else
                             <MudTd DataLabel="Condición"><CondicionFamiliar EsSocio="context.EsSocio" EsSocioTitular="context.EsSocioTitular" /></MudTd>
                             <MudTd DataLabel="Contingente">@context.Contingente</MudTd>
                             <MudTd DataLabel="Monto">@Monto(context.Monto)</MudTd>
-                            <MudTd Style="text-align:right">
-                                @if (context.ComprobanteId is int compId)
-                                {
-                                    <MudTooltip Text="Ver comprobante de transferencia">
-                                        <MudIconButton Icon="@Icons.Material.Filled.ReceiptLong" Color="Color.Info" Size="Size.Small"
-                                                       OnClick="@(() => AbrirComprobanteAsync(compId))" />
+                            <MudTd Style="text-align:right; white-space: nowrap;">
+                                <div class="d-flex flex-nowrap justify-end gap-1 excepcion-acciones">
+                                    @if (context.ComprobanteId is int compId)
+                                    {
+                                        @if (EsComprobanteImagen(compId))
+                                        {
+                                            <MudTooltip Text="Ver comprobante (imagen)">
+                                                <MudIconButton Icon="@Icons.Material.Filled.Image" Color="Color.Info" Size="Size.Small"
+                                                               Variant="Variant.Filled" Class="accion-icono"
+                                                               aria-label="Ver comprobante (imagen)"
+                                                               OnClick="@(() => AbrirComprobanteAsync(compId))" />
+                                            </MudTooltip>
+                                        }
+                                        else
+                                        {
+                                            <MudTooltip Text="Ver comprobante (PDF)">
+                                                <MudIconButton Color="Color.Info" Size="Size.Small" Variant="Variant.Filled"
+                                                               Class="pdf-badge-btn" aria-label="Ver comprobante (PDF)"
+                                                               OnClick="@(() => AbrirComprobanteAsync(compId))">
+                                                    <PdfBadge />
+                                                </MudIconButton>
+                                            </MudTooltip>
+                                        }
+                                    }
+                                    <MudTooltip Text="Cobrar">
+                                        <MudIconButton Icon="@Icons.Material.Filled.PointOfSale" Size="Size.Small"
+                                                       Variant="Variant.Filled" Color="Color.Primary" Class="accion-icono"
+                                                       aria-label="Cobrar"
+                                                       OnClick="@(() => CobrarPendienteAsync(context))" />
                                     </MudTooltip>
-                                }
-                                <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary"
-                                           StartIcon="@Icons.Material.Filled.PointOfSale"
-                                           OnClick="@(() => CobrarPendienteAsync(context))">Cobrar</MudButton>
+                                </div>
                             </MudTd>
                         </RowTemplate>
                     </MudTable>
@@ -469,6 +500,7 @@ else
 
     private string _filtroPendientes = "";
     private List<PendienteItem> _pendientes = new();
+    private readonly Dictionary<int, bool> _comprobantesImagen = new();
 
     // Listado completo de inscriptos
     private string _filtroTodos = "";
@@ -697,6 +729,7 @@ else
     private async Task CargarPendientesAsync()
     {
         _pendientes = new();
+        _comprobantesImagen.Clear();
         if (_evento is null) return;
 
         var pend = await Db.Inscripciones.AsNoTracking()
@@ -747,7 +780,28 @@ else
                 i.PrecioFinal, esperado, titular, i.ComprobantePagoId, i.EsSocio,
                 i.EsSocio || i.Nino.Particular?.TutorEsSocio == true));
         }
+
+        var comprobanteIds = _pendientes
+            .Where(p => p.ComprobanteId is not null)
+            .Select(p => p.ComprobanteId!.Value)
+            .Distinct()
+            .ToList();
+        if (comprobanteIds.Count > 0)
+        {
+            var tipos = await Db.ComprobantesPago.AsNoTracking()
+                .Where(c => comprobanteIds.Contains(c.Id))
+                .Select(c => new { c.Id, c.ContentType })
+                .ToListAsync();
+            foreach (var tipo in tipos)
+            {
+                _comprobantesImagen[tipo.Id] =
+                    (tipo.ContentType ?? "").StartsWith("image/", StringComparison.OrdinalIgnoreCase);
+            }
+        }
     }
+
+    private bool EsComprobanteImagen(int comprobanteId)
+        => _comprobantesImagen.TryGetValue(comprobanteId, out var esImagen) && esImagen;
 
     private async Task CobrarPendienteAsync(PendienteItem p)
     {

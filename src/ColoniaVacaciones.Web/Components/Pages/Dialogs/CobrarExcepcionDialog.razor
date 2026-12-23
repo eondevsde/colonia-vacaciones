@@ -1,0 +1,191 @@
+@using ColoniaVacaciones.Web.Domain
+
+<MudDialog>
+    <TitleContent>
+        <div class="excepcion-dialogo-titulo">
+            <MudIcon Icon="@(Monto > 0 ? Icons.Material.Filled.PointOfSale : Icons.Material.Filled.VolunteerActivism)"
+                     Color="@(Monto > 0 ? Color.Success : Color.Info)" Size="Size.Medium" />
+            <div>
+                <MudText Typo="Typo.h6">@TituloDialogo</MudText>
+                <MudText Typo="Typo.caption" Color="Color.Secondary">
+                    @(Monto > 0 ? "Revisá los datos y la forma de pago." : "La inscripción quedará exonerada.")
+                </MudText>
+            </div>
+        </div>
+    </TitleContent>
+    <DialogContent>
+        <div class="excepcion-hero">
+            <div class="excepcion-personas">
+                <div class="excepcion-persona">
+                    <div class="excepcion-foto-contenedor">
+                        @if (!string.IsNullOrWhiteSpace(NinoFoto))
+                        {
+                            <img src="@NinoFoto" alt="" class="excepcion-foto"
+                                 onerror="this.style.display='none';var f=this.nextElementSibling;if(f){f.style.display='flex';}" />
+                            <div class="excepcion-foto-fallback" style="display:none;">
+                                <MudIcon Icon="@Icons.Material.Outlined.Person" Size="Size.Large" />
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="excepcion-foto-fallback">
+                                <MudIcon Icon="@Icons.Material.Outlined.Person" Size="Size.Large" />
+                            </div>
+                        }
+                    </div>
+                    <div style="min-width:0;">
+                        <div class="excepcion-hero-label">Niño</div>
+                        <div class="excepcion-hero-nombre">@NinoNombre</div>
+                        <div class="excepcion-hero-meta">@DniTexto(NinoDni)</div>
+                    </div>
+                </div>
+                <div class="excepcion-separador-personas"></div>
+                <div class="excepcion-persona">
+                    <div class="excepcion-foto-contenedor">
+                        @if (!string.IsNullOrWhiteSpace(TitularFoto))
+                        {
+                            <img src="@TitularFoto" alt="" class="excepcion-foto"
+                                 onerror="this.style.display='none';var f=this.nextElementSibling;if(f){f.style.display='flex';}" />
+                            <div class="excepcion-foto-fallback" style="display:none;">
+                                <MudIcon Icon="@Icons.Material.Outlined.Person" Size="Size.Large" />
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="excepcion-foto-fallback">
+                                <MudIcon Icon="@Icons.Material.Outlined.Person" Size="Size.Large" />
+                            </div>
+                        }
+                    </div>
+                    <div style="min-width:0;">
+                        <div class="excepcion-hero-label">Titular</div>
+                        <div class="excepcion-hero-nombre">@TitularNombre</div>
+                        <div class="excepcion-hero-meta">@DniTexto(TitularDni)</div>
+                    </div>
+                </div>
+            </div>
+            <div class="excepcion-identidad-meta">
+                <span class="excepcion-pill">@Condicion</span>
+                <span class="excepcion-pill">@ContingenteNombre</span>
+                @if (!string.IsNullOrWhiteSpace(TitularNroSocio))
+                {
+                    <span class="excepcion-pill">Socio N° @TitularNroSocio</span>
+                }
+            </div>
+        </div>
+
+        <div class="excepcion-montos">
+            <div class="excepcion-monto-card">
+                <span>Precio de lista</span>
+                <strong>@FormatoMonto(PrecioLista)</strong>
+            </div>
+            <div class="excepcion-monto-card bonificado">
+                <span>Bonificación</span>
+                <strong>@FormatoMonto(MontoBonificado)</strong>
+            </div>
+            <div class="excepcion-monto-card destacado">
+                <span>@(Monto > 0 ? "A cobrar" : "Exoneración")</span>
+                <strong>@FormatoMonto(Monto)</strong>
+            </div>
+        </div>
+
+        <div class="excepcion-cobro-estado">
+            <span class="excepcion-pill excepcion-pill-oscuro">@EstadoCajaTexto</span>
+        </div>
+
+        @if (_confirmando)
+        {
+            <MudAlert Severity="@SeveridadConfirmacion" Icon="@IconoConfirmacion" Class="mt-3">
+                <div style="font-weight:800;">@TituloConfirmacion</div>
+                <div>@TextoConfirmacion</div>
+            </MudAlert>
+            @if (Monto > 0)
+            {
+                <div class="excepcion-forma-pago">
+                    Forma de pago: <strong>@_formaPago</strong>
+                </div>
+            }
+        }
+        else if (Monto > 0)
+        {
+            <MudSelect T="FormaPago" @bind-Value="_formaPago" Label="Forma de pago" Variant="Variant.Outlined" Margin="Margin.Dense" Class="mt-3">
+                <MudSelectItem T="FormaPago" Value="FormaPago.Efectivo">Efectivo</MudSelectItem>
+                <MudSelectItem T="FormaPago" Value="FormaPago.Transferencia">Transferencia</MudSelectItem>
+            </MudSelect>
+        }
+        else
+        {
+            <MudAlert Severity="Severity.Info" Icon="@Icons.Material.Filled.VolunteerActivism" Class="mt-3">
+                Esta excepción tiene monto $0. No se pedirá forma de pago ni se generará un movimiento de caja.
+            </MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        @if (_confirmando)
+        {
+            <MudButton OnClick="@(() => _confirmando = false)">Volver</MudButton>
+            <MudButton Color="@(Monto > 0 ? Color.Error : Color.Success)" Variant="Variant.Filled"
+                       StartIcon="@Icons.Material.Filled.CheckCircle" OnClick="Confirmar">
+                @BotonConfirmar
+            </MudButton>
+        }
+        else
+        {
+            <MudButton OnClick="Cancelar">Cancelar</MudButton>
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Aceptar">
+                @(Monto > 0 ? "Registrar cobro" : "Marcar pagada")
+            </MudButton>
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public decimal Monto { get; set; }
+    [Parameter] public decimal PrecioLista { get; set; }
+    [Parameter] public decimal MontoBonificado { get; set; }
+    [Parameter] public string TitularNombre { get; set; } = "";
+    [Parameter] public string? TitularDni { get; set; }
+    [Parameter] public string? TitularNroSocio { get; set; }
+    [Parameter] public string? TitularFoto { get; set; }
+    [Parameter] public string NinoNombre { get; set; } = "";
+    [Parameter] public string? NinoDni { get; set; }
+    [Parameter] public string? NinoFoto { get; set; }
+    [Parameter] public string Condicion { get; set; } = "";
+    [Parameter] public string ContingenteNombre { get; set; } = "";
+    [Parameter] public bool ReflejarEnCaja { get; set; } = true;
+
+    private FormaPago _formaPago = FormaPago.Efectivo;
+    private bool _confirmando;
+
+    private string TituloDialogo => Monto > 0 ? "Cobrar excepción" : "Exonerar excepción";
+    private string BotonConfirmar => Monto > 0 ? "Sí, registrar cobro" : "Sí, marcar pagada";
+    private string EstadoCajaTexto => Monto <= 0
+        ? "Exoneración sin movimiento de caja"
+        : ReflejarEnCaja ? "Se registra en tu caja" : "Cobro sin movimiento de caja";
+    private Severity SeveridadConfirmacion => Monto <= 0 ? Severity.Info : Severity.Warning;
+    private string IconoConfirmacion => Monto <= 0 ? Icons.Material.Filled.Info : Icons.Material.Filled.WarningAmber;
+    private string TituloConfirmacion => Monto <= 0
+        ? "¿Confirmás la exoneración?"
+        : _formaPago == FormaPago.Transferencia ? "¿Controlaste la transferencia?" : "¿Controlaste el efectivo?";
+    private string TextoConfirmacion => Monto <= 0
+        ? "La inscripción quedará marcada como pagada/exonerada y no se generará un movimiento de caja."
+        : _formaPago == FormaPago.Transferencia
+            ? "Verificá que el dinero esté acreditado en la cuenta del SEC y que el comprobante coincida con el monto. Si todavía no lo controlaste, volvé y revisalo."
+            : "Contá el dinero y verificá que el monto coincida antes de registrar el cobro.";
+
+    private void Aceptar() => _confirmando = true;
+
+    private void Confirmar()
+        => MudDialog.Close(DialogResult.Ok(new CobroExcepcionDato(Monto > 0 ? _formaPago : null)));
+
+    private void Cancelar() => MudDialog.Cancel();
+
+    private static string DniTexto(string? dni)
+        => string.IsNullOrWhiteSpace(dni) ? "" : $"DNI {dni}";
+
+    private static string FormatoMonto(decimal v) => Formatos.Monto(v);
+
+    public record CobroExcepcionDato(FormaPago? FormaPago);
+}

@@ -3,7 +3,7 @@
 Este archivo resume las tandas aprobadas y ejecutadas. No reemplaza el detalle
 operativo de `DSHActions.md`.
 
-El detalle archivado de las Tandas 1 a 11 está en
+El detalle archivado de las Tandas 1 a 12 está en
 `docs/historico/DSHActions_historico.md`.
 
 ## Tandas ejecutadas
@@ -90,13 +90,39 @@ El detalle archivado de las Tandas 1 a 11 está en
 - Protección contra doble cobro mediante bloqueo en la página y un semáforo por
   inscripción en el servicio.
 
+### Tanda 13
+
+- Tarjetas de identidad con foto del titular y del niño en autorización,
+  confirmación, éxito y cobro de excepciones.
+- Nuevo diálogo exclusivo `CobrarExcepcionDialog`, separado del cobro general.
+- Confirmación visual de bonificación alta y de `$0`; exoneración sin forma de
+  pago ni movimiento de caja.
+- Fallback con icono de contorno de persona cuando falta una foto.
+- Se conservaron las validaciones de caja propia, doble cobro y reflejo
+  deshabilitado.
+- Ajuste posterior: acciones de la tabla como iconos con tooltip (32 px),
+  iconos de 18 px en una sola línea, columna `Contingente` sin salto de línea y
+  columna `Excepción vigente` mostrando solo la bonificación.
+- Iconos de PDF reemplazados por badge rojo `PDF`, incluidos los recibos de Caja;
+  botones `Cobrar` de Inscripción convertidos a iconos con tooltip y sin la
+  palabra `Cobrar`.
+- `Ver recibos` y `Ver comprobante` pasaron a iconos con tooltip en Cajas y en
+  el historial de cajas.
+- `Ver recibos` usa icono de recibo; `Ver comprobante` usa icono de imagen o
+  badge PDF según el tipo del archivo subido.
+- El cierre de caja y los indicadores Teórico/Bonificado solo muestran el
+  detalle de excepciones cuando la caja tiene movimientos de excepción.
+- Se restringió la navegación del rol `Cargador`: sin Inicio, Dashboard,
+  catálogos ni reportes; sus rutas quedan protegidas y el inicio operativo es
+  Inscripción.
+
 ## Estado actual
 
-- Tandas 1 a 12 ejecutadas.
+- Tandas 1 a 13 ejecutadas.
 - La app de desarrollo corre en `http://localhost:5032`.
 - Compilación de referencia: 0 errores y 14 advertencias NU1902/NU1903 de
   `SixLabors.ImageSharp` 2.1.9.
-- Las pruebas de T11/T12 se realizaron sobre bases temporales, eliminadas al
+- Las pruebas de T11/T12/T13 se realizaron sobre bases temporales, eliminadas al
   terminar.
 - La base de desarrollo conserva la migración de T11 y el rol
   `ComisionDirectiva`.
@@ -107,9 +133,12 @@ El detalle archivado de las Tandas 1 a 11 está en
   autocontenido; el sitio quedó HTTP 200 y el rol `ComisionDirectiva` quedó
   sembrado. Backup de la app previa:
   `C:\inetpub\colonia_ANTES_T11T12_20261221_1215`.
+- Tanda 13 está implementada y probada en desarrollo; pendiente de publicar.
 
 ## Pendientes de despliegue
 
+- Subir manualmente el paquete de T13 (`publish\publish-colonia-autocontenido.zip`,
+  generado el 2026-12-21).
 - Cambiar la contraseña de `admin` en producción.
 - No publicar ni modificar producción sin autorización expresa.
 
@@ -136,6 +165,8 @@ El detalle archivado de las Tandas 1 a 11 está en
   preguntar al usuario al menos 2 veces (idealmente 3), informar alcance,
   migraciones, backup, impacto y rollback, y obtener confirmación explícita
   para esa operación. Primero preguntar, después trabajar.
+- Las confirmaciones de excepciones muestran fotos de titular y niño, y el cobro
+  de excepciones usa un diálogo exclusivo separado del cobro general.
 
 ## Formato para registrar una nueva tanda
 

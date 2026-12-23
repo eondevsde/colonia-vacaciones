@@ -98,7 +98,7 @@ else
                 <MudTh>Niño / DNI</MudTh>
                 <MudTh>Titular</MudTh>
                 <MudTh>Condición</MudTh>
-                <MudTh>Contingente</MudTh>
+                <MudTh Style="white-space: nowrap;">Contingente</MudTh>
                 <MudTh>Pago</MudTh>
                 <MudTh>Precio máximo</MudTh>
                 <MudTh>Monto actual</MudTh>
@@ -113,7 +113,7 @@ else
                 </MudTd>
                 <MudTd DataLabel="Titular">@context.Titular</MudTd>
                 <MudTd DataLabel="Condición">@context.Condicion</MudTd>
-                <MudTd DataLabel="Contingente">@context.Contingente</MudTd>
+                <MudTd DataLabel="Contingente" Style="white-space: nowrap;">@context.Contingente</MudTd>
                 <MudTd DataLabel="Pago">
                     <MudChip T="string" Size="Size.Small" Variant="Variant.Filled"
                              Color="@(context.Pago == EstadoPago.Pagado ? Color.Success : Color.Warning)">
@@ -125,8 +125,6 @@ else
                 <MudTd DataLabel="Excepción vigente">
                     @if (context.Vigente is not null)
                     {
-                        <text>@Monto(context.Vigente.MontoAutorizado)</text>
-                        <br />
                         <small>Bonificación: @Monto(context.Vigente.MontoBonificado)</small>
                     }
                     else
@@ -134,22 +132,30 @@ else
                         <text>—</text>
                     }
                 </MudTd>
-                <MudTd Style="text-align:right">
-                    <div class="d-flex flex-wrap justify-end gap-1">
+                <MudTd Style="text-align:right; white-space: nowrap;">
+                    <div class="d-flex flex-nowrap justify-end gap-1 excepcion-acciones">
                         @if (context.Pago == EstadoPago.Pendiente)
                         {
                             @if (context.Vigente is not null)
                             {
-                                <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary"
-                                           StartIcon="@Icons.Material.Filled.Edit" OnClick="@(() => AbrirAutorizarAsync(context))">Modificar excepción</MudButton>
-                                <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Success"
-                                           StartIcon="@Icons.Material.Filled.PointOfSale" Disabled="@_procesandoCobro"
-                                           OnClick="@(() => CobrarExcepcionAsync(context))">Cobrar excepción</MudButton>
+                                <MudTooltip Text="Modificar excepción">
+                                    <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small" Variant="Variant.Outlined"
+                                                   Color="Color.Primary" Class="accion-icono" aria-label="Modificar excepción"
+                                                   OnClick="@(() => AbrirAutorizarAsync(context))" />
+                                </MudTooltip>
+                                <MudTooltip Text="Cobrar excepción">
+                                    <MudIconButton Icon="@Icons.Material.Filled.PointOfSale" Size="Size.Small" Variant="Variant.Filled"
+                                                   Color="Color.Success" Class="accion-icono" Disabled="@_procesandoCobro"
+                                                   aria-label="Cobrar excepción" OnClick="@(() => CobrarExcepcionAsync(context))" />
+                                </MudTooltip>
                             }
                             else
                             {
-                                <MudButton Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary"
-                                           StartIcon="@Icons.Material.Filled.PriceChange" OnClick="@(() => AbrirAutorizarAsync(context))">Autorizar excepción</MudButton>
+                                <MudTooltip Text="Autorizar excepción">
+                                    <MudIconButton Icon="@Icons.Material.Filled.PriceChange" Size="Size.Small" Variant="Variant.Filled"
+                                                   Color="Color.Primary" Class="accion-icono" aria-label="Autorizar excepción"
+                                                   OnClick="@(() => AbrirAutorizarAsync(context))" />
+                                </MudTooltip>
                             }
                         }
                         else if (context.Vigente is not null)
@@ -163,6 +169,7 @@ else
                         {
                             <MudTooltip Text="Ver historial de excepciones">
                                 <MudIconButton Icon="@Icons.Material.Filled.History" Size="Size.Small" Color="Color.Info"
+                                               Class="accion-icono" aria-label="Ver historial de excepciones"
                                                OnClick="@(() => AbrirHistorialAsync(context))" />
                             </MudTooltip>
                         }
@@ -199,6 +206,8 @@ else
         string Titular,
         string? TitularDni,
         string? TitularNroSocio,
+        string? TitularFoto,
+        string? NinoFoto,
         bool EsSocio,
         EstadoPago Pago,
         decimal PrecioMaximo,
@@ -356,6 +365,8 @@ else
                 : (i.EsExcepcion
                     ? (i.PrecioFinal ?? 0)
                     : (i.PrecioFinal is > 0 ? i.PrecioFinal.Value : precioMaximo));
+            var titularFoto = FotoTitularUrl(i.Nino);
+            var ninoFoto = FotoNinoUrl(i.Nino);
 
             _filas.Add(new FilaExcepcion(
                 i.Id,
@@ -366,6 +377,8 @@ else
                 titular,
                 titularDni,
                 titularNro,
+                titularFoto,
+                ninoFoto,
                 i.EsSocio,
                 i.EstadoPago,
                 precioMaximo,
@@ -389,7 +402,12 @@ else
         {
             ["InscripcionId"] = fila.InscripcionId,
             ["NinoNombre"] = fila.Nino,
+            ["NinoDni"] = fila.Dni,
             ["TitularNombre"] = fila.Titular,
+            ["TitularDni"] = fila.TitularDni,
+            ["TitularNroSocio"] = fila.TitularNroSocio,
+            ["TitularFoto"] = fila.TitularFoto,
+            ["NinoFoto"] = fila.NinoFoto,
             ["Condicion"] = fila.Condicion,
             ["ContingenteNombre"] = fila.Contingente,
             ["PrecioMaximo"] = fila.PrecioMaximo,
@@ -437,52 +455,41 @@ else
             var monto = fila.Vigente.MontoAutorizado;
             FormaPago? formaPago = null;
 
-            if (monto > 0)
+            if (monto > 0 && usuario.ReflejarExcepcionesEnCaja)
             {
                 // La caja se valida con el usuario autenticado actual y su caja propia.
                 // Con el reflejo deshabilitado no se exige caja general.
-                if (usuario.ReflejarExcepcionesEnCaja)
+                var caja = await Cajas.ObtenerAbiertaAsync(usuarioId);
+                if (caja is null)
                 {
-                    var caja = await Cajas.ObtenerAbiertaAsync(usuarioId);
-                    if (caja is null)
-                    {
-                        Snackbar.Add("Abrí tu caja antes de registrar una excepción.", Severity.Warning);
-                        return;
-                    }
+                    Snackbar.Add("Abrí tu caja antes de registrar una excepción.", Severity.Warning);
+                    return;
                 }
+            }
 
-                var parametros = new DialogParameters
-                {
-                    ["Monto"] = monto,
-                    ["TitularNombre"] = fila.Titular,
-                    ["TitularDni"] = fila.TitularDni,
-                    ["NroSocio"] = fila.TitularNroSocio,
-                    ["Inscriptos"] = new List<CobrarInscripcionDialog.InscriptoItem>
-                    {
-                        new(fila.Nino, $"{fila.Contingente} contingente")
-                    }
-                };
-                var dialog = await DialogService.ShowAsync<CobrarInscripcionDialog>("Cobrar excepción económica", parametros,
-                    new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true });
-                var result = await dialog.Result;
-                if (result is not { Canceled: false, Data: CobrarInscripcionDialog.CobroDato cobro })
-                    return;
-                formaPago = cobro.FormaPago;
-            }
-            else
+            var parametros = new DialogParameters
             {
-                var confirm = await DialogService.ShowAsync<ConfirmDialog>("Excepción sin costo",
-                    new DialogParameters
-                    {
-                        ["Mensaje"] = "La excepción tiene un monto de $0. ¿Marcar la inscripción como pagada/exonerada sin generar un movimiento de caja?",
-                        ["TextoAceptar"] = "Marcar pagada",
-                        ["TextoCancelar"] = "Cancelar"
-                    },
-                    new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true });
-                var confirmResult = await confirm.Result;
-                if (confirmResult is not { Canceled: false })
-                    return;
-            }
+                ["Monto"] = monto,
+                ["PrecioLista"] = fila.Vigente.PrecioLista,
+                ["MontoBonificado"] = fila.Vigente.MontoBonificado,
+                ["TitularNombre"] = fila.Titular,
+                ["TitularDni"] = fila.TitularDni,
+                ["TitularNroSocio"] = fila.TitularNroSocio,
+                ["TitularFoto"] = fila.TitularFoto,
+                ["NinoNombre"] = fila.Nino,
+                ["NinoDni"] = fila.Dni,
+                ["NinoFoto"] = fila.NinoFoto,
+                ["Condicion"] = fila.Condicion,
+                ["ContingenteNombre"] = fila.Contingente,
+                ["ReflejarEnCaja"] = usuario.ReflejarExcepcionesEnCaja
+            };
+            var titulo = monto > 0 ? "Cobrar excepción económica" : "Exonerar excepción económica";
+            var dialog = await DialogService.ShowAsync<CobrarExcepcionDialog>(titulo, parametros,
+                new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseOnEscapeKey = false });
+            var result = await dialog.Result;
+            if (result is not { Canceled: false, Data: CobrarExcepcionDialog.CobroExcepcionDato cobro })
+                return;
+            formaPago = cobro.FormaPago;
 
             var resultado = await Excepciones.CobrarAsync(
                 fila.InscripcionId,
@@ -525,6 +532,34 @@ else
         await DialogService.ShowAsync<HistorialExcepcionesDialog>("Historial de excepciones", parametros,
             new DialogOptions { MaxWidth = MaxWidth.Large, FullWidth = true, CloseButton = true });
     }
+
+    private static string? FotoTitularUrl(Nino nino)
+    {
+        if (nino.Particular?.Foto is { Length: > 0 } foto)
+            return DataUrl(foto);
+
+        var cuil = SoloDigitos(nino.SocioCuil);
+        if (cuil.Length == 0)
+            cuil = SoloDigitos(nino.Particular?.Cuil);
+        return cuil.Length > 0 ? $"/api/fotos/titular/{cuil}" : null;
+    }
+
+    private static string? FotoNinoUrl(Nino nino)
+    {
+        if (nino.Foto is { Length: > 0 } foto)
+            return DataUrl(foto);
+        return nino.SocioCodFamiliar is > 0
+            ? $"/api/fotos/beneficiario/{nino.SocioCodFamiliar.Value}"
+            : null;
+    }
+
+    private static string? DataUrl(byte[] bytes)
+        => $"data:image/jpeg;base64,{Convert.ToBase64String(bytes)}";
+
+    private static string SoloDigitos(string? value)
+        => string.IsNullOrWhiteSpace(value)
+            ? ""
+            : new string(value.Where(char.IsDigit).ToArray());
 
     private static string Monto(decimal v) => Formatos.Monto(v);
 }

@@ -16,7 +16,7 @@ Guía para publicar la aplicación en el servidor con el subdominio
 >
 > **Estado (21/12/2026):** T11 y T12 están publicadas en producción con el paquete
 > autocontenido. La base quedó con 29 migraciones. El backup de la app previa es
-> `colonia_ANTES_T11T12_20261221_1215`.
+> `colonia_ANTES_T11T12_20261221_1215`. Tanda 13 está pendiente de publicar.
 ## 1. Preparar el paquete
 
 En la PC de desarrollo, desde la raíz del proyecto:

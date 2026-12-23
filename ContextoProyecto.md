@@ -32,7 +32,7 @@ No asumir .NET 10: el proyecto actual utiliza .NET 8.
 - `ContextoProyecto.md`: este documento, con la memoria técnica y funcional.
 - `AGENTS.md`: resumen operativo de lectura rápida para agentes.
 - `DSHActions.md`: cola de ejecución actual para DeepSeek Harness.
-- `docs/historico/DSHActions_historico.md`: detalle archivado de las Tandas 1 a 11.
+- `docs/historico/DSHActions_historico.md`: detalle archivado de las Tandas 1 a 12.
 - `HistorialCambios.md`: resumen de tandas ejecutadas y decisiones relevantes.
 
 ChatGPT analiza, propone y escribe instrucciones. DeepSeek modifica código,
@@ -76,8 +76,8 @@ público solo puede seleccionar barrios existentes.
 - Roles sembrados: `Admin`, `Cargador` y `ComisionDirectiva`.
 - `Admin` administra usuarios, roles, catálogos, configuración, dashboard y
   cajas.
-- `Cargador` opera dashboard, inscripción, cobro general y caja; no accede a
-  excepciones económicas.
+- `Cargador` opera inscripción, cobro general, caja e historial de cajas; no ve
+  Inicio, Dashboard, catálogos ni reportes, y no accede a excepciones económicas.
 - `ComisionDirectiva` opera excepciones económicas y su propia caja, sin
   permisos administrativos generales.
 - `ApplicationUser.ReflejarExcepcionesEnCaja` define si los cobros de
@@ -104,8 +104,12 @@ público solo puede seleccionar barrios existentes.
 - Con `$0` o con el reflejo deshabilitado no se exige caja; no se crea
   movimiento cuando corresponde. La bonificación nunca se suma al dinero real.
 - Página `/excepciones-economicas`, servicio `ExcepcionEconomicaService`,
-  diálogo `ExcepcionEconomicaDialog` e historial
+  diálogo `ExcepcionEconomicaDialog`, cobro `CobrarExcepcionDialog` e historial
   `HistorialExcepcionesDialog`.
+- La autorización, la confirmación, el éxito y el cobro muestran una tarjeta de
+  identidad con fotos del titular y del niño; si falta una foto se usan
+  un icono de contorno de persona. El cobro de excepción tiene diálogo propio, separado del cobro
+  general.
 
 ### Caja, recibos y cierres
 
@@ -115,7 +119,9 @@ público solo puede seleccionar barrios existentes.
   blanco y líneas finas; sin franja gris.
 - El cierre reserva 30 mm antes de `Firma del cajero`.
 - El cierre incluye una sección separada de excepciones con dinero real, monto
-  teórico y monto bonificado.
+  teórico y monto bonificado solo si la caja tiene movimientos de excepción
+  (o bonificación). Sin excepciones no se muestra el bloque ni los indicadores
+  Teórico/Bonificado de la caja.
 - T11 agregó al movimiento `EsExcepcionEconomica`, `MontoBonificado` y
   `PrecioLista`; `Monto` sigue siendo el dinero realmente cobrado.
 - El historial general de cajas queda reservado a `Admin` y `Cargador`.
@@ -166,6 +172,7 @@ público solo puede seleccionar barrios existentes.
 - `src/ColoniaVacaciones.Web/Components/Pages/CajasPage.razor`
 - `src/ColoniaVacaciones.Web/Components/Pages/ExcepcionesEconomicas.razor`
 - `src/ColoniaVacaciones.Web/Components/Pages/Dialogs/ExcepcionEconomicaDialog.razor`
+- `src/ColoniaVacaciones.Web/Components/Pages/Dialogs/CobrarExcepcionDialog.razor`
 - `src/ColoniaVacaciones.Web/Components/Pages/Dialogs/HistorialExcepcionesDialog.razor`
 - `src/ColoniaVacaciones.Web/Services/ExcepcionEconomicaService.cs`
 - `src/ColoniaVacaciones.Web/Services/CajaService.cs`
@@ -181,17 +188,19 @@ integró en otro componente.
 
 ## Estado de trabajo conocido
 
-- Tandas 1 a 12 ejecutadas. La última es la Tanda 12
-  (`Validar caja abierta al cobrar una excepción`).
+- Tandas 1 a 13 ejecutadas. La última es la Tanda 13
+  (`Confirmaciones visuales de excepciones económicas`).
 - T11 incorporó el rol `ComisionDirectiva`, las excepciones económicas
   auditables, el reflejo configurable en caja y los totales teórico/real/
   bonificado en dashboard y cierres.
 - T12 exige caja abierta al cobrar una excepción reflejada, mantiene exentos
   `$0` y el reflejo deshabilitado, y protege contra doble cobro.
+- T13 agregó tarjetas de identidad con fotos de titular y niño, confirmación y
+  éxito visuales, y un diálogo exclusivo para cobrar excepciones.
 - Compilación de referencia: `dotnet build -c Debug` con 0 errores y 14
   advertencias NU1902/NU1903 de `SixLabors.ImageSharp` 2.1.9.
 - La app de desarrollo se ejecuta en `http://localhost:5032`.
-- Las pruebas de T11/T12 se realizaron sobre copias temporales de la base de
+- Las pruebas de T11/T12/T13 se realizaron sobre copias temporales de la base de
   desarrollo, eliminadas al finalizar.
 - La migración de T11
   `20261221125443_AddExcepcionEconomicaInscripcion` está aplicada en desarrollo
@@ -202,6 +211,7 @@ integró en otro componente.
   `C:\inetpub\colonia_ANTES_T11T12_20261221_1215` en el servidor de producción.
 - `scripts/db-migraciones.sql` incluye las migraciones hasta T11.
 - El último publish generado y desplegado es el de T11/T12.
+- Tanda 13 está implementada y probada en desarrollo; pendiente de publicar.
 - No crear ni aplicar migraciones sin autorización expresa.
 - No publicar ni modificar producción sin autorización expresa.
 

@@ -127,6 +127,14 @@ para que sean más modernas y visuales, mostrando fotos del titular y del niño.
 - Para `Cargador` se ocultaron del menú Inicio, Dashboard, Catálogos y Reportes;
   sus rutas también quedaron restringidas. El logo y el post-login lo llevan a
   `/inscripcion`. `Admin` y `ComisionDirectiva` conservan Inicio.
+- Al cobrar desde `Ver comprobante` o desde una inscripción pendiente con
+  comprobante adjunto, la forma de pago se preselecciona como Transferencia;
+  sin comprobante se mantiene Efectivo.
+- El botón `Ver recibos` de Cajas usa un icono de recibo redondeado y estilo
+  tonal (botón celeste suave de 32 px).
+- En el historial de cajas, `Cargador` no ve las cajas de usuarios con rol
+  `Admin` o `ComisionDirectiva`; estos roles ven todas. `ComisionDirectiva`
+  también tiene acceso al historial general.
 - Paquete de publicación T13 generado el 2026-12-21 en
   `publish\publish-colonia-autocontenido.zip` para subir manualmente; no desplegado.
 - Archivos del ajuste: `Components/UI/PdfBadge.razor` (nuevo),

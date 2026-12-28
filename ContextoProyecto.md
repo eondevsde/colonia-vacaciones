@@ -76,10 +76,12 @@ público solo puede seleccionar barrios existentes.
 - Roles sembrados: `Admin`, `Cargador` y `ComisionDirectiva`.
 - `Admin` administra usuarios, roles, catálogos, configuración, dashboard y
   cajas.
-- `Cargador` opera inscripción, cobro general, caja e historial de cajas; no ve
-  Inicio, Dashboard, catálogos ni reportes, y no accede a excepciones económicas.
-- `ComisionDirectiva` opera excepciones económicas y su propia caja, sin
-  permisos administrativos generales.
+- `Cargador` opera inscripción, cobro general, caja e historial de cajas; en el
+  historial solo ve cajas de usuarios comunes (no las de Admin o
+  ComisionDirectiva). No ve Inicio, Dashboard, catálogos ni reportes, y no
+  accede a excepciones económicas.
+- `ComisionDirectiva` opera excepciones económicas, su propia caja y el
+  historial completo de cajas, sin permisos administrativos generales.
 - `ApplicationUser.ReflejarExcepcionesEnCaja` define si los cobros de
   excepción del usuario se reflejan en su caja. Por defecto es `true`.
 - Solo `Admin` puede asignar/quitar el rol y modificar el switch. Al quitar
@@ -124,8 +126,10 @@ público solo puede seleccionar barrios existentes.
   Teórico/Bonificado de la caja.
 - T11 agregó al movimiento `EsExcepcionEconomica`, `MontoBonificado` y
   `PrecioLista`; `Monto` sigue siendo el dinero realmente cobrado.
-- El historial general de cajas queda reservado a `Admin` y `Cargador`.
-- `ComisionDirectiva` ve y opera solo su propia caja.
+- El historial general de cajas es visible para `Admin`, `Cargador` y
+  `ComisionDirectiva`. `Admin` y `ComisionDirectiva` ven todas las cajas;
+  `Cargador` no ve las cajas de usuarios con rol `Admin` o `ComisionDirectiva`.
+- Para operar su propia caja, `ComisionDirectiva` sigue usando `/caja`.
 
 ### Dashboard e informes
 

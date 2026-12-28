@@ -1,16 +1,20 @@
 @page "/cajas"
-@attribute [Authorize(Roles = "Admin,Cargador")]
+@attribute [Authorize(Roles = "Admin,Cargador,ComisionDirectiva")]
 @using ColoniaVacaciones.Web.Domain
 @using ColoniaVacaciones.Web.Components.Pages.Dialogs
 @inject ApplicationDbContext Db
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
+@inject AuthenticationStateProvider AuthState
 
 <PageTitle>Historial de cajas</PageTitle>
 
 <MudText Typo="Typo.h5" Class="mb-2">Historial de cajas</MudText>
 <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">
-    Cajas abiertas y cerradas de todos los usuarios. Entrá a una caja para ver sus recibos y los comprobantes de transferencia.
+    @(_verTodasLasCajas
+        ? "Cajas abiertas y cerradas de todos los usuarios."
+        : "Cajas abiertas y cerradas de usuarios comunes.")
+    Entrá a una caja para ver sus recibos y los comprobantes de transferencia.
 </MudText>
 
 @if (_cargando)
@@ -19,7 +23,11 @@
 }
 else if (_cajas.Count == 0)
 {
-    <MudAlert Severity="Severity.Info">Todavía no hay cajas registradas.</MudAlert>
+    <MudAlert Severity="Severity.Info">
+        @(_verTodasLasCajas
+            ? "Todavía no hay cajas registradas."
+            : "No hay cajas de usuarios comunes para mostrar.")
+    </MudAlert>
 }
 else
 {
@@ -51,8 +59,9 @@ else
             <MudTd DataLabel="Total">@Monto(context.Movimientos.Sum(m => m.Monto))</MudTd>
             <MudTd Style="text-align:right">
                 <MudTooltip Text="Ver recibos">
-                    <MudIconButton Icon="@Icons.Material.Filled.ReceiptLong" Size="Size.Small"
-                                   Variant="Variant.Filled" Color="Color.Primary" Class="accion-icono"
+                    <MudIconButton Icon="@Icons.Material.Rounded.ReceiptLong" Size="Size.Small"
+                                   Variant="Variant.Text" Color="Color.Primary"
+                                   Class="accion-icono accion-icono-moderna"
                                    aria-label="Ver recibos" OnClick="@(() => AbrirCajaAsync(context))" />
                 </MudTooltip>
             </MudTd>
@@ -62,12 +71,31 @@ else
 
 @code {
     private bool _cargando = true;
+    private bool _verTodasLasCajas = true;
     private List<Caja> _cajas = new();
 
     protected override async Task OnInitializedAsync()
     {
-        _cajas = await Db.Cajas.AsNoTracking()
+        var auth = await AuthState.GetAuthenticationStateAsync();
+        _verTodasLasCajas = auth.User.IsInRole("Admin") || auth.User.IsInRole("ComisionDirectiva");
+
+        var consulta = Db.Cajas.AsNoTracking()
             .Include(c => c.Movimientos)
+            .AsQueryable();
+
+        if (!_verTodasLasCajas)
+        {
+            var usuariosPrivilegiados = await (
+                from ur in Db.UserRoles
+                join rol in Db.Roles on ur.RoleId equals rol.Id
+                where rol.Name == "Admin" || rol.Name == "ComisionDirectiva"
+                select ur.UserId
+            ).Distinct().ToListAsync();
+
+            consulta = consulta.Where(c => !usuariosPrivilegiados.Contains(c.UsuarioId));
+        }
+
+        _cajas = await consulta
             .OrderByDescending(c => c.FechaApertura)
             .ToListAsync();
         _cargando = false;

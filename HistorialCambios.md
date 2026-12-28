@@ -115,6 +115,12 @@ El detalle archivado de las Tandas 1 a 12 está en
 - Se restringió la navegación del rol `Cargador`: sin Inicio, Dashboard,
   catálogos ni reportes; sus rutas quedan protegidas y el inicio operativo es
   Inscripción.
+- Los cobros iniciados desde un comprobante adjunto preseleccionan
+  Transferencia como forma de pago.
+- Se modernizó el botón `Ver recibos` de Cajas con icono redondeado y estilo
+  tonal.
+- El historial de cajas filtra las cajas de Admin y Comisión Directiva para el
+  rol `Cargador`; Admin y Comisión Directiva ven el historial completo.
 
 ## Estado actual
 

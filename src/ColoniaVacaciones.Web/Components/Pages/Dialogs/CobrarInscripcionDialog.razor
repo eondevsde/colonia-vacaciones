@@ -81,9 +81,15 @@
     [Parameter] public string? TitularDni { get; set; }
     [Parameter] public string? NroSocio { get; set; }
     [Parameter] public List<InscriptoItem> Inscriptos { get; set; } = new();
+    [Parameter] public FormaPago FormaPagoInicial { get; set; } = FormaPago.Efectivo;
 
     private FormaPago _formaPago = FormaPago.Efectivo;
     private bool _confirmando;
+
+    protected override void OnInitialized()
+    {
+        _formaPago = FormaPagoInicial;
+    }
 
     private string TituloConfirmacion => _formaPago == FormaPago.Transferencia
         ? "¿Controlaste la transferencia?"

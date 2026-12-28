@@ -5371,6 +5371,16 @@ body:has(.salida-overlay) {
     font-size: 1.15rem !important;
 }
 
+.accion-icono-moderna {
+    border-radius: 10px !important;
+    background: #E0F2FE !important;
+    color: #0077A3 !important;
+}
+
+.accion-icono-moderna:hover {
+    background: #BAE6FD !important;
+}
+
 .excepcion-acciones {
     flex-wrap: nowrap !important;
 }

@@ -57,8 +57,8 @@
 ## Roles y usuarios
 
 - **Admin:** todo; usuarios, roles, catálogos, configuración, dashboard, cajas y excepciones.
-- **Cargador:** inscripción, cobro general, caja e historial de cajas; sin Inicio, Dashboard, catálogos, reportes ni excepciones económicas.
-- **ComisionDirectiva:** excepciones económicas y su propia caja; sin Dashboard, Usuarios, catálogos administrativos ni historial general de cajas.
+- **Cargador:** inscripción, cobro general, caja e historial de cajas (sin cajas de usuarios Admin o Comisión); sin Inicio, Dashboard, catálogos, reportes ni excepciones económicas.
+- **ComisionDirectiva:** excepciones económicas, su propia caja y el historial completo de cajas; sin Dashboard, Usuarios ni catálogos administrativos.
 - `ApplicationUser.ReflejarExcepcionesEnCaja` (default `true`): solo Admin lo cambia. Al quitar el rol ComisionDirectiva queda desactivado.
 - Login por **usuario**, no por email.
 

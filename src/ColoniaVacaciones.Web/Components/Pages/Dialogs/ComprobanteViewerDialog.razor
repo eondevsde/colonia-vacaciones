@@ -223,7 +223,8 @@
             ["TitularFoto"] = TitularFoto,
             ["TitularDni"] = _comprobante?.TitularDni ?? _social?.NroDoc?.Trim(),
             ["NroSocio"] = _social?.NroAfil?.Trim(),
-            ["Inscriptos"] = inscriptos
+            ["Inscriptos"] = inscriptos,
+            ["FormaPagoInicial"] = FormaPago.Transferencia
         };
         var dialog = await DialogService.ShowAsync<CobrarInscripcionDialog>("Registrar cobro", parametros,
             new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true });

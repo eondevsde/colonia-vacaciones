@@ -904,6 +904,7 @@ else
         {
             ["Monto"] = sugerido,
             ["TitularNombre"] = titular,
+            ["FormaPagoInicial"] = ins.ComprobanteId is not null ? FormaPago.Transferencia : FormaPago.Efectivo,
             ["Inscriptos"] = new List<CobrarInscripcionDialog.InscriptoItem>
             {
                 new(nino, $"{EtiquetaContingente(ins.ContingenteId)} contingente")
